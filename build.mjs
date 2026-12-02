@@ -9,7 +9,7 @@ const layout = JSON.parse(read("./data/layout.json"));
 const W = 1920, H = 950, SX = 0.95, OX = 20, SY = 2.0, OY = 125;
 const X = (x) => +((x - OX) * SX).toFixed(1);
 const Y = (y) => +((y - OY) * SY).toFixed(1);
-const BOX = { w: 46, h: 42 };
+const BOX = { w: 50, h: 42 };
 
 const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Kolom kanan", T: "Line atas", F: "Full out" };
 const stations = layout.labels.filter((l) => Math.abs(l.y - 209) < 2);

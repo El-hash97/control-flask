@@ -25,11 +25,12 @@ const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(pref
 
 // ---------- elemen SVG
 const el = (tag, attrs = {}, html = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
-const HALF = (no) => `<rect class="ear" x="-27" y="-8" width="5" height="16" rx="1.5"/><rect class="ear" x="22" y="-8" width="5" height="16" rx="1.5"/>
-<rect class="frame" x="-23" y="-21" width="46" height="42" rx="4"/><rect class="bevel" x="-20.5" y="-18.5" width="41" height="37" rx="2.5"/>
-<rect class="sand" x="-17" y="-15" width="34" height="30" rx="2"/>
-${[[-20.5, -18.5], [20.5, -18.5], [-20.5, 18.5], [20.5, 18.5]].map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="1.1"/>`).join("")}
-<circle class="pin" cx="-20.5" cy="0" r="1.8"/><circle class="pin" cx="20.5" cy="0" r="1.8"/>
+// rangka 50 px = jarak antar slot, jadi flask di baris saling menempel (saling dorong); telinga di sisi atas/bawah
+const HALF = (no) => `<rect class="ear" x="-8" y="-25" width="16" height="5" rx="1.5"/><rect class="ear" x="-8" y="20" width="16" height="5" rx="1.5"/>
+<rect class="frame" x="-25" y="-21" width="50" height="42" rx="3"/><rect class="bevel" x="-22.5" y="-18.5" width="45" height="37" rx="2"/>
+<rect class="sand" x="-19" y="-15" width="38" height="30" rx="2"/>
+${[[-22.5, -18.5], [22.5, -18.5], [-22.5, 18.5], [22.5, 18.5]].map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="1.1"/>`).join("")}
+<circle class="pin" cx="-22.5" cy="0" r="1.8"/><circle class="pin" cx="22.5" cy="0" r="1.8"/>
 <rect class="plate" x="-14" y="-10" width="28" height="20" rx="2"/><text y="1">${pad2(no)}</text>`;
 
 const flaskEls = new Map();
@@ -64,7 +65,7 @@ function outlinePose(i, n) {
 function setPose(g, p) {
   g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
   const f = Math.min(1, p.s / PAIR), off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
-  g._b.setAttribute("transform", `translate(${(p.s + off).toFixed(1)} ${off.toFixed(1)})`);
+  g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
 }
 
 // ---------- render

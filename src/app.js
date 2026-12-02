@@ -49,7 +49,7 @@ ${[[-25.5, -23.5], [25.5, -23.5], [-25.5, 23.5], [25.5, 23.5]].map(([x, y]) => `
 const carEls = {}, carY = {};
 for (const name of ["left", "mid", "st"]) { carEls[name] = el("g", { class: "car" }, CAR); $("#cars").append(carEls[name]); }
 function setCar(name, y) { carY[name] = y; carEls[name].setAttribute("transform", `translate(${G.cars[name].x} ${y.toFixed(1)})`); }
-setCar("left", G.cars.left.rest); setCar("mid", G.cars.mid.rest); setCar("st", G.cars.st.rest);
+setCar("left", G.rows[state.active]); setCar("mid", G.cars.mid.rest); setCar("st", G.cars.st.rest);
 
 // ---------- posisi
 const PAIR = 50;
@@ -71,6 +71,7 @@ function setPose(g, p) {
 function render() {
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); }
   state.outline.forEach((no, i) => place(no, outlinePose(i, state.outline.length), "outline"));
+  if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
   const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
@@ -121,7 +122,7 @@ function frame(now) {
 }
 const at = (p, t) => ({ t, ...p });
 
-function stepAnim(prev, moves) {
+function stepAnim(prev, moves, next) {
   const line = prev.active, ly = G.rows[line], M = G.cars.mid, L = G.cars.left;
   const tracks = moves.map((m) => {
     const A = poseOf(m.from), B = poseOf(m.to);
@@ -132,8 +133,8 @@ function stepAnim(prev, moves) {
     else kf = [at(A, 0), at(A, 0.55), at(B, 0.8)];
     return { el: flaskEls.get(m.no), kf };
   });
-  const car = (name, pick, drop) => ({ name, kf: [{ t: 0, y: carY[name] }, { t: 0.25, y: pick }, { t: 0.55, y: drop }, { t: 0.8, y: drop }, { t: 1, y: G.cars[name].rest }] });
-  const cars = [car("mid", G.rows.T, ly), car("left", ly, G.rows.C)];
+  const car = (name, pick, drop, rest) => ({ name, kf: [{ t: 0, y: carY[name] }, { t: 0.25, y: pick }, { t: 0.55, y: drop }, { t: 0.8, y: drop }, { t: 1, y: rest }] });
+  const cars = [car("mid", G.rows.T, ly, G.cars.mid.rest), car("left", ly, G.rows.C, G.rows[next.active])]; // kiri standby di line yang bergerak berikutnya
   return { tracks, cars };
 }
 function exchangeAnim(x) {
@@ -152,7 +153,7 @@ function tick() {
   if (anim || !canRun()) return;
   const prev = state, r = step(state);
   state = r.state; save();
-  play({ ...stepAnim(prev, r.moves), dur: SPEED[prefs.speed] / 2, done: afterStep });
+  play({ ...stepAnim(prev, r.moves, r.state), dur: SPEED[prefs.speed] / 2, done: afterStep });
 }
 function afterStep() {
   const x = exchange(state);

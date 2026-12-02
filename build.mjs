@@ -29,20 +29,28 @@ for (const s of layout.slots) {
   const y = row && row !== s.id ? layout.slots.find((t) => t.id === row).y : s.y;
   slots[s.id] = { x: X(s.x), y: Y(y), ...(s.x2 ? { x2: X(s.x2) } : {}), label };
 }
-// 69 lurus di baris cooling, di tengah antara 51 dan 64 supaya tidak bertumpuk
-slots.R01.x = +((slots.C31.x + slots.R02.x) / 2).toFixed(1);
 // kolom kanan dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
 const PITCH = 50;
 ["K01", "K02", "K03", "K04"].forEach((id, i) => Object.assign(slots[id], { x: slots.R06.x, y: slots.R06.y - PITCH * (i + 1) }));
 Object.assign(slots.K05, { y: (slots.K03.y + slots.K04.y) / 2 });
 
+// jarak antar flask rata di tiap baris (posisi teks di Excel tidak rata, mis. antara 42 dan 01)
+const spread = (xs) => xs.map((_, i) => +(xs[0] + ((xs[xs.length - 1] - xs[0]) * i) / (xs.length - 1)).toFixed(1));
+const ids = (a, n) => Array.from({ length: n }, (_, i) => `${a}${String(i + 1).padStart(2, "0")}`);
+// 69 (R01) sebaris dengan cooling, di tengah antara 51 dan 64
+for (const [a, n] of [["A", 15], ["B", 15], ["C", 31]]) { const row = ids(a, n); spread(row.map((id) => slots[id].x)).forEach((x, i) => (slots[row[i]].x = x)); }
+slots.R01.x = +((slots.C31.x + slots.R02.x) / 2).toFixed(1);
+// line atas: 21 kotak (10 pasang cope+drag + 37) berjarak rata, sejajar transfer car tengah di antara Line A dan B
 const rowY = (a) => slots[`${a}01`].y;
-const midAB = +((rowY("A") + rowY("B")) / 2).toFixed(1); // transfer car diam di tengah Line A dan B
+const midAB = +((rowY("A") + rowY("B")) / 2).toFixed(1);
+const tIds = ids("T", 11);
+const tBoxes = spread(tIds.flatMap((id) => (slots[id].x2 ? [slots[id].x, slots[id].x2] : [slots[id].x])));
+tIds.forEach((id, i) => Object.assign(slots[id], { y: midAB, x: tBoxes[2 * i], ...(slots[id].x2 ? { x2: tBoxes[2 * i + 1] } : {}) }));
 const c = layout.cars;
 const G = {
   W, H, box: BOX, slots,
   cars: {
-    left: { x: X(c.left.x), y0: Y(c.left.y0), y1: Y(c.left.y1), rest: midAB },
+    left: { x: X(c.left.x), y0: Y(c.left.y0), y1: Y(c.left.y1) }, // standby di line yang sedang bergerak (lihat app.js)
     mid: { x: X(c.mid.x), y0: Y(c.mid.y0), y1: Y(c.mid.y1), rest: midAB },
     st: { x: X(c.st70.x), y0: Y(c.st70.y0), y1: Y(c.st70.y1), rest: slots.R04.y, track: Y(layout.fullOutTrack.y), bottom: Y(c.st70.y1) - 34 },
   },
@@ -101,7 +109,7 @@ out.push(`<text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Ou
 // label stasiun & area dari Excel, ejaan asli
 for (const l of layout.labels) {
   const big = !stations.includes(l);
-  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${Y(l.y) + (big ? 4 : -2)}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
+  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
 }
 const staticSvg = out.join("");
 

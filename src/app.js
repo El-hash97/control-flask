@@ -79,6 +79,19 @@ function render() {
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
+  // konteks + bar kapasitas tiap KPI: terhadap posisi line, slot standby, atau total flask
+  const POS = SLOT_IDS.length - 3;
+  const kpi = {
+    inline: [c.inline / POS, `${c.inline} dari ${POS} posisi terisi`],
+    fullout: [c.fullout / 3, `${3 - c.fullout} dari 3 slot standby kosong`],
+    outline: [c.outline / TOTAL, c.outline ? `${c.outline} flask sedang perbaikan` : "Tidak ada perbaikan"],
+    ng: [c.ng / TOTAL, c.ng ? `${c.ng} flask perlu diganti` : "Semua flask OK"],
+  };
+  for (const key in kpi) {
+    $(`[data-bar="${key}"]`).style.transform = `scaleX(${Math.min(1, kpi[key][0]).toFixed(3)})`;
+    $(`[data-sub="${key}"]`).textContent = kpi[key][1];
+  }
+  $('[data-kpi="ng"]').toggleAttribute("data-alert", c.ng > 0);
   const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
   const empty = gaps(state).length;
   const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
@@ -101,8 +114,12 @@ function renderTools() {
   const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
   if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
-  $("[data-line-state]").textContent = `Mengisi Line ${state.active} · ${state.count}/${PER_LINE}${run ? "" : " · jeda"}`;
+  $("[data-live]").toggleAttribute("data-running", run);
+  $("[data-line-state]").textContent = `${run ? "Live" : "Jeda"} · Line ${state.active} ${state.count}/${PER_LINE}`;
 }
+// jam di header untuk layar pabrik, diperbarui tiap 15 detik
+const tickClock = () => { const now = new Date(); const t = $("[data-clock]"); t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString(); };
+tickClock(); setInterval(tickClock, 15000);
 
 // ---------- animasi
 let anim = null, timer = 0;

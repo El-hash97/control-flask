@@ -129,24 +129,56 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .icon { display: block; flex: none; }
 
 /* ---- header */
-body > header { display: flex; align-items: center; gap: 32px; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--hair); }
-h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; white-space: nowrap; }
-h1 span { display: block; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--text-2); }
-.kpis { display: flex; gap: 12px; }
-.kpi { display: grid; gap: 4px; width: 168px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card);
-  text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.05); transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
-.kpi:hover { background: var(--raised); border-color: var(--hair-strong); }
-.kpi-label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
-.kpi b { font-size: 32px; line-height: 36px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 8px; white-space: nowrap;
-  background: var(--red-bg); color: #b91c1c; font-weight: 500; }
+body > header { display: flex; align-items: center; gap: 24px; padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--hair);
+  box-shadow: 0 1px 2px rgba(0,0,0,.03); position: relative; z-index: 1; }
+
+/* merek: tanda flask di ubin gelap + nama */
+.brand { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #18181b;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.12); }
+.mark .sw { width: 26px; height: 24px; }
+.mark .sw-frame { fill: #3f3f46; stroke: #e4e4e7; }
+.mark .sw-sand { fill: #a1a1aa; }
+h1 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+
+/* KPI: satu panel bersegmen, tiap segmen angka + konteks + bar kapasitas */
+.kpis { display: grid; grid-template-columns: repeat(4, 200px); margin-left: 16px; border: 1px solid var(--hair); border-radius: 16px;
+  background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04); overflow: hidden; }
+.kpi { position: relative; display: grid; grid-template-rows: auto auto auto; gap: 4px; padding: 12px 20px 16px; border: 0; background: none;
+  text-align: left; transition: background-color 150ms var(--ease); }
+.kpi + .kpi { box-shadow: inset 1px 0 0 var(--hair); }
+.kpi:hover { background: var(--raised); }
+.kpi:focus-visible { outline-offset: -2px; }
+.kpi-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.kpi-label .sw { width: 20px; height: 18px; }
+.kpi b { font-size: 36px; line-height: 40px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.kpi-bar { position: absolute; left: 20px; right: 20px; bottom: 8px; height: 3px; border-radius: 2px; background: #f0f0f1; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; background: var(--edge); transform-origin: left; transform: scaleX(0); transition: transform 300ms var(--ease); }
+.kpi-bar [data-bar="fullout"] { background: var(--green); } .kpi-bar [data-bar="outline"] { background: var(--orange); } .kpi-bar [data-bar="ng"] { background: var(--red); }
+.kpi[data-alert] { background: #fef2f2; }
+.kpi[data-alert] b { color: #b91c1c; }
+.kpi[data-alert] .kpi-sub { color: #b91c1c; }
+
+.warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border: 1px solid #fecaca; border-radius: 10px; white-space: nowrap;
+  background: #fef2f2; color: #b91c1c; font-weight: 500; }
 .warn[hidden] { display: none; }
+
 .tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.line-state { margin-right: 8px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tool { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); color: var(--text-2);
-  transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.live { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 16px; background: var(--bg);
+  color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live .dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #a1a1aa; }
+.live[data-running] { color: var(--text); }
+.live[data-running] .dot { background: #16a34a; }
+.live[data-running] .dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #16a34a; opacity: 0; animation: live 2s var(--ease) infinite; }
+@keyframes live { 0% { transform: scale(.5); opacity: .6; } 100% { transform: scale(1.4); opacity: 0; } }
+.clock { margin: 0 8px; font: 500 15px var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tool { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--text-2);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .tool:hover { background: var(--raised); color: var(--text); }
 .tool:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .live .dot::after { animation: none; } }
 
 /* swatch flask mini: tanda status yang sama dengan rangka flask di peta */
 .sw { flex: none; }
@@ -253,16 +285,40 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
 </style></head>
 <body class="iso" data-theme="light">
 <header>
-  <h1>Control Flask <span>Posisi dan status 88 flask di line produksi</span></h1>
-  <nav class="kpis" aria-label="Ringkasan status">
-    <button class="kpi" data-kpi="inline"><span class="kpi-label"><svg class="sw" data-st="inline" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Inline</span><b data-count="inline">0</b></button>
-    <button class="kpi" data-kpi="fullout"><span class="kpi-label"><svg class="sw" data-st="fullout" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Full out</span><b data-count="fullout">0</b></button>
-    <button class="kpi" data-kpi="outline"><span class="kpi-label"><svg class="sw" data-st="outline" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Out line</span><b data-count="outline">0</b></button>
-    <button class="kpi" data-kpi="ng"><span class="kpi-label"><svg class="sw" data-st="ng" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>NG</span><b data-count="ng">0</b></button>
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg class="sw" data-st="mark" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg></span>
+    <div><h1>Control Flask</h1><p>Line produksi · 88 flask terdaftar</p></div>
+  </div>
+  <nav class="kpis" aria-label="Ringkasan status flask">
+    <button class="kpi" data-kpi="inline" aria-describedby="sub-inline">
+      <span class="kpi-label"><svg class="sw" data-st="inline" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Inline</span>
+      <b data-count="inline">0</b>
+      <span class="kpi-sub" id="sub-inline" data-sub="inline"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="inline"></i></span>
+    </button>
+    <button class="kpi" data-kpi="fullout" aria-describedby="sub-fullout">
+      <span class="kpi-label"><svg class="sw" data-st="fullout" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Full out</span>
+      <b data-count="fullout">0</b>
+      <span class="kpi-sub" id="sub-fullout" data-sub="fullout"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="fullout"></i></span>
+    </button>
+    <button class="kpi" data-kpi="outline" aria-describedby="sub-outline">
+      <span class="kpi-label"><svg class="sw" data-st="outline" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Out line</span>
+      <b data-count="outline">0</b>
+      <span class="kpi-sub" id="sub-outline" data-sub="outline"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="outline"></i></span>
+    </button>
+    <button class="kpi" data-kpi="ng" aria-describedby="sub-ng">
+      <span class="kpi-label"><svg class="sw" data-st="ng" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>NG</span>
+      <b data-count="ng">0</b>
+      <span class="kpi-sub" id="sub-ng" data-sub="ng"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="ng"></i></span>
+    </button>
   </nav>
-  <p class="warn" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
+  <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
   <div class="tools">
-    <span class="line-state" data-line-state></span>
+    <div class="live" data-live><span class="dot" aria-hidden="true"></span><span data-line-state></span></div>
+    <time class="clock" data-clock></time>
     <button class="tool" data-play aria-label="Jeda animasi"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>
     <button class="tool" data-settings aria-label="Pengaturan"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
@@ -503,6 +559,19 @@ function render() {
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
+  // konteks + bar kapasitas tiap KPI: terhadap posisi line, slot standby, atau total flask
+  const POS = SLOT_IDS.length - 3;
+  const kpi = {
+    inline: [c.inline / POS, `${c.inline} dari ${POS} posisi terisi`],
+    fullout: [c.fullout / 3, `${3 - c.fullout} dari 3 slot standby kosong`],
+    outline: [c.outline / TOTAL, c.outline ? `${c.outline} flask sedang perbaikan` : "Tidak ada perbaikan"],
+    ng: [c.ng / TOTAL, c.ng ? `${c.ng} flask perlu diganti` : "Semua flask OK"],
+  };
+  for (const key in kpi) {
+    $(`[data-bar="${key}"]`).style.transform = `scaleX(${Math.min(1, kpi[key][0]).toFixed(3)})`;
+    $(`[data-sub="${key}"]`).textContent = kpi[key][1];
+  }
+  $('[data-kpi="ng"]').toggleAttribute("data-alert", c.ng > 0);
   const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
   const empty = gaps(state).length;
   const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
@@ -525,8 +594,12 @@ function renderTools() {
   const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
   if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
-  $("[data-line-state]").textContent = `Mengisi Line ${state.active} · ${state.count}/${PER_LINE}${run ? "" : " · jeda"}`;
+  $("[data-live]").toggleAttribute("data-running", run);
+  $("[data-line-state]").textContent = `${run ? "Live" : "Jeda"} · Line ${state.active} ${state.count}/${PER_LINE}`;
 }
+// jam di header untuk layar pabrik, diperbarui tiap 15 detik
+const tickClock = () => { const now = new Date(); const t = $("[data-clock]"); t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString(); };
+tickClock(); setInterval(tickClock, 15000);
 
 // ---------- animasi
 let anim = null, timer = 0;

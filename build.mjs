@@ -205,14 +205,23 @@ const html = `<!doctype html>
 ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
-  <h1>Control Flask <span>Posisi dan status 88 flask di line produksi</span></h1>
-  <nav class="kpis" aria-label="Ringkasan status">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">${SWATCH("mark")}</span>
+    <div><h1>Control Flask</h1><p>Line produksi · 88 flask terdaftar</p></div>
+  </div>
+  <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
-      `<button class="kpi" data-kpi="${key}"><span class="kpi-label">${SWATCH(key)}${label}</span><b data-count="${key}">0</b></button>`).join("\n    ")}
+      `<button class="kpi" data-kpi="${key}" aria-describedby="sub-${key}">
+      <span class="kpi-label">${SWATCH(key)}${label}</span>
+      <b data-count="${key}">0</b>
+      <span class="kpi-sub" id="sub-${key}" data-sub="${key}"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="${key}"></i></span>
+    </button>`).join("\n    ")}
   </nav>
-  <p class="warn" hidden>${ICON.alert}<span></span></p>
+  <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
   <div class="tools">
-    <span class="line-state" data-line-state></span>
+    <div class="live" data-live><span class="dot" aria-hidden="true"></span><span data-line-state></span></div>
+    <time class="clock" data-clock></time>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>

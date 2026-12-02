@@ -31,7 +31,7 @@ Sumber: `Maping Flask.xls` (layout) dan `asset/` (foto referensi flask). Disepak
 2. Flask NG diubah ke Out line, lalu slotnya diisi flask dari Full out (yang berubah menjadi Inline).
 3. Setelah diperbaiki, flask diubah menjadi OK dan dimasukkan ke slot Full out yang kosong.
 
-Penukaran otomatis belum termasuk di v1.
+Penukaran juga terjadi otomatis saat animasi berjalan, lihat bagian 6.
 
 ## 2. Layout (dari Excel)
 
@@ -94,10 +94,38 @@ Di layout juga ada dua transfer car (kiri dan tengah) beserta relnya, yang ikut 
 - Data status dan kondisi disimpan di **localStorage**.
 - Git lokal, **commit di setiap perubahan**.
 
-## 6. Belum termasuk (tahap berikutnya)
+## 6. Animasi
 
-- **Animasi flask** berjalan, berputar, dan saling mendorong. Alurnya akan dijelaskan pengguna.
+**Mode: ilustrasi.** Loop berjalan otomatis dengan timer, sehingga posisi di layar tidak mengikuti line asli. Data posisi dipisah dari pemicu langkah, jadi nanti timer bisa diganti tombol cycle atau sinyal mesin (mode "mengikuti cycle nyata") tanpa membongkar tampilan.
+
+### Alur satu putaran
+
+Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumlah flask di line tetap.
+
+1. **Line atas, bergerak ke kiri:** Mould M/C → Pouring cup → Drill → S/Cutter → V/Check → C/S Jig → F/Closing. Cope dan drag berjalan terpisah (2 kotak per nomor). Di **F/Closing, cope diangkat dan ditumpuk di atas drag**, sehingga menjadi 1 flask tertutup.
+2. **Transfer car tengah** mengambil flask tertutup dari F/Closing, lalu mendorongnya ke **Line A** dari ujung kanan sebanyak **15 kali**. Setelah itu ia pindah ke **Line B** untuk 15 kali berikutnya, dan seterusnya bergantian. Siklus dimulai dari Line A. Line yang tidak sedang diisi tetap diam.
+3. **Transfer car kiri** mengambil flask yang terdorong keluar di ujung kiri line yang sedang diisi, lalu mendorongnya ke **Cooling Area**, yang bergerak ke kanan.
+4. Cooling Area → kotak kanan bawah (64 → 17 → **70** → 60 → 81) → naik ke kolom kanan (67 → 84 → 14 → 39). Di **43**, flask dipisah lagi menjadi cope dan drag (*asumsi, belum dikonfirmasi*), lalu kembali ke Mould M/C.
+
+### Penukaran NG otomatis di stasiun 70
+
+- Flask NG tetap ikut berputar sambil berkedip merah sampai tiba di **stasiun 70**.
+- Di stasiun 70, flask NG turun ke bawah, lalu ke kiri masuk area **Out line** (status otomatis menjadi Out line, kondisi tetap NG). Transfer car stasiun 70 lalu menaikkan **standby pertama dari Full out** ke line (status otomatis menjadi Inline).
+- Kalau **Full out kosong**, flask NG tetap berputar dan muncul peringatan **"Full out kosong"**.
+- Flask di Out line yang sudah diubah menjadi OK dimasukkan ke Full out lewat Pengaturan.
+
+### Kontrol
+
+- **1 langkah setiap ±3 detik**: ±1,5 detik bergerak (transfer car jalan, flask saling dorong, cope ditumpuk), lalu ±1,5 detik diam supaya nomor terbaca dan bisa diklik.
+- Kecepatan diatur di Pengaturan: lambat / normal / cepat.
+- Tombol **⏯ Jalan/Jeda** di bar atas, di sebelah ⚙.
+- Posisi terakhir disimpan di localStorage, jadi setelah halaman dimuat ulang animasi melanjutkan dari posisi itu. **Reset** mengembalikan layout ke susunan Excel.
+- Popup flask yang sedang terbuka ikut memperbarui posisinya saat flask berpindah.
+- Animasi berhenti sendiri saat *reduced motion* aktif atau tab tidak terlihat.
+
+## 7. Belum termasuk (tahap berikutnya)
+
+- Animasi yang mengikuti cycle nyata (tombol cycle, cycle time, atau sinyal PLC/sensor).
 - Riwayat atau log perubahan.
 - Pemakaian di banyak perangkat (perlu server + database).
 - PIN untuk Pengaturan.
-- Penukaran otomatis flask NG dengan standby.

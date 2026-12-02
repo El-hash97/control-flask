@@ -1,0 +1,249 @@
+// node build.mjs → index.html (satu file, offline)
+import { readFileSync, writeFileSync } from "node:fs";
+import * as k from "./vendor/anatomy/iso-kit.mjs";
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const layout = JSON.parse(read("./data/layout.json"));
+
+// ---------- Koordinat Excel (pt) → layar (1920 × 950). Y direnggangkan supaya layar penuh tanpa scroll.
+const W = 1920, H = 950, SX = 0.95, OX = 20, SY = 2.0, OY = 125;
+const X = (x) => +((x - OX) * SX).toFixed(1);
+const Y = (y) => +((y - OY) * SY).toFixed(1);
+const BOX = { w: 46, h: 42 };
+
+const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Kolom kanan", T: "Line atas", F: "Full out" };
+const stations = layout.labels.filter((l) => Math.abs(l.y - 209) < 2);
+const slots = {};
+for (const s of layout.slots) {
+  const n = +s.id.slice(1);
+  let label = `${AREA[s.area]}, slot ${n}`;
+  if (s.area === "T") {
+    const near = stations.find((l) => Math.abs(l.x - (s.x + (s.x2 ?? s.x)) / 2) < 45);
+    label = `Line atas (cope + drag)${near ? " · " + near.text.replace("/ ", "/") : ""}, posisi ${n}`;
+    if (s.id === "T11") label = "Line atas · titik pisah cope/drag";
+  }
+  if (s.id === "R04") label = "Stasiun 70 (penukaran NG)";
+  if (s.id === "K05") label = "Kolom kanan · posisi 43";
+  // baris lurus: teks Excel ada yang 1 pt lebih tinggi, jadi Y diambil dari slot pertama barisnya
+  const row = { A: "A01", B: "B01", C: "C01", R: s.id === "R01" ? null : "R02" }[s.area];
+  const y = row && row !== s.id ? layout.slots.find((t) => t.id === row).y : s.y;
+  slots[s.id] = { x: X(s.x), y: Y(y), ...(s.x2 ? { x2: X(s.x2) } : {}), label };
+}
+const rowY = (a) => slots[`${a}01`].y;
+const c = layout.cars;
+const G = {
+  W, H, box: BOX, slots,
+  cars: {
+    left: { x: X(c.left.x), y0: Y(c.left.y0), y1: Y(c.left.y1), rest: rowY("C") },
+    mid: { x: X(c.mid.x), y0: Y(c.mid.y0), y1: Y(c.mid.y1), rest: rowY("T") },
+    st: { x: X(c.st70.x), y0: Y(c.st70.y0), y1: Y(c.st70.y1), rest: slots.R04.y, track: Y(layout.fullOutTrack.y), bottom: Y(c.st70.y1) - 34 },
+  },
+  rows: { A: rowY("A"), B: rowY("B"), T: rowY("T"), C: rowY("C") },
+  outline: { x0: 1000, y0: 756, x1: 1588, y1: 934 },
+};
+
+// ---------- Gambar statis tampak atas (gaya anatomy: garis tipis, nada lo/mid/faint, baut sebagai titik)
+const out = [];
+const line = (x1, y1, x2, y2, cls = "ln-mid") => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const bolts = (pts, r = 1.3) => pts.map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="${r}"/>`).join("");
+
+function conveyor(x0, x1, y, vertical = false) {
+  // roller conveyor: dua rel, rol tiap 12 px, stopper di ujung, baut rel tiap ±96 px
+  const g = [];
+  const [a, b] = [x0, x1].sort((p, q) => p - q);
+  const P = (u, v) => (vertical ? [v, u] : [u, v]);
+  const seg = (u1, v1, u2, v2, cls) => { const [p, q] = P(u1, v1), [r, s] = P(u2, v2); return line(p, q, r, s, cls); };
+  for (let u = a + 6; u < b - 2; u += 12) g.push(seg(u, y - 22, u, y + 22, "roller"));
+  for (const v of [y - 25, y + 25]) g.push(seg(a, v, b, v, "rail"));
+  for (const u of [a, b]) { const [p, q] = P(u - 2, y - 27); g.push(`<rect class="stop" x="${p}" y="${q}" width="${vertical ? 54 : 4}" height="${vertical ? 4 : 54}" rx="1"/>`); }
+  const bp = [];
+  for (let u = a + 24; u < b - 10; u += 96) bp.push(P(u, y - 25), P(u, y + 25));
+  g.push(bolts(bp, 1.1));
+  return `<g class="conveyor">${g.join("")}</g>`;
+}
+
+function track(x, y0, y1, half = 15) {
+  // rel transfer car: bantalan tiap 16 px, dua rel, buffer stop di ujung
+  const g = [];
+  for (let y = y0 + 6; y < y1 - 2; y += 16) g.push(`<rect class="sleeper" x="${x - half - 7}" y="${y - 2}" width="${2 * half + 14}" height="4" rx="1"/>`);
+  for (const dx of [-half, half]) g.push(line(x + dx, y0, x + dx, y1, "rail-heavy"));
+  for (const yy of [y0 - 3, y1 - 3]) g.push(`<rect class="buffer" x="${x - half - 5}" y="${yy}" width="${2 * half + 10}" height="6" rx="1.5"/>`);
+  g.push(bolts([[x - half, y0 + 4], [x + half, y0 + 4], [x - half, y1 - 4], [x + half, y1 - 4]]));
+  return `<g class="track">${g.join("")}</g>`;
+}
+
+const S = G.slots, R = G.rows, pad = 32;
+out.push(conveyor(S.A01.x - pad, S.A15.x + pad, R.A));
+out.push(conveyor(S.B01.x - pad, S.B15.x + pad, R.B));
+out.push(conveyor(S.T01.x - pad, S.T11.x + pad, R.T));
+out.push(conveyor(S.C01.x - pad, S.R06.x + pad, R.C));
+out.push(conveyor(S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
+out.push(conveyor(S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
+for (const car of Object.values(G.cars)) out.push(track(car.x, car.y0, car.y1));
+// lintasan Full out (dua rel horizontal dari Excel)
+const ft = layout.fullOutTrack;
+for (const yy of [Y(505.5), Y(525.5)]) out.push(line(X(ft.x0), yy, G.cars.st.x - 22, yy, "rail"), line(G.cars.st.x + 22, yy, X(ft.x1), yy, "rail"));
+const db = layout.dashedBox;
+out.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
+for (const id of ["F01", "F02", "F03"]) out.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
+out.push(`<text class="area-label" x="${X(db.x) + 10}" y="${S.F01.y + 44}">FULL OUT</text>`);
+out.push(`<text class="area-label" x="${G.cars.st.x + 26}" y="${G.cars.st.bottom + 4}">STASIUN 70</text>`);
+const ol = G.outline;
+out.push(`<rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="6"/>`);
+out.push(`<text class="area-label orange" x="${ol.x0 + 10}" y="${ol.y0 + 16}">OUT LINE</text>`);
+// label stasiun & area dari Excel
+for (const l of layout.labels) {
+  const big = !stations.includes(l);
+  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${Y(l.y) + (big ? 4 : -2)}" text-anchor="middle">${l.text.toUpperCase()}</text>`);
+}
+const staticSvg = out.join("");
+
+// ---------- Flask 3D isometrik untuk popup (kit anatomy, tema terang)
+function flask3d() {
+  const FW = 140, FD = 104, T = 9, HD = 34, HC = 34, LIFT = 26;
+  const plan = { x: -FW / 2, y: -FD / 2, w: FW, d: FD, r: 4 };
+  const P = k.fitProjection([...k.boxCorners(k.insetPlan(plan, -16), 0, HD + HC + LIFT)], 360, 290, { pad: 18, azimuth: 38, elevation: 32 });
+  const at = (p) => k.iso(p, P);
+  const Sd = (paths, o) => k.solidSvg(paths, o);
+  const Ln = (d, o) => k.lineSvg(d, o);
+  const depth = (pl, z) => k.depthOf([pl.x + pl.w / 2, pl.y + pl.d / 2, z], P);
+
+  function half(z0, h, top) {
+    const g = [];
+    const walls = [
+      { x: plan.x, y: plan.y, w: FW, d: T, r: 1.5 },
+      { x: plan.x, y: plan.y + FD - T, w: FW, d: T, r: 1.5 },
+      { x: plan.x, y: plan.y + T, w: T, d: FD - 2 * T, r: 1 },
+      { x: plan.x + FW - T, y: plan.y + T, w: T, d: FD - 2 * T, r: 1 },
+    ].sort((a, b) => depth(a, z0) - depth(b, z0));
+    // telinga (trunnion) di sisi pendek
+    const ears = [-1, 1].map((s) => ({ x: s < 0 ? plan.x - 12 : plan.x + FW, y: -11, w: 12, d: 22, r: 2 })).sort((a, b) => depth(a, z0) - depth(b, z0));
+    g.push(Sd(k.slabOf(ears[0], z0 + h * 0.3, h * 0.4, P, 3, 0.5), { tone: "mid", className: "frame" }));
+    walls.slice(0, 2).forEach((w) => g.push(Sd(k.slabOf(w, z0, h, P, 3, 0.6), { tone: "mid", className: "frame" })));
+    // pasir: permukaan sedikit di bawah bibir rangka
+    const sand = k.insetPlan(plan, T);
+    g.push(Sd(k.slabOf(sand, z0 + h - 5, 0.6, P, 3), { tone: "lo", className: "sand", crease: "none" }));
+    g.push(top(z0 + h - 4.4, sand));
+    walls.slice(2).forEach((w) => g.push(Sd(k.slabOf(w, z0, h, P, 3, 0.6), { tone: "mid", className: "frame", inner: Ln(k.sideSeam(w, z0 + h * 0.5, P, 3), { tone: "faint" }) })));
+    g.push(Sd(k.slabOf(ears[1], z0 + h * 0.3, h * 0.4, P, 3, 0.5), { tone: "mid", className: "frame" }));
+    // baut sudut di bibir rangka
+    g.push(k.dotsSvg(k.corners(plan, 4.5).map(([x, y]) => at([x, y, z0 + h])), { size: 0.55, tone: "mid" }));
+    return g.join("");
+  }
+
+  const dragTop = (z, sand) => {
+    // rongga cetakan: grid blok berlubang seperti di foto
+    const g = [];
+    const cols = 4, rows = 3, gw = (sand.w - 16) / cols, gd = (sand.d - 14) / rows;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const cell = { x: sand.x + 8 + i * gw + 2, y: sand.y + 7 + j * gd + 2, w: gw - 4, d: gd - 4, r: 1.5 };
+      g.push(Ln(k.planOutline(cell, z, P, 3), { tone: "mid" }));
+      g.push(k.dotsSvg([[cell.x + 3.5, cell.y + 3.5], [cell.x + cell.w - 3.5, cell.y + cell.d - 3.5]].map(([x, y]) => at([x, y, z])), { size: 0.45, tone: "mid" }));
+    }
+    return g.join("");
+  };
+  const copeTop = (z, sand) => {
+    const g = [];
+    const cup = { x: sand.x + 8, y: sand.y + 8, w: 24, d: 18, r: 2 };
+    g.push(Ln(k.planOutline(cup, z, P, 3), { tone: "hi" }));
+    g.push(Ln(k.planOutline(k.insetPlan(cup, 3), z, P, 3), { tone: "mid" }));
+    const vents = [];
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) if (!(i < 2 && j < 2)) vents.push([sand.x + 14 + i * 17, sand.y + 12 + j * 18]);
+    g.push(Ln(vents.map(([x, y]) => k.ring(x, y, 2, z, P, 12)).join(""), { tone: "mid" }));
+    return g.join("");
+  };
+
+  const pins = k.corners(plan, 4.5).filter((_, i) => i === 1 || i === 2);
+  const pinSvg = pins.map(([x, y]) => Sd(k.cylinder(x, y, 2.6, HD, 14, P, 16), { tone: "hi" })).join("");
+  // pelat nomor: plat tipis di sisi panjang depan, nomor tercetak di mukanya
+  const plate = (z) => {
+    const pl = { x: -20, y: plan.y + FD, w: 40, d: 1.6, r: 0.5 };
+    return Sd(k.slabOf(pl, z - 11, 20, P, 2, 0.3), { tone: "hi", className: "plate3d" })
+      + k.dotsSvg([[pl.x + 3, z + 5], [pl.x + pl.w - 3, z + 5], [pl.x + 3, z - 7], [pl.x + pl.w - 3, z - 7]].map(([x, zz]) => at([x, pl.y + pl.d, zz])), { size: 0.4, tone: "mid" })
+      + k.faceTextSvg(k.sideMatrix([0, pl.y + pl.d], z - 6.5, P, "left"), "00", { size: 14, tone: "hi", anchor: "middle" }).replace("<text ", '<text data-no="1" ');
+  };
+  const halo = `<path class="iso-halo" d="${k.haloOf(plan, 0, 0.1, P)}" style="filter:blur(5px)"/>`;
+  const body = [
+    halo,
+    `<g class="drag">${half(0, HD, dragTop)}${plate(HD - 10)}${pinSvg}</g>`,
+    `<g class="cope">${half(HD, HC, copeTop)}${plate(HD + HC - 10)}</g>`,
+  ];
+  return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className: "flask3d" });
+}
+
+const strip = (src) => src.replace(/^export /gm, "");
+const html = `<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Flask</title>
+<style>${k.ISO_CSS}
+${read("./src/style.css")}</style></head>
+<body class="iso" data-theme="light">
+<header>
+  <h1>Control Flask <span>Layout flask di line produksi</span></h1>
+  <nav class="kpis">
+    <button class="kpi" data-kpi="inline"><b data-count="inline">0</b><span>Inline</span></button>
+    <button class="kpi green" data-kpi="fullout"><b data-count="fullout">0</b><span>Full out</span></button>
+    <button class="kpi orange" data-kpi="outline"><b data-count="outline">0</b><span>Out line</span></button>
+    <button class="kpi red" data-kpi="ng"><b data-count="ng">0</b><span>NG</span></button>
+  </nav>
+  <p class="warn" hidden>⚠ Full out kosong — flask NG tidak bisa ditukar</p>
+  <div class="tools">
+    <span class="line-state" data-line-state></span>
+    <button class="tool" data-play aria-label="Jalan/Jeda">⏸</button>
+    <button class="tool" data-settings aria-label="Pengaturan">⚙</button>
+  </div>
+</header>
+<main>
+  <svg class="map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Layout flask tampak atas">
+    <g class="static">${staticSvg}</g>
+    <g id="cars"></g>
+    <g id="flasks"></g>
+  </svg>
+</main>
+
+<dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">✕</button></header><div class="list"></div></form></dialog>
+
+<dialog id="dlg-flask"><form method="dialog"><header><h2></h2><button aria-label="Tutup">✕</button></header>
+  <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
+  <footer><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
+
+<dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">✕</button></header>
+  <fieldset><legend>Ubah flask</legend>
+    <label>Nomor flask <select name="no"></select></label>
+    <p class="now"></p>
+    <div class="row" role="radiogroup" aria-label="Status">
+      <label><input type="radio" name="status" value="inline"> Inline</label>
+      <label><input type="radio" name="status" value="fullout"> Full out</label>
+      <label><input type="radio" name="status" value="outline"> Out line</label>
+    </div>
+    <label>Slot tujuan <select name="slot"></select></label>
+    <div class="row" role="radiogroup" aria-label="Kondisi">
+      <label><input type="radio" name="cond" value="OK"> OK</label>
+      <label><input type="radio" name="cond" value="NG"> NG</label>
+    </div>
+    <p class="err" role="alert"></p>
+    <button type="button" class="primary" data-save>Simpan</button>
+  </fieldset>
+  <fieldset><legend>Animasi</legend>
+    <label>Kecepatan <select name="speed"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
+  </fieldset>
+  <fieldset><legend>Data</legend>
+    <div class="row">
+      <button type="button" data-export>Export JSON</button>
+      <label class="file">Import JSON <input type="file" accept="application/json" data-import hidden></label>
+      <button type="button" class="danger" data-reset>Reset ke data awal</button>
+    </div>
+  </fieldset>
+</form></dialog>
+
+<script>
+const LAYOUT = ${JSON.stringify(layout)};
+const G = ${JSON.stringify(G)};
+${strip(read("./src/engine.mjs"))}
+${read("./src/app.js")}
+</script>
+</body></html>`;
+
+writeFileSync(new URL("./index.html", import.meta.url), html);
+console.log("wrote index.html", (html.length / 1024).toFixed(0) + " KB");

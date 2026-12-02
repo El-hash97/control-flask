@@ -1,0 +1,267 @@
+// Tampilan + animasi Control Flask. Engine (initialState, step, exchange, ...) di-inline sebelum file ini.
+const KEY = "controlFlask.v1";
+const SPEED = { slow: 5000, normal: 3000, fast: 1500 }; // ms per langkah (separuh bergerak, separuh diam)
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+const pad2 = (n) => String(n).padStart(2, "0");
+const STATUS = { inline: "Inline", fullout: "Full out", outline: "Out line", none: "—" };
+const SLOT_IDS = LAYOUT.slots.map((s) => s.id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+function validState(s) {
+  if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || typeof s.cond !== "object") return false;
+  if (!SLOT_IDS.every((id) => id in s.slots) || !["A", "B"].includes(s.active) || !Number.isInteger(s.count)) return false;
+  const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
+  return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (validState(s)) return s; } catch {}
+  return initialState(LAYOUT);
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+let state = load();
+const prefs = Object.assign({ speed: "normal", running: true }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
+const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
+
+// ---------- elemen SVG
+const el = (tag, attrs = {}, html = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
+const HALF = (no) => `<rect class="ear" x="-27" y="-8" width="5" height="16" rx="1.5"/><rect class="ear" x="22" y="-8" width="5" height="16" rx="1.5"/>
+<rect class="frame" x="-23" y="-21" width="46" height="42" rx="4"/><rect class="bevel" x="-20.5" y="-18.5" width="41" height="37" rx="2.5"/>
+<rect class="sand" x="-17" y="-15" width="34" height="30" rx="2"/>
+${[[-20.5, -18.5], [20.5, -18.5], [-20.5, 18.5], [20.5, 18.5]].map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="1.1"/>`).join("")}
+<circle class="pin" cx="-20.5" cy="0" r="1.8"/><circle class="pin" cx="20.5" cy="0" r="1.8"/>
+<rect class="plate" x="-14" y="-10" width="28" height="20" rx="2"/><text y="1">${pad2(no)}</text>`;
+
+const flaskEls = new Map();
+const layer = $("#flasks");
+for (let no = 1; no <= TOTAL; no++) {
+  const g = el("g", { class: "fl", "data-no": no, tabindex: 0, role: "button", "aria-label": `Flask ${pad2(no)}` });
+  const b = el("g", { class: "half" }, HALF(no)), a = el("g", { class: "half" }, HALF(no));
+  g.append(b, a); g._b = b;
+  layer.append(g); flaskEls.set(no, g);
+}
+const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/>
+<rect class="wheel" x="-19" y="-24" width="8" height="11" rx="2"/><rect class="wheel" x="11" y="-24" width="8" height="11" rx="2"/>
+<rect class="wheel" x="-19" y="13" width="8" height="11" rx="2"/><rect class="wheel" x="11" y="13" width="8" height="11" rx="2"/>
+<rect class="deck" x="-29" y="-27" width="58" height="54" rx="4"/><rect class="deck-in" x="-25" y="-23" width="50" height="46" rx="2.5"/>
+${[-18, -9, 0, 9, 18].map((x) => `<line class="roll" x1="${x}" y1="-21" x2="${x}" y2="21"/>`).join("")}
+${[[-25.5, -23.5], [25.5, -23.5], [-25.5, 23.5], [25.5, 23.5]].map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="1.2"/>`).join("")}`;
+const carEls = {}, carY = {};
+for (const name of ["left", "mid", "st"]) { carEls[name] = el("g", { class: "car" }, CAR); $("#cars").append(carEls[name]); }
+function setCar(name, y) { carY[name] = y; carEls[name].setAttribute("transform", `translate(${G.cars[name].x} ${y.toFixed(1)})`); }
+setCar("left", G.cars.left.rest); setCar("mid", G.cars.mid.rest); setCar("st", G.cars.st.rest);
+
+// ---------- posisi
+const PAIR = 50;
+function poseOf(id) { const s = G.slots[id]; return { x: s.x, y: s.y, s: s.x2 ? s.x2 - s.x : 0, k: 1 }; }
+function outlinePose(i, n) {
+  const o = G.outline, w = o.x1 - o.x0 - 24, h = o.y1 - o.y0 - 34;
+  let k = 1;
+  while (k > 0.3 && Math.floor(w / (54 * k)) * Math.floor(h / (50 * k)) < n) k -= 0.05;
+  const cols = Math.floor(w / (54 * k));
+  return { x: o.x0 + 12 + 27 * k + (i % cols) * 54 * k, y: o.y0 + 28 + 25 * k + Math.floor(i / cols) * 50 * k, s: 0, k };
+}
+function setPose(g, p) {
+  g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
+  const f = Math.min(1, p.s / PAIR), off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
+  g._b.setAttribute("transform", `translate(${(p.s + off).toFixed(1)} ${off.toFixed(1)})`);
+}
+
+// ---------- render
+function render() {
+  for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); }
+  state.outline.forEach((no, i) => place(no, outlinePose(i, state.outline.length), "outline"));
+  const c = counts(state);
+  for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
+  const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
+  $(".warn").hidden = !(ngInline && c.fullout === 0);
+  renderTools();
+  refreshDialogs();
+}
+function place(no, pose, st) {
+  const g = flaskEls.get(no);
+  setPose(g, pose);
+  g.dataset.st = st;
+  g.toggleAttribute("data-ng", state.cond[no] === "NG");
+  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${state.cond[no] === "NG" ? ", NG" : ""}`);
+}
+function canRun() { return prefs.running && !document.hidden && !reduce.matches; }
+function renderTools() {
+  const run = canRun();
+  $("[data-play]").textContent = prefs.running ? "⏸" : "▶";
+  $("[data-play]").title = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
+  $("[data-line-state]").textContent = `Mengisi Line ${state.active} · ${state.count}/${PER_LINE}${run ? "" : " · jeda"}`;
+}
+
+// ---------- animasi
+let anim = null, timer = 0;
+const ease = (t) => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+function sample(kf, u) {
+  if (u <= kf[0].t) return kf[0];
+  for (let i = 1; i < kf.length; i++) {
+    if (u <= kf[i].t) {
+      const a = kf[i - 1], b = kf[i], t = b.t === a.t ? 1 : ease((u - a.t) / (b.t - a.t));
+      const r = {};
+      for (const key of ["x", "y", "s", "k"]) if (key in b) r[key] = lerp(a[key] ?? b[key], b[key], t);
+      return r;
+    }
+  }
+  return kf[kf.length - 1];
+}
+function play(a) { anim = { ...a, start: performance.now() }; requestAnimationFrame(frame); }
+function frame(now) {
+  if (!anim) return;
+  const u = Math.min(1, (now - anim.start) / anim.dur);
+  for (const t of anim.tracks) setPose(t.el, { k: 1, ...sample(t.kf, u) });
+  for (const c of anim.cars) setCar(c.name, sample(c.kf, u).y);
+  if (u < 1) requestAnimationFrame(frame);
+  else { const done = anim.done; anim = null; done(); }
+}
+const at = (p, t) => ({ t, ...p });
+
+function stepAnim(prev, moves) {
+  const line = prev.active, ly = G.rows[line], M = G.cars.mid, L = G.cars.left;
+  const tracks = moves.map((m) => {
+    const A = poseOf(m.from), B = poseOf(m.to);
+    let kf;
+    if (m.from === "T01") kf = [at(A, 0), { t: 0.3, x: M.x, y: G.rows.T, s: 0 }, { t: 0.7, x: M.x, y: ly, s: 0 }, at(B, 1)]; // cope ditumpuk di F/Closing
+    else if (m.from === `${line}01`) kf = [at(A, 0), { t: 0.3, x: L.x, y: ly, s: 0 }, { t: 0.7, x: L.x, y: G.rows.C, s: 0 }, at(B, 1)];
+    else kf = [at(A, 0), at(A, 0.7), at(B, 1)]; // didorong setelah transfer car selesai
+    return { el: flaskEls.get(m.no), kf };
+  });
+  const cars = [
+    { name: "mid", kf: [{ t: 0, y: carY.mid }, { t: 0.3, y: G.rows.T }, { t: 0.7, y: ly }, { t: 1, y: ly }] },
+    { name: "left", kf: [{ t: 0, y: carY.left }, { t: 0.3, y: ly }, { t: 0.7, y: G.rows.C }, { t: 1, y: G.rows.C }] },
+  ];
+  return { tracks, cars };
+}
+function exchangeAnim(x) {
+  const st = G.cars.st, A = poseOf(STATION), F = poseOf(x.from);
+  const O = outlinePose(x.state.outline.length - 1, x.state.outline.length);
+  return {
+    tracks: [
+      { el: flaskEls.get(x.ng), kf: [at(A, 0), { t: 0.35, x: st.x, y: st.bottom, s: 0, k: 1 }, at(O, 0.55), at(O, 1)] },
+      { el: flaskEls.get(x.standby), kf: [at(F, 0), at(F, 0.62), { t: 0.78, x: st.x, y: st.track, s: 0, k: 1 }, at(A, 1)] },
+    ],
+    cars: [{ name: "st", kf: [{ t: 0, y: A.y }, { t: 0.35, y: st.bottom }, { t: 0.55, y: st.bottom }, { t: 0.66, y: st.track }, { t: 0.78, y: st.track }, { t: 1, y: A.y }] }],
+  };
+}
+function schedule() { clearTimeout(timer); renderTools(); if (canRun() && !anim) timer = setTimeout(tick, SPEED[prefs.speed] / 2); }
+function tick() {
+  if (anim || !canRun()) return;
+  const prev = state, r = step(state);
+  state = r.state; save();
+  play({ ...stepAnim(prev, r.moves), dur: SPEED[prefs.speed] / 2, done: afterStep });
+}
+function afterStep() {
+  const x = exchange(state);
+  if (!x) { render(); return schedule(); }
+  state = x.state; save();
+  play({ ...exchangeAnim(x), dur: SPEED[prefs.speed], done: () => { render(); schedule(); } });
+}
+document.addEventListener("visibilitychange", schedule);
+reduce.addEventListener("change", schedule);
+$("[data-play]").addEventListener("click", () => { prefs.running = !prefs.running; savePrefs(); schedule(); });
+
+// ---------- popup
+const dlgList = $("#dlg-list"), dlgFlask = $("#dlg-flask"), dlgSet = $("#dlg-settings");
+const locOf = (no) => { const w = whereIs(state, no); return w.slot ? G.slots[w.slot].label : w.status === "outline" ? "Area Out line" : "—"; };
+let listKind = null, flaskNo = null;
+
+function openList(kind) { listKind = kind; fillList(); if (!dlgList.open) dlgList.showModal(); }
+function fillList() {
+  const nos = [];
+  for (let no = 1; no <= TOTAL; no++) {
+    const w = whereIs(state, no);
+    if (listKind === "ng" ? state.cond[no] === "NG" : w.status === listKind) nos.push(no);
+  }
+  $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
+  $(".list", dlgList).innerHTML = nos.map((no) => {
+    const st = whereIs(state, no).status;
+    return `<button type="button" class="chip" data-no="${no}" data-st="${st}"${state.cond[no] === "NG" ? " data-ng" : ""}><b>${pad2(no)}</b><small>${STATUS[st]} · ${state.cond[no] || "OK"}</small><small>${locOf(no)}</small></button>`;
+  }).join("");
+}
+$(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });
+document.querySelectorAll("[data-kpi]").forEach((b) => b.addEventListener("click", () => openList(b.dataset.kpi)));
+
+function openFlask(no) {
+  flaskNo = no; fillFlask();
+  const fig = $(".flask3d", dlgFlask);
+  fig.classList.remove("lift"); void fig.getBoundingClientRect(); fig.classList.add("lift");
+  if (!dlgFlask.open) dlgFlask.showModal();
+}
+function fillFlask() {
+  const no = flaskNo, w = whereIs(state, no), cond = state.cond[no] || "OK";
+  $("h2", dlgFlask).textContent = `Flask ${pad2(no)}`;
+  $("dl", dlgFlask).innerHTML = `<dt>Nomor</dt><dd>${pad2(no)}</dd>
+<dt>Status</dt><dd><span class="badge ${w.status}">${STATUS[w.status]}</span></dd>
+<dt>Kondisi</dt><dd><span class="badge ${cond}">${cond}</span></dd>
+<dt>Posisi</dt><dd>${locOf(no)}</dd>`;
+  const fig = $(".flask3d", dlgFlask);
+  fig.querySelectorAll("[data-no]").forEach((t) => (t.textContent = pad2(no)));
+  fig.dataset.st = w.status;
+  fig.toggleAttribute("data-ng", cond === "NG");
+}
+layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g) openFlask(+g.dataset.no); });
+layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
+$("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
+function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) fillNow(); }
+
+// ---------- pengaturan
+const form = $("form", dlgSet), f = form.elements;
+f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
+const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
+function openSettings(no = 1) {
+  f.no.value = no; f.speed.value = prefs.speed; msg("");
+  loadFlaskIntoForm();
+  dlgSet.showModal();
+}
+function loadFlaskIntoForm() {
+  const no = +f.no.value, w = whereIs(state, no);
+  f.status.value = w.status; f.cond.value = state.cond[no] || "OK";
+  fillSlots(w.slot); fillNow();
+}
+function fillNow() { const no = +f.no.value; $(".now", dlgSet).textContent = `Sekarang: ${STATUS[whereIs(state, no).status]} · ${state.cond[no] || "OK"} · ${locOf(no)}`; }
+function fillSlots(current) {
+  const status = f.status.value;
+  const ids = SLOT_IDS.filter((id) => (status === "fullout" ? id.startsWith("F") : !id.startsWith("F")));
+  f.slot.disabled = status === "outline";
+  f.slot.innerHTML = status === "outline" ? `<option>— tidak perlu slot —</option>` : ids.map((id) => {
+    const occ = state.slots[id];
+    return `<option value="${id}">${id} — ${G.slots[id].label}${occ != null ? ` (isi: ${pad2(occ)})` : " (kosong)"}</option>`;
+  }).join("");
+  if (current && ids.includes(current)) f.slot.value = current;
+  else { const empty = ids.find((id) => state.slots[id] == null); if (empty) f.slot.value = empty; }
+}
+f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
+form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
+$("[data-save]").addEventListener("click", () => {
+  const r = applyEdit(state, { no: +f.no.value, status: f.status.value, slot: f.slot.disabled ? null : f.slot.value, cond: f.cond.value });
+  if (r.error) return msg(r.error);
+  state = r.state; save(); render(); fillSlots(f.slot.value); msg("Tersimpan.", true);
+});
+f.speed.addEventListener("change", () => { prefs.speed = f.speed.value; savePrefs(); schedule(); });
+$("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));
+$("[data-export]").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: "application/json" }));
+  a.download = `control-flask-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("[data-import]").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const s = JSON.parse(await file.text());
+    if (!validState(s)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
+    state = s; save(); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
+  } catch { msg("File bukan JSON yang valid."); }
+});
+$("[data-reset]").addEventListener("click", () => {
+  if (!confirm("Reset ke data awal (layout Excel)? Semua perubahan status akan hilang.")) return;
+  state = initialState(LAYOUT); save(); render(); loadFlaskIntoForm(); msg("Data direset.", true);
+});
+
+render();
+schedule();

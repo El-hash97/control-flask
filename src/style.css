@@ -170,3 +170,25 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
 .err { margin: 0; min-height: 20px; color: #b91c1c; font-weight: 500; } .err.ok { color: var(--green); }
 
 @media (prefers-reduced-motion: reduce) { .flask3d.lift .cope { animation: none; } }
+
+/* ---- mode tampilan: top view / 3D isometrik */
+body:not([data-view="iso"]) .rep-iso, body[data-view="iso"] .rep-top { display: none; }
+body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
+.rep-iso .iso-face-text { dominant-baseline: central; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rep-iso .frame3d > .iso-top { fill: #eceef0; }
+.rep-iso .frame3d > .iso-shade[data-shade="0"] { fill: #a9abb1; } .rep-iso .frame3d > .iso-shade[data-shade="1"] { fill: #bcbec3; }
+.rep-iso .frame3d > .iso-shade[data-shade="2"] { fill: #cfd0d4; } .rep-iso .frame3d > .iso-shade[data-shade="3"] { fill: #dddee1; }
+.rep-iso .sand3d > .iso-top { fill: #55575d; }
+.rep-iso .plate3d > .iso-top { fill: #fff; }
+.fl[data-st="fullout"] .frame3d > .iso-top { fill: var(--green-bg); } .fl[data-st="fullout"] .frame3d > .iso-edge { stroke: var(--green); }
+.fl[data-st="outline"] .frame3d > .iso-top { fill: var(--orange-bg); } .fl[data-st="outline"] .frame3d > .iso-edge { stroke: var(--orange); }
+.fl[data-ng] .frame3d > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
+.fl[data-ng] .frame3d > .iso-edge { stroke: var(--red); }
+.fl:hover .frame3d > .iso-edge, .fl:focus-visible .frame3d > .iso-edge { stroke-width: 1.6; }
+
+/* tombol segmen Top view / 3D isometrik */
+.seg { display: flex; padding: 4px; gap: 4px; border: 1px solid var(--hair); border-radius: 12px; background: var(--bg); }
+.seg button { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+  color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--hair); }

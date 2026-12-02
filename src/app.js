@@ -37,12 +37,18 @@ ${[[-22.5, -18.5], [22.5, -18.5], [-22.5, 18.5], [22.5, 18.5]].map(([x, y]) => `
 <circle class="pin" cx="-22.5" cy="0" r="1.8"/><circle class="pin" cx="22.5" cy="0" r="1.8"/>
 <rect class="plate" x="-14" y="-10" width="28" height="20" rx="2"/><text y="1">${pad2(no)}</text>`;
 
+// tiap flask punya dua gambar: tampak atas (rep-top) dan 3D isometrik (rep-iso); CSS menampilkan salah satunya
+const ISO_HALF = (no) => FLASK3D.replace(">00<", `>${pad2(no)}<`);
 const flaskEls = new Map();
 const layer = $("#flasks");
 for (let no = 1; no <= TOTAL; no++) {
   const g = el("g", { class: "fl", "data-no": no, tabindex: 0, role: "button", "aria-label": `Flask ${pad2(no)}` });
+  const top = el("g", { class: "rep-top" }), iso = el("g", { class: "rep-iso" });
   const b = el("g", { class: "half" }, HALF(no)), a = el("g", { class: "half" }, HALF(no));
-  g.append(b, a); g._b = b;
+  const b3 = el("g", { class: "half" }, ISO_HALF(no)), a3 = el("g", { class: "half" }, ISO_HALF(no));
+  top.append(b, a); iso.append(b3, a3);
+  g.append(top, iso);
+  Object.assign(g, { _b: b, _a3: a3, _b3: b3, _iso: iso });
   layer.append(g); flaskEls.set(no, g);
 }
 const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/>
@@ -52,9 +58,13 @@ const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/
 ${[-18, -9, 0, 9, 18].map((x) => `<line class="roll" x1="${x}" y1="-21" x2="${x}" y2="21"/>`).join("")}
 ${[[-25.5, -23.5], [25.5, -23.5], [-25.5, 23.5], [25.5, 23.5]].map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="1.2"/>`).join("")}`;
 const carEls = {}, carY = {};
-for (const name of ["left", "mid", "st"]) { carEls[name] = el("g", { class: "car" }, CAR); $("#cars").append(carEls[name]); }
-function setCar(name, y) { carY[name] = y; carEls[name].setAttribute("transform", `translate(${G.cars[name].x} ${y.toFixed(1)})`); }
-setCar("left", G.rows[state.active]); setCar("mid", G.cars.mid.rest); setCar("st", G.cars.st.rest);
+for (const name of ["left", "mid", "st"]) { carEls[name] = el("g", { class: "car" }, `<g class="rep-top">${CAR}</g><g class="rep-iso">${CAR3D}</g>`); $("#cars").append(carEls[name]); }
+function setCar(name, y) {
+  carY[name] = y;
+  const [sx, sy] = toScreen(G.cars[name].x, y);
+  carEls[name].setAttribute("transform", `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+}
+Object.assign(carY, { left: G.rows[state.active], mid: G.cars.mid.rest, st: G.cars.st.rest }); // digambar oleh setView di akhir
 
 // ---------- posisi
 const PAIR = 50;
@@ -66,16 +76,49 @@ function outlinePose(i, n) {
   const cols = Math.floor(w / (54 * k));
   return { x: o.x0 + 12 + 27 * k + (i % cols) * 54 * k, y: o.y0 + 28 + 25 * k + Math.floor(i / cols) * 50 * k, s: 0, k };
 }
+// ---------- mode tampilan: top view atau 3D isometrik (lantai denah dipetakan dengan matriks afine G.iso.m)
+let view = "top";
+const [ma, mb, mc, md, me, mf] = G.iso.m;
+const toScreen = (x, y) => (view === "iso" ? [ma * x + mc * y + me, mb * x + md * y + mf] : [x, y]);
 function setPose(g, p) {
-  g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(3)})`);
-  const f = Math.min(1, p.s / PAIR), off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
-  g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
+  const f = Math.min(1, p.s / PAIR);
+  const [sx, sy] = toScreen(p.x, p.y);
+  g.setAttribute("transform", `translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${p.k.toFixed(3)})`);
+  if (view === "iso") {
+    // drag di lantai, cope duduk di atasnya saat tertutup; saat terpisah (line atas) cope bergeser ke samping di lantai
+    g._depth = p.x * G.iso.v[0] + p.y * G.iso.v[1];
+    g._b3.setAttribute("transform", `translate(${(ma * p.s).toFixed(1)} ${(mb * p.s).toFixed(1)})`);
+    g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
+    const coneFirst = f > 0.5; // terpisah: cope (kiri, lebih jauh) digambar dulu; tertumpuk: drag dulu
+    if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
+  } else {
+    const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
+    g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
+  }
+}
+// di 3D, flask yang lebih dekat ke penonton digambar belakangan
+let drawn = [];
+function sortDepth() {
+  if (view !== "iso") return;
+  const order = [...flaskEls.values()].sort((a, b) => a._depth - b._depth);
+  if (order.some((g, i) => g !== drawn[i])) { layer.append(...order); drawn = order; }
+}
+function setView(v) {
+  view = v === "iso" ? "iso" : "top";
+  prefs.view = view; savePrefs();
+  document.body.dataset.view = view;
+  $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
+  for (const name in carY) setCar(name, carY[name]);
+  if (!anim) render();
 }
 
 // ---------- render
 function render() {
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); }
   state.outline.forEach((no, i) => place(no, outlinePose(i, state.outline.length), "outline"));
+  sortDepth();
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
@@ -142,6 +185,7 @@ function frame(now) {
   if (!anim) return;
   const u = Math.min(1, (now - anim.start) / anim.dur);
   for (const t of anim.tracks) setPose(t.el, { k: 1, ...sample(t.kf, u) });
+  sortDepth();
   for (const c of anim.cars) setCar(c.name, sample(c.kf, u).y);
   if (u < 1) requestAnimationFrame(frame);
   else { const done = anim.done; anim = null; done(); }
@@ -300,5 +344,6 @@ $("[data-reset]").addEventListener("click", () => {
   state = initialState(LAYOUT); save(); render(); loadFlaskIntoForm(); msg("Data direset.", true);
 });
 
-render();
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+setView(prefs.view); // juga menggambar mobil dan flask
 schedule();

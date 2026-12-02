@@ -88,8 +88,9 @@ function place(no, pose, st) {
 function canRun() { return prefs.running && !document.hidden && !reduce.matches; }
 function renderTools() {
   const run = canRun();
-  $("[data-play]").textContent = prefs.running ? "⏸" : "▶";
-  $("[data-play]").title = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
+  const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
+  if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
+  btn.title = label; btn.setAttribute("aria-label", label);
   $("[data-line-state]").textContent = `Mengisi Line ${state.active} · ${state.count}/${PER_LINE}${run ? "" : " · jeda"}`;
 }
 
@@ -125,15 +126,14 @@ function stepAnim(prev, moves) {
   const tracks = moves.map((m) => {
     const A = poseOf(m.from), B = poseOf(m.to);
     let kf;
-    if (m.from === "T01") kf = [at(A, 0), { t: 0.3, x: M.x, y: G.rows.T, s: 0 }, { t: 0.7, x: M.x, y: ly, s: 0 }, at(B, 1)]; // cope ditumpuk di F/Closing
-    else if (m.from === `${line}01`) kf = [at(A, 0), { t: 0.3, x: L.x, y: ly, s: 0 }, { t: 0.7, x: L.x, y: G.rows.C, s: 0 }, at(B, 1)];
-    else kf = [at(A, 0), at(A, 0.7), at(B, 1)]; // didorong setelah transfer car selesai
+    // 0–.25 ambil, .25–.55 transfer car jalan, .55–.8 dorong, .8–1 transfer car kembali ke tengah Line A/B
+    if (m.from === "T01") kf = [at(A, 0), { t: 0.25, x: M.x, y: G.rows.T, s: 0 }, { t: 0.55, x: M.x, y: ly, s: 0 }, at(B, 0.8)]; // cope ditumpuk di F/Closing
+    else if (m.from === `${line}01`) kf = [at(A, 0), { t: 0.25, x: L.x, y: ly, s: 0 }, { t: 0.55, x: L.x, y: G.rows.C, s: 0 }, at(B, 0.8)];
+    else kf = [at(A, 0), at(A, 0.55), at(B, 0.8)];
     return { el: flaskEls.get(m.no), kf };
   });
-  const cars = [
-    { name: "mid", kf: [{ t: 0, y: carY.mid }, { t: 0.3, y: G.rows.T }, { t: 0.7, y: ly }, { t: 1, y: ly }] },
-    { name: "left", kf: [{ t: 0, y: carY.left }, { t: 0.3, y: ly }, { t: 0.7, y: G.rows.C }, { t: 1, y: G.rows.C }] },
-  ];
+  const car = (name, pick, drop) => ({ name, kf: [{ t: 0, y: carY[name] }, { t: 0.25, y: pick }, { t: 0.55, y: drop }, { t: 0.8, y: drop }, { t: 1, y: G.cars[name].rest }] });
+  const cars = [car("mid", G.rows.T, ly), car("left", ly, G.rows.C)];
   return { tracks, cars };
 }
 function exchangeAnim(x) {
@@ -179,7 +179,8 @@ function fillList() {
   $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
   $(".list", dlgList).innerHTML = nos.map((no) => {
     const st = whereIs(state, no).status;
-    return `<button type="button" class="chip" data-no="${no}" data-st="${st}"${state.cond[no] === "NG" ? " data-ng" : ""}><b>${pad2(no)}</b><small>${STATUS[st]} · ${state.cond[no] || "OK"}</small><small>${locOf(no)}</small></button>`;
+    const ng = state.cond[no] === "NG";
+    return `<button type="button" class="chip" data-no="${no}"><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? "NG" : "OK"}</small><small>${locOf(no)}</small></button>`;
   }).join("");
 }
 $(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });

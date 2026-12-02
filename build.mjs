@@ -25,17 +25,25 @@ for (const s of layout.slots) {
   if (s.id === "R04") label = "Stasiun 70 (penukaran NG)";
   if (s.id === "K05") label = "Kolom kanan · posisi 43";
   // baris lurus: teks Excel ada yang 1 pt lebih tinggi, jadi Y diambil dari slot pertama barisnya
-  const row = { A: "A01", B: "B01", C: "C01", R: s.id === "R01" ? null : "R02" }[s.area];
+  const row = { A: "A01", B: "B01", C: "C01", R: "R02" }[s.area];
   const y = row && row !== s.id ? layout.slots.find((t) => t.id === row).y : s.y;
   slots[s.id] = { x: X(s.x), y: Y(y), ...(s.x2 ? { x2: X(s.x2) } : {}), label };
 }
+// 69 lurus di baris cooling, di tengah antara 51 dan 64 supaya tidak bertumpuk
+slots.R01.x = +((slots.C31.x + slots.R02.x) / 2).toFixed(1);
+// kolom kanan dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
+const PITCH = 50;
+["K01", "K02", "K03", "K04"].forEach((id, i) => Object.assign(slots[id], { x: slots.R06.x, y: slots.R06.y - PITCH * (i + 1) }));
+Object.assign(slots.K05, { y: (slots.K03.y + slots.K04.y) / 2 });
+
 const rowY = (a) => slots[`${a}01`].y;
+const midAB = +((rowY("A") + rowY("B")) / 2).toFixed(1); // transfer car diam di tengah Line A dan B
 const c = layout.cars;
 const G = {
   W, H, box: BOX, slots,
   cars: {
-    left: { x: X(c.left.x), y0: Y(c.left.y0), y1: Y(c.left.y1), rest: rowY("C") },
-    mid: { x: X(c.mid.x), y0: Y(c.mid.y0), y1: Y(c.mid.y1), rest: rowY("T") },
+    left: { x: X(c.left.x), y0: Y(c.left.y0), y1: Y(c.left.y1), rest: midAB },
+    mid: { x: X(c.mid.x), y0: Y(c.mid.y0), y1: Y(c.mid.y1), rest: midAB },
     st: { x: X(c.st70.x), y0: Y(c.st70.y0), y1: Y(c.st70.y1), rest: slots.R04.y, track: Y(layout.fullOutTrack.y), bottom: Y(c.st70.y1) - 34 },
   },
   rows: { A: rowY("A"), B: rowY("B"), T: rowY("T"), C: rowY("C") },
@@ -86,15 +94,14 @@ for (const yy of [Y(505.5), Y(525.5)]) out.push(line(X(ft.x0), yy, G.cars.st.x -
 const db = layout.dashedBox;
 out.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
 for (const id of ["F01", "F02", "F03"]) out.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
-out.push(`<text class="area-label" x="${X(db.x) + 10}" y="${S.F01.y + 44}">FULL OUT</text>`);
-out.push(`<text class="area-label" x="${G.cars.st.x + 26}" y="${G.cars.st.bottom + 4}">STASIUN 70</text>`);
+out.push(`<text class="area-label" x="${X(db.x) + 12}" y="${S.F01.y + 44}">Full out</text>`);
 const ol = G.outline;
-out.push(`<rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="6"/>`);
-out.push(`<text class="area-label orange" x="${ol.x0 + 10}" y="${ol.y0 + 16}">OUT LINE</text>`);
-// label stasiun & area dari Excel
+out.push(`<rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="8"/>`);
+out.push(`<text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Out line</text>`);
+// label stasiun & area dari Excel, ejaan asli
 for (const l of layout.labels) {
   const big = !stations.includes(l);
-  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${Y(l.y) + (big ? 4 : -2)}" text-anchor="middle">${l.text.toUpperCase()}</text>`);
+  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${Y(l.y) + (big ? 4 : -2)}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
 }
 const staticSvg = out.join("");
 
@@ -172,6 +179,16 @@ function flask3d() {
 }
 
 const strip = (src) => src.replace(/^export /gm, "");
+// ikon garis (lucide, 18 px, stroke 1.5) dan swatch flask mini: tanda yang sama di KPI, daftar, dan peta
+const svgIcon = (body) => `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const ICON = {
+  pause: svgIcon('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>'),
+  play: svgIcon('<path d="M6 3l14 9-14 9V3z"/>'),
+  settings: svgIcon('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
+  alert: svgIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+  close: svgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+};
+const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
 const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -180,18 +197,16 @@ const html = `<!doctype html>
 ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
-  <h1>Control Flask <span>Layout flask di line produksi</span></h1>
-  <nav class="kpis">
-    <button class="kpi" data-kpi="inline"><b data-count="inline">0</b><span>Inline</span></button>
-    <button class="kpi green" data-kpi="fullout"><b data-count="fullout">0</b><span>Full out</span></button>
-    <button class="kpi orange" data-kpi="outline"><b data-count="outline">0</b><span>Out line</span></button>
-    <button class="kpi red" data-kpi="ng"><b data-count="ng">0</b><span>NG</span></button>
+  <h1>Control Flask <span>Posisi dan status 88 flask di line produksi</span></h1>
+  <nav class="kpis" aria-label="Ringkasan status">
+    ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
+      `<button class="kpi" data-kpi="${key}"><span class="kpi-label">${SWATCH(key)}${label}</span><b data-count="${key}">0</b></button>`).join("\n    ")}
   </nav>
-  <p class="warn" hidden>⚠ Full out kosong — flask NG tidak bisa ditukar</p>
+  <p class="warn" hidden>${ICON.alert}Full out kosong, flask NG belum bisa ditukar</p>
   <div class="tools">
     <span class="line-state" data-line-state></span>
-    <button class="tool" data-play aria-label="Jalan/Jeda">⏸</button>
-    <button class="tool" data-settings aria-label="Pengaturan">⚙</button>
+    <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
+    <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
 </header>
 <main>
@@ -202,13 +217,13 @@ ${read("./src/style.css")}</style></head>
   </svg>
 </main>
 
-<dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">✕</button></header><div class="list"></div></form></dialog>
+<dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header><div class="list"></div></form></dialog>
 
-<dialog id="dlg-flask"><form method="dialog"><header><h2></h2><button aria-label="Tutup">✕</button></header>
+<dialog id="dlg-flask"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header>
   <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
   <footer><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
 
-<dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">✕</button></header>
+<dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
     <label>Nomor flask <select name="no"></select></label>
     <p class="now"></p>
@@ -240,6 +255,8 @@ ${read("./src/style.css")}</style></head>
 <script>
 const LAYOUT = ${JSON.stringify(layout)};
 const G = ${JSON.stringify(G)};
+const ICON = ${JSON.stringify(ICON)};
+const SWATCH = ${SWATCH.toString()};
 ${strip(read("./src/engine.mjs"))}
 ${read("./src/app.js")}
 </script>

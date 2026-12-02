@@ -260,7 +260,7 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
     <button class="kpi" data-kpi="outline"><span class="kpi-label"><svg class="sw" data-st="outline" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Out line</span><b data-count="outline">0</b></button>
     <button class="kpi" data-kpi="ng"><span class="kpi-label"><svg class="sw" data-st="ng" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>NG</span><b data-count="ng">0</b></button>
   </nav>
-  <p class="warn" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Full out kosong, flask NG belum bisa ditukar</p>
+  <p class="warn" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
   <div class="tools">
     <span class="line-state" data-line-state></span>
     <button class="tool" data-play aria-label="Jeda animasi"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>
@@ -326,7 +326,22 @@ const FULL_OUT = ["F01", "F02", "F03"];
 function initialState(layout) {
   const slots = {};
   for (const s of layout.slots) slots[s.id] = s.no ?? null;
-  return { v: 1, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+  return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+}
+
+// Posisi line yang kosong (bukan slot Full out).
+const gaps = (state) => Object.keys(state.slots).filter((id) => !id.startsWith("F") && state.slots[id] == null);
+
+// Isi posisi line kosong dengan flask OK yang terakhir masuk Out line.
+// Dipakai sekali untuk data v1: bug lama di Pengaturan mendorong flask OK ke Out line dan meninggalkan celah.
+function fillGaps(state) {
+  const slots = { ...state.slots }, outline = [...state.outline];
+  for (const id of gaps(state)) {
+    const i = outline.findLastIndex((no) => state.cond[no] !== "NG");
+    if (i < 0) break;
+    slots[id] = outline.splice(i, 1)[0];
+  }
+  return { ...state, slots, outline, v: 2 };
 }
 
 const range = (area, n, from = 1) => Array.from({ length: n }, (_, i) => `${area}${String(from + i).padStart(2, "0")}`);
@@ -424,11 +439,15 @@ function validState(s) {
   return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
 }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (validState(s)) return s; } catch {}
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (validState(s)) return s.v === 2 ? s : fillGaps(s); // data v1: tutup celah dari bug Pengaturan lama
+  } catch {}
   return initialState(LAYOUT);
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 let state = load();
+save(); // simpan hasil perbaikan data lama
 const prefs = Object.assign({ speed: "normal", running: true }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
 const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
 
@@ -485,7 +504,10 @@ function render() {
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
   const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
-  $(".warn").hidden = !(ngInline && c.fullout === 0);
+  const empty = gaps(state).length;
+  const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
+  $(".warn span").textContent = warn;
+  $(".warn").hidden = !warn;
   renderTools();
   refreshDialogs();
 }

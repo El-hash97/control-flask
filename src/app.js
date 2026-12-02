@@ -15,11 +15,15 @@ function validState(s) {
   return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
 }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (validState(s)) return s; } catch {}
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (validState(s)) return s.v === 2 ? s : fillGaps(s); // data v1: tutup celah dari bug Pengaturan lama
+  } catch {}
   return initialState(LAYOUT);
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 let state = load();
+save(); // simpan hasil perbaikan data lama
 const prefs = Object.assign({ speed: "normal", running: true }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
 const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
 
@@ -76,7 +80,10 @@ function render() {
   const c = counts(state);
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
   const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
-  $(".warn").hidden = !(ngInline && c.fullout === 0);
+  const empty = gaps(state).length;
+  const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
+  $(".warn span").textContent = warn;
+  $(".warn").hidden = !warn;
   renderTools();
   refreshDialogs();
 }

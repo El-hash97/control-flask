@@ -9,7 +9,22 @@ const FULL_OUT = ["F01", "F02", "F03"];
 export function initialState(layout) {
   const slots = {};
   for (const s of layout.slots) slots[s.id] = s.no ?? null;
-  return { v: 1, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+  return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+}
+
+// Posisi line yang kosong (bukan slot Full out).
+export const gaps = (state) => Object.keys(state.slots).filter((id) => !id.startsWith("F") && state.slots[id] == null);
+
+// Isi posisi line kosong dengan flask OK yang terakhir masuk Out line.
+// Dipakai sekali untuk data v1: bug lama di Pengaturan mendorong flask OK ke Out line dan meninggalkan celah.
+export function fillGaps(state) {
+  const slots = { ...state.slots }, outline = [...state.outline];
+  for (const id of gaps(state)) {
+    const i = outline.findLastIndex((no) => state.cond[no] !== "NG");
+    if (i < 0) break;
+    slots[id] = outline.splice(i, 1)[0];
+  }
+  return { ...state, slots, outline, v: 2 };
 }
 
 const range = (area, n, from = 1) => Array.from({ length: n }, (_, i) => `${area}${String(from + i).padStart(2, "0")}`);

@@ -210,7 +210,7 @@ ${read("./src/style.css")}</style></head>
     ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
       `<button class="kpi" data-kpi="${key}"><span class="kpi-label">${SWATCH(key)}${label}</span><b data-count="${key}">0</b></button>`).join("\n    ")}
   </nav>
-  <p class="warn" hidden>${ICON.alert}Full out kosong, flask NG belum bisa ditukar</p>
+  <p class="warn" hidden>${ICON.alert}<span></span></p>
   <div class="tools">
     <span class="line-state" data-line-state></span>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>

@@ -1,7 +1,7 @@
 // node test/engine.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, TOTAL } from "../src/engine.mjs";
+import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, TOTAL } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
@@ -46,5 +46,15 @@ assert.equal(exchange(x.state), null, "tanpa NG di stasiun, tidak ada penukaran"
 assert.deepEqual(all(x.state), ALL);
 s = applyEdit(initialState(layout), { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
 assert.equal(exchange(s), null, "Full out kosong → NG tetap di line");
+
+// Data rusak dari bug lama: 2 celah di line, 2 flask OK terdorong ke Out line → diisi kembali.
+s = initialState(layout);
+const broken = { ...s, v: 1, slots: { ...s.slots, T03: null, B07: null }, outline: [...s.outline, s.slots.T03, s.slots.B07], cond: { 34: "NG" } };
+assert.equal(gaps(broken).length, 2);
+const fixed = fillGaps(broken);
+assert.equal(gaps(fixed).length, 0);
+assert.deepEqual(counts(fixed), { inline: 83, fullout: 0, outline: 5, ng: 1 });
+assert.ok(fixed.outline.includes(34), "flask NG tetap di Out line");
+assert.deepEqual(all(fixed), ALL);
 
 console.log("engine ok");

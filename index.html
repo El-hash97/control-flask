@@ -496,7 +496,8 @@ function place(no, pose, st) {
   g.toggleAttribute("data-ng", state.cond[no] === "NG");
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${state.cond[no] === "NG" ? ", NG" : ""}`);
 }
-function canRun() { return prefs.running && !document.hidden && !reduce.matches; }
+// animasi dijeda selama Pengaturan terbuka, supaya slot di form tidak basi saat flask terus berjalan
+function canRun() { return prefs.running && !document.hidden && !reduce.matches && !$("#dlg-settings").open; }
 function renderTools() {
   const run = canRun();
   const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
@@ -628,10 +629,13 @@ function openSettings(no = 1) {
   f.no.value = no; f.speed.value = prefs.speed; msg("");
   loadFlaskIntoForm();
   dlgSet.showModal();
+  schedule();
 }
+dlgSet.addEventListener("close", schedule);
 function loadFlaskIntoForm() {
   const no = +f.no.value, w = whereIs(state, no);
   f.status.value = w.status; f.cond.value = state.cond[no] || "OK";
+  form.dataset.loaded = w.slot || "";
   fillSlots(w.slot); fillNow();
 }
 function fillNow() { const no = +f.no.value; $(".now", dlgSet).textContent = `Sekarang: ${STATUS[whereIs(state, no).status]} · ${state.cond[no] || "OK"} · ${locOf(no)}`; }
@@ -649,9 +653,15 @@ function fillSlots(current) {
 f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
 form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
 $("[data-save]").addEventListener("click", () => {
-  const r = applyEdit(state, { no: +f.no.value, status: f.status.value, slot: f.slot.disabled ? null : f.slot.value, cond: f.cond.value });
+  const no = +f.no.value;
+  let slot = f.slot.disabled ? null : f.slot.value;
+  // slot tidak diubah = tetap di posisi flask saat ini, meski flask sudah berpindah sejak form dibuka
+  if (slot && slot === form.dataset.loaded) slot = whereIs(state, no).slot || slot;
+  const r = applyEdit(state, { no, status: f.status.value, slot, cond: f.cond.value });
   if (r.error) return msg(r.error);
-  state = r.state; save(); render(); fillSlots(f.slot.value); msg("Tersimpan.", true);
+  state = r.state; save(); render();
+  form.dataset.loaded = whereIs(state, no).slot || "";
+  fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 });
 f.speed.addEventListener("change", () => { prefs.speed = f.speed.value; savePrefs(); schedule(); });
 $("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));

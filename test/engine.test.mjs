@@ -1,0 +1,50 @@
+// node test/engine.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, TOTAL } from "../src/engine.mjs";
+
+const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
+const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
+const ALL = Array.from({ length: TOTAL }, (_, i) => i + 1);
+
+let s = initialState(layout);
+assert.deepEqual(counts(s), { inline: 83, fullout: 0, outline: 5, ng: 0 });
+assert.deepEqual(all(s), ALL, "88 flask unik");
+assert.equal(loopOrder("A").length, 68);
+
+// F/Closing (T01) masuk ke ujung kanan Line A; ujung kiri Line A keluar ke cooling.
+const t01 = s.slots.T01, a01 = s.slots.A01, before = { ...s.slots };
+const r = step(s);
+assert.equal(r.state.slots.A15, t01);
+assert.equal(r.state.slots.C01, a01);
+for (let i = 1; i <= 15; i++) { const id = `B${String(i).padStart(2, "0")}`; assert.equal(r.state.slots[id], before[id], "Line B diam"); }
+
+// Bergantian setiap 15 langkah, jumlah tetap.
+s = r.state;
+for (let i = 1; i < 15; i++) s = step(s).state;
+assert.equal(s.active, "B");
+for (let i = 0; i < 200; i++) s = step(s).state;
+assert.deepEqual(all(s), ALL, "tidak ada flask hilang/ganda");
+
+// Aturan edit.
+s = initialState(layout);
+assert.ok(applyEdit(s, { no: 32, status: "fullout", slot: "F01", cond: "NG" }).error, "NG dilarang ke Full out");
+s = applyEdit(s, { no: 32, status: "fullout", slot: "F01", cond: "OK" }).state;
+assert.deepEqual(whereIs(s, 32), { status: "fullout", slot: "F01" });
+const old = s.slots.A03;
+s = applyEdit(s, { no: 34, status: "inline", slot: "A03", cond: "OK" }).state;
+assert.equal(whereIs(s, old).status, "outline", "penghuni lama pindah ke Out line");
+
+// Penukaran NG di stasiun 70.
+const at70 = s.slots.R04;
+s = applyEdit(s, { no: at70, status: "inline", slot: "R04", cond: "NG" }).state;
+const x = exchange(s);
+assert.equal(x.state.slots.R04, 32);
+assert.equal(x.state.slots.F01, null);
+assert.ok(x.state.outline.includes(at70));
+assert.equal(exchange(x.state), null, "tanpa NG di stasiun, tidak ada penukaran");
+assert.deepEqual(all(x.state), ALL);
+s = applyEdit(initialState(layout), { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
+assert.equal(exchange(s), null, "Full out kosong → NG tetap di line");
+
+console.log("engine ok");

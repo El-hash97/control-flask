@@ -1,0 +1,91 @@
+// Logika murni Control Flask: data posisi, satu langkah loop, penukaran NG, edit manual.
+// Tanpa DOM, supaya bisa dites di Node dan di-inline ke halaman.
+
+export const TOTAL = 88;
+export const PER_LINE = 15;
+export const STATION = "R04"; // stasiun penukaran (posisi 70 di Excel)
+const FULL_OUT = ["F01", "F02", "F03"];
+
+export function initialState(layout) {
+  const slots = {};
+  for (const s of layout.slots) slots[s.id] = s.no ?? null;
+  return { v: 1, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+}
+
+const range = (area, n, from = 1) => Array.from({ length: n }, (_, i) => `${area}${String(from + i).padStart(2, "0")}`);
+
+// Urutan perjalanan satu putaran, dimulai dari stasiun pisah (T11) di kanan atas.
+export function loopOrder(active) {
+  return [
+    ...range("T", 11).reverse(),          // T11 → T01 (F/Closing), bergerak ke kiri
+    ...range(active, PER_LINE).reverse(), // masuk dari kanan, keluar di kiri
+    ...range("C", 31),                    // cooling bergerak ke kanan
+    ...range("R", 6),
+    ...range("K", 5),                     // naik kolom kanan → 43 → kembali ke T11
+  ];
+}
+
+// Satu langkah: semua flask di loop maju satu posisi. Line yang tidak aktif diam.
+export function step(state) {
+  const order = loopOrder(state.active);
+  const slots = { ...state.slots };
+  const moves = [];
+  order.forEach((id, i) => {
+    const to = order[(i + 1) % order.length];
+    slots[to] = state.slots[id];
+    if (state.slots[id] != null) moves.push({ no: state.slots[id], from: id, to });
+  });
+  let { active, count } = state;
+  if (++count >= PER_LINE) { active = active === "A" ? "B" : "A"; count = 0; }
+  return { state: { ...state, slots, active, count }, moves };
+}
+
+// Flask NG di stasiun 70 ditukar dengan standby pertama. null kalau tidak ada penukaran.
+export function exchange(state) {
+  const ng = state.slots[STATION];
+  if (ng == null || state.cond[ng] !== "NG") return null;
+  const from = FULL_OUT.find((id) => state.slots[id] != null);
+  if (!from) return null;
+  const standby = state.slots[from];
+  return {
+    state: { ...state, slots: { ...state.slots, [STATION]: standby, [from]: null }, outline: [...state.outline, ng] },
+    ng, standby, from,
+  };
+}
+
+export function whereIs(state, no) {
+  const slot = Object.keys(state.slots).find((id) => state.slots[id] === no);
+  if (slot) return { status: slot.startsWith("F") ? "fullout" : "inline", slot };
+  if (state.outline.includes(no)) return { status: "outline", slot: null };
+  return { status: "none", slot: null };
+}
+
+export function counts(state) {
+  let inline = 0, fullout = 0;
+  for (const [id, no] of Object.entries(state.slots)) if (no != null) id.startsWith("F") ? fullout++ : inline++;
+  const ng = Object.values(state.cond).filter((c) => c === "NG").length;
+  return { inline, fullout, outline: state.outline.length, ng };
+}
+
+// Edit manual dari Pengaturan. status: inline | fullout | outline; slot wajib untuk inline/fullout.
+export function applyEdit(state, { no, status, slot, cond }) {
+  if (!(no >= 1 && no <= TOTAL)) return { error: "Nomor flask tidak valid." };
+  if (cond !== "OK" && cond !== "NG") return { error: "Kondisi harus OK atau NG." };
+  if (status === "fullout" && cond === "NG") return { error: "Flask NG tidak boleh masuk Full out." };
+  if (status !== "outline") {
+    if (!slot || !(slot in state.slots)) return { error: "Pilih slot tujuan." };
+    if (slot.startsWith("F") !== (status === "fullout")) return { error: "Slot tidak cocok dengan status." };
+  }
+  const slots = { ...state.slots };
+  const outline = state.outline.filter((n) => n !== no);
+  for (const id in slots) if (slots[id] === no) slots[id] = null;
+  if (status === "outline") outline.push(no);
+  else {
+    const occupant = slots[slot];
+    if (occupant != null) outline.push(occupant); // aturan 3: penghuni lama ke Out line
+    slots[slot] = no;
+  }
+  const condMap = { ...state.cond };
+  if (cond === "NG") condMap[no] = "NG"; else delete condMap[no];
+  return { state: { ...state, slots, outline, cond: condMap } };
+}

@@ -240,15 +240,15 @@ const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" widt
 const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Control Flask</title>
+<title>Dashboard Management Flask Moulding</title>
 <style>${k.ISO_CSS}
 ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
   <span></span>
-  <h1><span class="brand" aria-hidden="true">${flask3d("flask3d brand-flask").replace('viewBox="0 0 360 290"', 'viewBox="66 56 228 208"')}</span>Control Flask</h1>
+  <h1><span class="brand" aria-hidden="true">${flask3d("flask3d brand-flask").replace('viewBox="0 0 360 290"', 'viewBox="66 56 228 208"')}</span>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
   <div class="meta">
-    <span class="date" data-date></span>
+    <span class="date"><span class="date-long" data-date></span><span class="date-short" data-date-short></span></span>
     <time class="clock" data-clock></time>
     <label class="shift">Shift
       <select data-shift><option value="red">Red</option><option value="white">White</option></select>
@@ -323,15 +323,16 @@ ${read("./src/style.css")}</style></head>
       <label><input type="radio" name="status" value="outline"> Out line</label>
     </div>
     <label>Slot tujuan <select name="slot"></select></label>
-    <div class="row" role="radiogroup" aria-label="Kondisi">
-      <label><input type="radio" name="cond" value="OK"> OK</label>
-      <label><input type="radio" name="cond" value="NG"> NG</label>
-    </div>
+    ${["drag", "cope"].map((k) => `<div class="row" role="radiogroup" aria-label="Kondisi ${k === "drag" ? "Drag" : "Cope"}">
+      <span class="lbl">${k === "drag" ? "Drag" : "Cope"}</span>
+      <label><input type="radio" name="${k}" value="OK"> OK</label>
+      <label><input type="radio" name="${k}" value="NG"> NG</label>
+    </div>`).join("\n    ")}
     <p class="err" role="alert"></p>
     <button type="button" class="primary" data-save>Simpan</button>
   </fieldset>
   <fieldset><legend>Animasi</legend>
-    <label>Kecepatan <select name="speed"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
+    <label>Cycle time <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"> detik per langkah</label>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">

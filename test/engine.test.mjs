@@ -1,7 +1,7 @@
 // node test/engine.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, TOTAL } from "../src/engine.mjs";
+import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, TOTAL } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
@@ -56,5 +56,16 @@ assert.equal(gaps(fixed).length, 0);
 assert.deepEqual(counts(fixed), { inline: 83, fullout: 0, outline: 5, ng: 1 });
 assert.ok(fixed.outline.includes(34), "flask NG tetap di Out line");
 assert.deepEqual(all(fixed), ALL);
+
+// Drag dan Cope terpisah: satu bagian NG sudah membuat flask NG; data lama "NG" = keduanya NG.
+s = initialState(layout);
+s = applyEdit(s, { no: 50, status: "inline", slot: whereIs(s, 50).slot, drag: "OK", cope: "NG" }).state;
+assert.deepEqual(condOf(s, 50), { drag: "OK", cope: "NG" });
+assert.ok(isNG(s, 50));
+assert.equal(counts(s).ng, 1);
+assert.ok(applyEdit(s, { no: 50, status: "fullout", slot: "F01", drag: "OK", cope: "NG" }).error, "cope NG dilarang ke Full out");
+s = applyEdit(s, { no: 50, status: "inline", slot: whereIs(s, 50).slot, drag: "OK", cope: "OK" }).state;
+assert.equal(s.cond[50], undefined, "OK keduanya = tidak disimpan");
+assert.deepEqual(condOf({ cond: { 7: "NG" } }, 7), { drag: "NG", cope: "NG" });
 
 console.log("engine ok");

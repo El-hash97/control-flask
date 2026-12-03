@@ -12,6 +12,15 @@ export function initialState(layout) {
   return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
 }
 
+// Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
+// Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.
+export function condOf(state, no) {
+  const c = state.cond[no];
+  if (c === "NG") return { drag: "NG", cope: "NG" };
+  return { drag: c?.drag === "NG" ? "NG" : "OK", cope: c?.cope === "NG" ? "NG" : "OK" };
+}
+export const isNG = (state, no) => { const c = condOf(state, no); return c.drag === "NG" || c.cope === "NG"; };
+
 // Posisi line yang kosong (bukan slot Full out).
 export const gaps = (state) => Object.keys(state.slots).filter((id) => !id.startsWith("F") && state.slots[id] == null);
 
@@ -20,7 +29,7 @@ export const gaps = (state) => Object.keys(state.slots).filter((id) => !id.start
 export function fillGaps(state) {
   const slots = { ...state.slots }, outline = [...state.outline];
   for (const id of gaps(state)) {
-    const i = outline.findLastIndex((no) => state.cond[no] !== "NG");
+    const i = outline.findLastIndex((no) => !isNG(state, no));
     if (i < 0) break;
     slots[id] = outline.splice(i, 1)[0];
   }
@@ -58,7 +67,7 @@ export function step(state) {
 // Flask NG di stasiun 70 ditukar dengan standby pertama. null kalau tidak ada penukaran.
 export function exchange(state) {
   const ng = state.slots[STATION];
-  if (ng == null || state.cond[ng] !== "NG") return null;
+  if (ng == null || !isNG(state, ng)) return null;
   const from = FULL_OUT.find((id) => state.slots[id] != null);
   if (!from) return null;
   const standby = state.slots[from];
@@ -78,15 +87,16 @@ export function whereIs(state, no) {
 export function counts(state) {
   let inline = 0, fullout = 0;
   for (const [id, no] of Object.entries(state.slots)) if (no != null) id.startsWith("F") ? fullout++ : inline++;
-  const ng = Object.values(state.cond).filter((c) => c === "NG").length;
+  const ng = Object.keys(state.cond).filter((no) => isNG(state, +no)).length;
   return { inline, fullout, outline: state.outline.length, ng };
 }
 
 // Edit manual dari Pengaturan. status: inline | fullout | outline; slot wajib untuk inline/fullout.
-export function applyEdit(state, { no, status, slot, cond }) {
+// drag/cope: "OK" | "NG" per bagian; cond (satu nilai untuk keduanya) tetap diterima.
+export function applyEdit(state, { no, status, slot, cond, drag = cond, cope = cond }) {
   if (!(no >= 1 && no <= TOTAL)) return { error: "Nomor flask tidak valid." };
-  if (cond !== "OK" && cond !== "NG") return { error: "Kondisi harus OK atau NG." };
-  if (status === "fullout" && cond === "NG") return { error: "Flask NG tidak boleh masuk Full out." };
+  if (![drag, cope].every((c) => c === "OK" || c === "NG")) return { error: "Kondisi Drag dan Cope harus OK atau NG." };
+  if (status === "fullout" && (drag === "NG" || cope === "NG")) return { error: "Flask NG tidak boleh masuk Full out." };
   if (status !== "outline") {
     if (!slot || !(slot in state.slots)) return { error: "Pilih slot tujuan." };
     if (slot.startsWith("F") !== (status === "fullout")) return { error: "Slot tidak cocok dengan status." };
@@ -101,6 +111,6 @@ export function applyEdit(state, { no, status, slot, cond }) {
     slots[slot] = no;
   }
   const condMap = { ...state.cond };
-  if (cond === "NG") condMap[no] = "NG"; else delete condMap[no];
+  if (drag === "NG" || cope === "NG") condMap[no] = { ...(drag === "NG" && { drag }), ...(cope === "NG" && { cope }) }; else delete condMap[no];
   return { state: { ...state, slots, outline, cond: condMap } };
 }

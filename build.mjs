@@ -63,7 +63,7 @@ const out = [];
 const line = (x1, y1, x2, y2, cls = "ln-mid") => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
 const bolts = (pts, r = 1.3) => pts.map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="${r}"/>`).join("");
 
-function conveyor(x0, x1, y, vertical = false) {
+function conveyor(area, x0, x1, y, vertical = false) {
   // roller conveyor: dua rel, rol tiap 12 px, stopper di ujung, baut rel tiap ±96 px
   const g = [];
   const [a, b] = [x0, x1].sort((p, q) => p - q);
@@ -76,7 +76,7 @@ function conveyor(x0, x1, y, vertical = false) {
   const bp = [];
   for (let u = a + 24; u < b - 10; u += 96) bp.push(P(u, y - 25), P(u, y + 25));
   g.push(bolts(bp, 1.1));
-  return `<g class="conveyor">${g.join("")}</g>`;
+  return `<g class="conveyor" data-area="${area}">${g.join("")}</g>`;
 }
 
 function track(x, y0, y1, half = 15) {
@@ -86,31 +86,32 @@ function track(x, y0, y1, half = 15) {
   for (const dx of [-half, half]) g.push(line(x + dx, y0, x + dx, y1, "rail-heavy"));
   for (const yy of [y0 - 3, y1 - 3]) g.push(`<rect class="buffer" x="${x - half - 5}" y="${yy}" width="${2 * half + 10}" height="6" rx="1.5"/>`);
   g.push(bolts([[x - half, y0 + 4], [x + half, y0 + 4], [x - half, y1 - 4], [x + half, y1 - 4]]));
-  return `<g class="track">${g.join("")}</g>`;
+  return `<g class="track" data-area="car">${g.join("")}</g>`;
 }
 
 const S = G.slots, R = G.rows, pad = 32;
-out.push(conveyor(S.A01.x - pad, S.A15.x + pad, R.A));
-out.push(conveyor(S.B01.x - pad, S.B15.x + pad, R.B));
-out.push(conveyor(S.T01.x - pad, S.T11.x + pad, R.T));
-out.push(conveyor(S.C01.x - pad, S.R06.x + pad, R.C));
-out.push(conveyor(S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
-out.push(conveyor(S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
+out.push(conveyor("A", S.A01.x - pad, S.A15.x + pad, R.A));
+out.push(conveyor("B", S.B01.x - pad, S.B15.x + pad, R.B));
+out.push(conveyor("T", S.T01.x - pad, S.T11.x + pad, R.T));
+out.push(conveyor("C", S.C01.x - pad, S.R06.x + pad, R.C));
+out.push(conveyor("K", S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
+out.push(conveyor("K", S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
 for (const car of Object.values(G.cars)) out.push(track(car.x, car.y0, car.y1));
 // lintasan Full out (dua rel horizontal dari Excel)
 const ft = layout.fullOutTrack;
-for (const yy of [Y(505.5), Y(525.5)]) out.push(line(X(ft.x0), yy, G.cars.st.x - 22, yy, "rail"), line(G.cars.st.x + 22, yy, X(ft.x1), yy, "rail"));
+const fo = []; // subsistem Full out: rel, kotak putus-putus, slot standby, label
+for (const yy of [Y(505.5), Y(525.5)]) fo.push(line(X(ft.x0), yy, G.cars.st.x - 22, yy, "rail"), line(G.cars.st.x + 22, yy, X(ft.x1), yy, "rail"));
 const db = layout.dashedBox;
-out.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
-for (const id of ["F01", "F02", "F03"]) out.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
-out.push(`<text class="area-label" x="${X(db.x) + 12}" y="${S.F01.y + 44}">Full out</text>`);
+fo.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
+for (const id of ["F01", "F02", "F03"]) fo.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
+fo.push(`<text class="area-label" x="${X(db.x) + 12}" y="${S.F01.y + 44}">Full out</text>`);
+out.push(`<g data-area="F">${fo.join("")}</g>`);
 const ol = G.outline;
-out.push(`<rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="8"/>`);
-out.push(`<text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Out line</text>`);
+out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="8"/><text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Out line</text></g>`);
 // label stasiun & area dari Excel, ejaan asli
 for (const l of layout.labels) {
   const big = !stations.includes(l);
-  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
+  out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
 }
 const staticSvg = out.join("");
 
@@ -258,7 +259,26 @@ ${read("./src/style.css")}</style></head>
     <g id="cars"></g>
     <g id="flasks"></g>
     <g id="live-badge"></g>
+    <g id="callouts" aria-hidden="true"></g>
   </svg>
+  <div class="stage">
+    <section class="panel console" aria-label="Konsol pouring">
+      <div class="hero">
+        <span class="eyebrow">Pouring aktif · <span data-c-line></span></span>
+        <b class="hero-num"><span data-c-count>00</span><small data-c-per></small></b>
+        <span class="hero-sub" data-c-sub></span>
+        <span class="hero-sub" data-c-rate></span>
+      </div>
+      <figure class="chart"><figcaption>Transfer car · posisi selama satu langkah</figcaption><svg data-chart-car viewBox="0 0 290 150" aria-hidden="true"></svg></figure>
+      <figure class="chart"><figcaption>Siklus pengisian Line A → B</figcaption><svg data-chart-cycle viewBox="0 0 244 140" aria-hidden="true"></svg></figure>
+    </section>
+    <section class="panel control" aria-label="Skema dan isolasi subsistem">
+      <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></figure>
+      <div class="subsys"><span class="eyebrow">Isolasi subsistem</span>
+        <div class="sub-grid">${[["A", "Line A"], ["B", "Line B"], ["T", "Line atas"], ["C", "Cooling"], ["K", "Kolom kanan"], ["car", "Transfer car"], ["F", "Full out"], ["O", "Out line"]].map(([a, t]) => `<button type="button" data-sub-area="${a}" aria-pressed="false">${t}</button>`).join("")}</div>
+      </div>
+    </section>
+  </div>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
@@ -274,6 +294,9 @@ ${read("./src/style.css")}</style></head>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
+    </div>
+    <div class="seg cam" role="group" aria-label="Kamera">
+      ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. 70"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>

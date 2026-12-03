@@ -229,3 +229,72 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
   color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .seg button:hover { color: var(--forest-ink); background: var(--raised); }
 .seg button[aria-pressed="true"] { background: var(--forest); color: var(--oat-2); box-shadow: 0 1px 3px rgba(20,53,38,.25); }
+
+/* ---- konsol di kanvas: lapisan .stage memakai satuan peta (1920 × 950), diskalakan seperti SVG.
+   Posisi panel = area kosong hasil ukur per mode tampilan. */
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 950px; transform-origin: 0 0; pointer-events: none; transition: opacity 250ms var(--ease); }
+.panel { position: absolute; pointer-events: auto; border: 1px solid var(--hair); border-radius: 16px; background: rgba(247,242,232,.94);
+  box-shadow: 0 1px 2px rgba(20,53,38,.06), 0 10px 24px rgba(20,53,38,.10); }
+.eyebrow, .panel figcaption { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--forest-2); }
+.console { left: 900px; top: 372px; width: 820px; height: 220px; display: grid; grid-template-columns: 200px 1fr 250px; }
+body[data-view="iso"] .console { left: 1080px; top: 172px; }
+.control { left: 20px; top: 772px; width: 800px; height: 168px; display: grid; grid-template-columns: 330px 1fr; }
+.console > *, .control > * { padding: 14px 18px; min-width: 0; }
+.console > * + *, .control > * + * { box-shadow: inset 1px 0 0 var(--hair); }
+.hero { display: grid; align-content: start; gap: 4px; border-radius: 15px 0 0 15px; background: var(--forest); color: var(--oat-2); box-shadow: none !important; }
+.hero .eyebrow { color: rgba(238,229,212,.75); }
+.hero-num { font-size: 72px; line-height: 80px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hero-num small { font-size: 26px; font-weight: 500; color: rgba(238,229,212,.6); letter-spacing: 0; }
+.hero-sub { font-size: 13px; line-height: 18px; color: rgba(238,229,212,.82); }
+.hero-sub + .hero-sub { color: var(--tomato); font-weight: 600; filter: brightness(1.25); }
+.chart, .schem { margin: 0; display: grid; grid-template-rows: auto 1fr; gap: 6px; }
+.chart svg, .schem svg { display: block; width: 100%; overflow: visible; }
+.chart svg { height: 160px; } .schem svg { height: 112px; }
+/* grafik transfer car */
+.ch-grid { stroke: var(--hair); stroke-width: 1; }
+.ch-axis { stroke: var(--oat-5); stroke-width: 1; }
+.ch-tick, .ch-name { font: 600 11px var(--mono); fill: var(--muted); dominant-baseline: central; }
+.ch-tick { text-anchor: end; }
+.ch-car { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.ch-cur { stroke: var(--forest-ink); stroke-width: 1; stroke-dasharray: 3 3; }
+.ch-dot { stroke: var(--oat-2); stroke-width: 1.5; }
+.c-left { stroke: var(--forest); } .ch-name.c-left, .ch-dot.c-left { fill: var(--forest); }
+.c-mid { stroke: var(--tomato); } .ch-name.c-mid, .ch-dot.c-mid { fill: var(--tomato-ink); }
+.c-st { stroke: var(--orange); } .ch-name.c-st, .ch-dot.c-st { fill: #8A5E0F; }
+.ch-dot.c-mid { fill: var(--tomato); } .ch-dot.c-st { fill: var(--orange); }
+/* grafik siklus */
+.cy-slot { fill: var(--oat-3); }
+.cy-bar { fill: var(--forest); } .cy-bar.old { fill: #8FA89A; } .cy-bar.cur { fill: var(--tomato); }
+.cy-name { font: 600 11px var(--mono); fill: var(--muted); }
+.cy-val { font: 600 12px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: var(--muted); } .cy-val.on { fill: var(--forest-ink); }
+/* skema 2D */
+.sc-flow { fill: none; stroke: var(--forest); stroke-width: 22; stroke-linejoin: round; opacity: .16; }
+.sc-idle { fill: none; stroke: var(--oat-5); stroke-width: 18; stroke-linecap: round; stroke-dasharray: 2 30; opacity: .7; }
+.sc-box { fill: rgba(244,219,166,.4); stroke: var(--orange); stroke-width: 4; stroke-dasharray: 16 10; }
+.sc-track { stroke: var(--forest-2); stroke-width: 8; opacity: .35; }
+.sc-dot { fill: var(--forest-2); stroke: var(--oat-2); stroke-width: 5; transition: opacity 200ms; }
+.sc-dot.fullout { fill: var(--green); } .sc-dot.outline { fill: var(--orange); } .sc-dot.ng { fill: var(--tomato); }
+.sc-dot.dim { opacity: .18; }
+.sc-car { fill: none; stroke: var(--tomato); stroke-width: 7; }
+/* tombol isolasi subsistem */
+.subsys { display: grid; align-content: start; gap: 10px; }
+.sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sub-grid button { height: 44px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 10px; background: #FBF8F1; color: var(--text-2); font-weight: 500; font-size: 13px;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.sub-grid button:hover { background: var(--raised); color: var(--forest-ink); }
+.sub-grid button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: var(--oat-2); box-shadow: inset 0 -3px 0 var(--tomato); }
+/* isolasi di peta */
+.map .dim, .static.focused > :not([data-area]):not(#live) { opacity: .12; }
+.static > *, .fl, .car, #live-badge { transition: opacity 200ms var(--ease); }
+/* callout: pil label + garis tipis + titik ujung di bagian yang disebut */
+.co-line { fill: none; stroke: var(--forest); stroke-width: 1.2; }
+.co-end { fill: var(--forest); stroke: var(--oat-2); stroke-width: 1.5; }
+.co-box { fill: var(--oat-2); stroke: var(--forest); stroke-width: 1.2; }
+.co-tick { fill: var(--forest); }
+.co-text { font: 600 13px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: var(--forest-ink); dominant-baseline: central; }
+.callout.alert .co-box { fill: var(--tomato-deep); stroke: var(--tomato-ink); } .callout.alert .co-text { fill: #fff; } .callout.alert .co-tick { fill: #fff; }
+.callout.alert .co-line, .callout.alert .co-end { stroke: var(--tomato-ink); } .callout.alert .co-end { fill: var(--tomato); }
+/* kamera: konsol & callout hanya pada tampilan "Semua" */
+main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacity: 0; visibility: hidden; }
+#callouts { transition: opacity 250ms var(--ease); }
+.seg.cam button { padding: 0 10px; }

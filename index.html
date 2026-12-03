@@ -468,6 +468,8 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sync[data-kind="err"] { color: #b91c1c; } .sync[data-kind="err"]::before { background: #dc2626; }
 .sync:empty { display: none; }
 /* status line dari Shikake: jalan / line stop / istirahat / di luar shift / offline */
+.sync.shikake { font-weight: 600; color: var(--forest); text-decoration: none; } .sync.shikake::before { display: none; }
+.sync.shikake:hover { border-color: var(--forest); }
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
@@ -594,6 +596,7 @@ body[data-view="iso"] .map { cursor: grab; }
     </button>
   </nav>
   <div class="tools">
+    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
     <span class="sync line" data-line role="status" aria-live="polite"></span>
     <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>

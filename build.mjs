@@ -272,6 +272,7 @@ ${read("./src/style.css")}</style></head>
     </button>`).join("\n    ")}
   </nav>
   <div class="tools">
+    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
     <span class="sync line" data-line role="status" aria-live="polite"></span>
     <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>

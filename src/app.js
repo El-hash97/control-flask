@@ -111,7 +111,7 @@ function setView(v) {
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   for (const name in carY) setCar(name, carY[name]);
-  if (!anim) render();
+  render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
 }
 
 // ---------- render
@@ -157,12 +157,32 @@ function renderTools() {
   const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
   if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
-  $("[data-live]").toggleAttribute("data-running", run);
-  $("[data-line-state]").textContent = `${run ? "Live" : "Jeda"} · Line ${state.active} ${state.count}/${PER_LINE}`;
+  renderLive(run);
 }
-// jam di header untuk layar pabrik, diperbarui tiap 15 detik
-const tickClock = () => { const now = new Date(); const t = $("[data-clock]"); t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString(); };
+// pouring line yang sedang diisi: latar hijau di lantai + lencana "Live n/15" (di dalam grup lantai, jadi ikut mode 3D)
+function renderLive(run) {
+  const a = state.active, first = G.slots[`${a}01`], last = G.slots[`${a}15`];
+  const x = first.x - 34, y = first.y - 31, w = last.x - first.x + 68, h = 62;
+  $("#live").innerHTML = `<rect class="live-band${run ? "" : " paused"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`;
+  // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
+  let [bx, by] = toScreen(x, y);
+  by -= view === "iso" ? G.iso.zk * G.iso.h * 2 + 40 : 34;
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="152" height="28" rx="14"/>
+<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="140" y="14">${state.count}/${PER_LINE}</text></g>`;
+}
+// tanggal, jam, shift, dan PIC di navbar
+const PIC = { red: "Bernad", white: "Sigit" };
+const tickClock = () => {
+  const now = new Date(), t = $("[data-clock]");
+  t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString();
+  $("[data-date]").textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+};
 tickClock(); setInterval(tickClock, 15000);
+const shiftSel = $("[data-shift]");
+const renderShift = () => { shiftSel.value = prefs.shift; shiftSel.dataset.shift = prefs.shift; $("[data-pic]").textContent = PIC[prefs.shift]; };
+if (!(prefs.shift in PIC)) prefs.shift = "red";
+shiftSel.addEventListener("change", () => { prefs.shift = shiftSel.value; savePrefs(); renderShift(); });
+renderShift();
 
 // ---------- animasi
 let anim = null, timer = 0;
@@ -248,10 +268,10 @@ function fillList() {
     if (listKind === "ng" ? state.cond[no] === "NG" : w.status === listKind) nos.push(no);
   }
   $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
+  // daftar nomor saja, urut dan besar supaya mudah dibaca; NG ditandai merah
   $(".list", dlgList).innerHTML = nos.map((no) => {
-    const st = whereIs(state, no).status;
     const ng = state.cond[no] === "NG";
-    return `<button type="button" class="chip" data-no="${no}"><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? "NG" : "OK"}</small><small>${locOf(no)}</small></button>`;
+    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""} aria-label="Flask ${pad2(no)}${ng ? ", NG" : ""}">${pad2(no)}</button>`;
   }).join("");
 }
 $(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });

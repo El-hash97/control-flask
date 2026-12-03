@@ -240,10 +240,25 @@ const html = `<!doctype html>
 ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
-  <div class="brand">
-    <span class="mark" aria-hidden="true">${SWATCH("mark")}</span>
-    <div><h1>Control Flask</h1><p>Line produksi · 88 flask terdaftar</p></div>
+  <span></span>
+  <h1>Control Flask</h1>
+  <div class="meta">
+    <span class="date" data-date></span>
+    <time class="clock" data-clock></time>
+    <label class="shift">Shift
+      <select data-shift><option value="red">Red</option><option value="white">White</option></select>
+    </label>
+    <span class="pic">PIC <b data-pic></b></span>
   </div>
+</header>
+<main>
+  <svg class="map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Layout flask tampak atas">
+    <g class="static"><g id="live"></g>${staticSvg}</g>
+    <g id="cars"></g>
+    <g id="flasks"></g>
+    <g id="live-badge"></g>
+  </svg>
+  <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
       `<button class="kpi" data-kpi="${key}" aria-describedby="sub-${key}">
@@ -253,10 +268,8 @@ ${read("./src/style.css")}</style></head>
       <span class="kpi-bar" aria-hidden="true"><i data-bar="${key}"></i></span>
     </button>`).join("\n    ")}
   </nav>
-  <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
   <div class="tools">
-    <div class="live" data-live><span class="dot" aria-hidden="true"></span><span data-line-state></span></div>
-    <time class="clock" data-clock></time>
+    <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
@@ -264,13 +277,7 @@ ${read("./src/style.css")}</style></head>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
-</header>
-<main>
-  <svg class="map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Layout flask tampak atas">
-    <g class="static">${staticSvg}</g>
-    <g id="cars"></g>
-    <g id="flasks"></g>
-  </svg>
+  </div>
 </main>
 
 <dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header><div class="list"></div></form></dialog>

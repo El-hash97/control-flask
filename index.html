@@ -247,12 +247,15 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
 .primary { height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--text); color: #fff; font-weight: 500; }
 .danger { color: #b91c1c; }
 #dlg-list { width: min(904px, 92vw); }
-.list { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; padding: 16px 20px; overflow: auto; max-height: 70vh; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 16px 20px; overflow: auto; max-height: 70vh; }
 .list:empty::after { content: "Tidak ada flask"; color: var(--muted); }
-.chip { height: 56px; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); color: var(--text);
-  font: 600 24px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: background-color 150ms var(--ease); }
+.chip { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--card); text-align: left;
+  transition: background-color 150ms var(--ease); }
 .chip:hover { background: var(--raised); }
-.chip[data-ng] { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.chip-head { display: flex; align-items: center; gap: 8px; }
+.chip b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chip small { color: var(--text-2); font-size: 12px; line-height: 16px; }
+.chip[data-ng] { border-color: #fecaca; background: #fef2f2; }
 .detail { display: grid; grid-template-columns: 360px 280px; gap: 16px; align-items: center; padding: 12px 20px; }
 .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
 .detail dt { color: var(--text-2); } .detail dd { margin: 0; font-weight: 500; }
@@ -788,10 +791,10 @@ function fillList() {
     if (listKind === "ng" ? state.cond[no] === "NG" : w.status === listKind) nos.push(no);
   }
   $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
-  // daftar nomor saja, urut dan besar supaya mudah dibaca; NG ditandai merah
+  // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)
   $(".list", dlgList).innerHTML = nos.map((no) => {
-    const ng = state.cond[no] === "NG";
-    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""} aria-label="Flask ${pad2(no)}${ng ? ", NG" : ""}">${pad2(no)}</button>`;
+    const st = whereIs(state, no).status, ng = state.cond[no] === "NG";
+    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""}><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? "NG" : "OK"}</small></button>`;
   }).join("");
 }
 $(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });

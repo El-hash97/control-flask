@@ -268,10 +268,10 @@ function fillList() {
     if (listKind === "ng" ? state.cond[no] === "NG" : w.status === listKind) nos.push(no);
   }
   $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
-  // daftar nomor saja, urut dan besar supaya mudah dibaca; NG ditandai merah
+  // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)
   $(".list", dlgList).innerHTML = nos.map((no) => {
-    const ng = state.cond[no] === "NG";
-    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""} aria-label="Flask ${pad2(no)}${ng ? ", NG" : ""}">${pad2(no)}</button>`;
+    const st = whereIs(state, no).status, ng = state.cond[no] === "NG";
+    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""}><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? "NG" : "OK"}</small></button>`;
   }).join("");
 }
 $(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });

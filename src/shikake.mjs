@@ -116,3 +116,10 @@ export function reconcile(doc, board, nowMs, advance) {
   }
   return { ...doc, shiftKey: c.key, stepsAt: 0, missed: true };
 }
+
+// Lot untuk langkah ke-s shift ini (1, 2, ...): lot ke-i = langkah 5i+1 … 5i+5. Label "KODE#no", null bila di luar plan.
+export function lotForStep(board, s) {
+  const lots = lotsInShift(board).sort((a, b) => a.startMin - b.startMin);
+  const l = s >= 1 && lots[Math.floor((s - 1) / FLASK_PER_LOT)];
+  return l ? `${l.productCode}#${l.lotNo}` : null;
+}

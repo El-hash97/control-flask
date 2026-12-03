@@ -72,3 +72,12 @@ assert.equal(reconcile(doc, shikake2, at(3, 19, 5), adv).missed, true, "Shikake 
 assert.equal(reconcile({ ...doc, shiftKey: "2026-12-01#1" }, board(), at(3, 8, 0), adv).missed, true, "dokumen basi beberapa shift");
 
 console.log("shikake ok");
+
+// label lot per langkah: lot 1 = langkah 1–5, lot 2 = 6–10
+import { lotForStep } from "../src/shikake.mjs";
+assert.equal(lotForStep(board(), 1), "2TR#1");
+assert.equal(lotForStep(board(), 5), "2TR#1");
+assert.equal(lotForStep(board(), 6), "2TR#2");
+assert.equal(lotForStep(board(), 51), null, "di luar plan");
+assert.equal(lotForStep(board(), 0), null);
+console.log("lot ok");

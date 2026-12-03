@@ -37,6 +37,9 @@ export function validState(s, slotIds) {
 export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
   (d.shiftKey === null || (typeof d.shiftKey === "string" && /^\d{4}-\d\d-\d\d#[12]$/.test(d.shiftKey))) &&
   Number.isInteger(d.stepsAt) && d.stepsAt >= 0 && (d.missed === undefined || typeof d.missed === "boolean") &&
+  // lots: label lot Shikake per flask yang dicetak sebelum base ditulis, { "37": "2TR#7" }, opsional
+  (d.lots === undefined || (!!d.lots && typeof d.lots === "object" && Object.keys(d.lots).length <= TOTAL &&
+    Object.entries(d.lots).every(([no, l]) => +no >= 1 && +no <= TOTAL && typeof l === "string" && /^[A-Za-z0-9]{1,8}#\d{1,4}$/.test(l)))) &&
   (d.shift === "red" || d.shift === "white") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));

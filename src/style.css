@@ -400,3 +400,8 @@ body[data-view="iso"] .map { cursor: grab; }
 .cam3d-hint { position: absolute; right: 20px; bottom: 12px; margin: 0; padding: 4px 10px; border-radius: 999px; background: rgba(247,242,232,.9);
   border: 1px solid var(--hair); color: var(--text-2); font-size: 12px; pointer-events: none; }
 .map { user-select: none; -webkit-user-select: none; } /* drag kamera/flask tidak menyeleksi teks */
+
+/* label lot Shikake di atas flask (warna produk dari Shikake, diisi app.js) */
+.fl .lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
+.fl .lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
+.fl .lot[hidden] { display: none; }

@@ -15,7 +15,8 @@ async function shikake() {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const { data: d } = await r.json();
     if (!d?.shiftConfig || !Array.isArray(d.planLots) || !Array.isArray(d.lineStops)) return null;
-    return { shiftConfig: d.shiftConfig, activeDay: d.activeDay ?? "DAY", planLots: d.planLots, lineStops: d.lineStops };
+    const products = (d.products ?? []).map((p) => ({ code: p.code, color: p.color })); // warna label lot di flask
+    return { shiftConfig: d.shiftConfig, activeDay: d.activeDay ?? "DAY", planLots: d.planLots, lineStops: d.lineStops, products };
   } catch (err) {
     console.error("shikake:", err.message);
     return null;

@@ -85,6 +85,9 @@ assert.ok(validDoc(D));
 assert.ok(validDoc({ ...D, shiftKey: null, stepsAt: 0, missed: true }));
 assert.ok(!validDoc({ ...D, shiftKey: "kemarin" }), "shiftKey harus tanggal#shift");
 assert.ok(!validDoc({ ...D, stepsAt: -1 }), "stepsAt tidak negatif");
+assert.ok(validDoc({ ...D, lots: { 37: "2TR#7", 20: "KAI#1" } }));
+assert.ok(!validDoc({ ...D, lots: { 99: "2TR#7" } }), "nomor flask di luar 1–88");
+assert.ok(!validDoc({ ...D, lots: { 37: "<b>x</b>" } }), "label lot harus KODE#no");
 assert.ok(validDoc({ ...D, ui: { schem: false, isol: true } }));
 assert.ok(!validDoc({ ...D, ui: { schem: "x" } }), "ui harus boolean");
 // dokumen versi timer: posisi sekarang jadi base, menunggu dijangkarkan ke shift

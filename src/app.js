@@ -56,8 +56,9 @@ for (let no = 1; no <= TOTAL; no++) {
   const b = el("g", { class: "half" }, HALF(no)), a = el("g", { class: "half" }, HALF(no));
   const b3 = el("g", { class: "half" }, ISO_HALF(no)), a3 = el("g", { class: "half" }, ISO_HALF(no));
   top.append(b, a); iso.append(b3, a3);
-  g.append(top, iso);
-  Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso });
+  const lot = el("g", { class: "lot", "aria-hidden": "true" }, `<rect x="-24" y="-9" width="48" height="18" rx="9"/><text y="0.5"></text>`);
+  g.append(top, iso, lot);
+  Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso, _lot: lot });
   layer.append(g); flaskEls.set(no, g);
 }
 const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/>
@@ -101,7 +102,9 @@ function setPose(g, p) {
     g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
     const coneFirst = f > 0.5 && G.iso.v[0] >= 0; // terpisah: yang lebih jauh dari kamera digambar dulu; tertumpuk: drag dulu
     if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
+    g._lot.setAttribute("transform", `translate(${(ma * p.s / 2).toFixed(1)} ${(-G.iso.zk * G.iso.h * 2 - 14).toFixed(1)})`);
   } else {
+    g._lot.setAttribute("transform", `translate(${(p.s / 2).toFixed(1)} -38)`);
     const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
     g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
   }
@@ -129,6 +132,7 @@ function setView(v) {
 
 // ---------- render
 function render() {
+  labels = lotLabels();
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) { place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); flaskEls.get(no).dataset.area = id[0] === "R" ? "C" : id[0]; } }
   state.outline.forEach((no, i) => { place(no, outlinePose(i, state.outline.length), "outline"); flaskEls.get(no).dataset.area = "O"; });
   sortDepth();
@@ -171,7 +175,38 @@ function place(no, pose, st) {
   g.toggleAttribute("data-ng", ng); // tampak atas: seluruh flask berkedip
   g._a3.toggleAttribute("data-ng", c.cope === "NG"); // 3D: hanya bagian yang NG (cope di atas, drag di bawah)
   g._b3.toggleAttribute("data-ng", c.drag === "NG");
-  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${ng ? `, ${ngParts(c)}` : ""}`);
+  const lot = st === "inline" ? labels[no] : null;
+  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}`);
+  showLot(g, lot);
+}
+// ---------- label lot Shikake: flask mendapat lot saat dicetak di Mould M/C (T11), menempel sampai dicetak lagi
+const MOULD = "T11";
+let labels = {};
+// label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk Mould M/C di langkah shift d.stepsAt+1 … +n
+function lotLabelsFor(d, b, n) {
+  const out = { ...(d.lots ?? {}) };
+  let s = d.base;
+  for (let i = 1; i <= n; i++) {
+    s = step(s).state;
+    const no = s.slots[MOULD], l = lotForStep(b, d.stepsAt + i);
+    if (no == null) continue;
+    if (l) out[no] = l; else delete out[no];
+  }
+  return out;
+}
+const lotLabels = () => (board && doc.shiftKey === shiftClock(board, now()).key ? lotLabelsFor(doc, board, applied) : { ...(doc.lots ?? {}) });
+// disimpan ke dokumen hanya untuk flask yang masih di line (yang ke Out line/Full out kehilangan labelnya)
+const keepInline = (lots, s) => Object.fromEntries(Object.entries(lots).filter(([no]) => whereIs(s, +no).status === "inline"));
+const lotColor = (code) => board?.products?.find((p) => p.code === code)?.color ?? "#64748b";
+function showLot(g, lot) {
+  g._lot.toggleAttribute("hidden", !lot);
+  if (!lot || g._lot.dataset.lot === lot) return;
+  const [code, n] = lot.split("#"), fill = lotColor(code);
+  const [r, gg, bb] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) || 0);
+  g._lot.dataset.lot = lot;
+  g._lot.firstChild.style.fill = fill;
+  g._lot.lastChild.style.fill = r * 0.299 + gg * 0.587 + bb * 0.114 > 160 ? "#18181b" : "#fff";
+  g._lot.lastChild.textContent = `${code}·${n}`;
 }
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
 let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
@@ -318,7 +353,7 @@ reduce.addEventListener("change", schedule);
 // perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, langkah Shikake saat ini sebagai stepsAt.
 // Edit manual berarti operator sudah memegang posisi, jadi peringatan tutup buku terlewat dihapus.
 function commit(newState, patch = {}) {
-  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, ...patch };
+  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), ...patch };
   applied = 0; state = newState;
   persist();
 }
@@ -349,7 +384,11 @@ function adopt(j) {
 function useBoard(b) {
   board = b;
   const r = board && reconcile(doc, board, now(), advance);
-  if (r) { anim = null; doc = r; state = advance(doc.base, (applied = due())); persist(); render(); }
+  if (r) {
+    // tutup buku: flask yang dicetak di shift lama tetap membawa lotnya (masih di pouring/cooling)
+    if (r.base !== doc.base) r.lots = keepInline(lotLabelsFor(doc, board, Math.max(0, stepsAt(board, board.shiftConfig.endMin) - doc.stepsAt)), r.base);
+    anim = null; doc = r; state = advance(doc.base, (applied = due())); persist(); render();
+  }
   else if (!anim && catchUp()) render();
   schedule();
 }
@@ -622,12 +661,12 @@ $("[data-import]").addEventListener("change", async (e) => {
   try {
     const s = JSON.parse(await file.text());
     if (!validState(s, SLOT_IDS)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
-    commit(s); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
+    commit(s, { lots: {} }); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
   } catch { msg("File bukan JSON yang valid."); }
 });
 $("[data-reset]").addEventListener("click", () => {
   ask({ title: "Reset ke data awal?", text: "Posisi kembali ke layout Excel dan kondisi ke lembar cek. Berlaku untuk semua perangkat.", yes: "Reset", tone: "danger" })
-    .then((ok) => { if (!ok) return; commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true); });
+    .then((ok) => { if (!ok) return; commit(initialState(LAYOUT), { lots: {} }); render(); loadFlaskIntoForm(); msg("Data direset.", true); });
 });
 
 // ---------- konsol di kanvas: angka utama, grafik, skema 2D, isolasi subsistem, kamera, callout.

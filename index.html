@@ -498,6 +498,14 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 
 /* mode 3D: konsol, panel, callout dan lencana Live rebah di lantai (matriks iso yang sama dengan line) */
 body[data-view="iso"] .panel { box-shadow: 0 1px 2px rgba(20,53,38,.08); }
+
+/* kamera 3D interaktif */
+body:not([data-view="iso"]) .cam3d, body:not([data-view="iso"]) .cam3d-hint { display: none; }
+body[data-view="iso"] .map { cursor: grab; }
+.map.orbiting { cursor: grabbing; }
+.cam3d-hint { position: absolute; right: 20px; bottom: 12px; margin: 0; padding: 4px 10px; border-radius: 999px; background: rgba(247,242,232,.9);
+  border: 1px solid var(--hair); color: var(--text-2); font-size: 12px; pointer-events: none; }
+.map { user-select: none; -webkit-user-select: none; } /* drag kamera/flask tidak menyeleksi teks */
 </style></head>
 <body class="iso" data-theme="light">
 <header>
@@ -538,6 +546,7 @@ body[data-view="iso"] .panel { box-shadow: 0 1px 2px rgba(20,53,38,.08); }
       </div>
     </section>
   </div>
+  <p class="cam3d-hint" aria-hidden="true">Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     <button class="kpi" data-kpi="inline" aria-describedby="sub-inline">
@@ -581,6 +590,7 @@ body[data-view="iso"] .panel { box-shadow: 0 1px 2px rgba(20,53,38,.08); }
     <div class="seg cam" role="group" aria-label="Kamera">
       <button type="button" data-cam="all" aria-pressed="true">Semua</button><button type="button" data-cam="pour" aria-pressed="false">Pouring</button><button type="button" data-cam="top" aria-pressed="false">Line atas</button><button type="button" data-cam="cool" aria-pressed="false">Cooling</button><button type="button" data-cam="st70" aria-pressed="false">St. Full out</button>
     </div>
+    <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
     <button class="tool" data-play aria-label="Jeda animasi"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>
     <button class="tool" data-settings aria-label="Pengaturan"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
@@ -636,11 +646,742 @@ body[data-view="iso"] .panel { box-shadow: 0 1px 2px rgba(20,53,38,.08); }
 
 <script>
 const LAYOUT = {"source":"Maping Flask.xls (shape positions, points)","slots":[{"id":"A01","area":"A","x":116.2,"y":199.6,"no":2},{"id":"A02","area":"A","x":164.8,"y":199.6,"no":66},{"id":"A03","area":"A","x":216.8,"y":199.6,"no":19},{"id":"A04","area":"A","x":264.8,"y":199.6,"no":5},{"id":"A05","area":"A","x":316.8,"y":199.6,"no":83},{"id":"A06","area":"A","x":366.9,"y":199.6,"no":76},{"id":"A07","area":"A","x":420.8,"y":199.6,"no":44},{"id":"A08","area":"A","x":470.9,"y":199.6,"no":77},{"id":"A09","area":"A","x":523,"y":199.6,"no":27},{"id":"A10","area":"A","x":568.8,"y":199.6,"no":10},{"id":"A11","area":"A","x":620.8,"y":199.6,"no":75},{"id":"A12","area":"A","x":672.8,"y":199.6,"no":15},{"id":"A13","area":"A","x":724.8,"y":199.6,"no":28},{"id":"A14","area":"A","x":772.8,"y":200.5,"no":54},{"id":"A15","area":"A","x":824.8,"y":200.5,"no":55},{"id":"B01","area":"B","x":116.2,"y":351.6,"no":24},{"id":"B02","area":"B","x":168.2,"y":351.6,"no":79},{"id":"B03","area":"B","x":216.8,"y":351.6,"no":18},{"id":"B04","area":"B","x":268.8,"y":351.6,"no":21},{"id":"B05","area":"B","x":316.8,"y":351.6,"no":12},{"id":"B06","area":"B","x":366.9,"y":351.6,"no":31},{"id":"B07","area":"B","x":420.8,"y":351.6,"no":42},{"id":"B08","area":"B","x":470.9,"y":351.6,"no":1},{"id":"B09","area":"B","x":523,"y":351.6,"no":7},{"id":"B10","area":"B","x":568.8,"y":351.6,"no":48},{"id":"B11","area":"B","x":620.8,"y":351.6,"no":6},{"id":"B12","area":"B","x":672.8,"y":351.6,"no":52},{"id":"B13","area":"B","x":720.8,"y":352.5,"no":61},{"id":"B14","area":"B","x":772.8,"y":352.5,"no":23},{"id":"B15","area":"B","x":824.8,"y":352.5,"no":49},{"id":"C01","area":"C","x":116.2,"y":471.9,"no":50},{"id":"C02","area":"C","x":164.8,"y":471.9,"no":53},{"id":"C03","area":"C","x":216.8,"y":471.9,"no":11},{"id":"C04","area":"C","x":272.2,"y":471.9,"no":8},{"id":"C05","area":"C","x":324.2,"y":471.9,"no":33},{"id":"C06","area":"C","x":376.2,"y":471.9,"no":63},{"id":"C07","area":"C","x":428.2,"y":471.9,"no":80},{"id":"C08","area":"C","x":476.8,"y":471.9,"no":65},{"id":"C09","area":"C","x":532.2,"y":471.9,"no":47},{"id":"C10","area":"C","x":576.8,"y":471.9,"no":9},{"id":"C11","area":"C","x":628.8,"y":471.9,"no":36},{"id":"C12","area":"C","x":679,"y":471.9,"no":45},{"id":"C13","area":"C","x":731,"y":471.9,"no":82},{"id":"C14","area":"C","x":783,"y":471.9,"no":58},{"id":"C15","area":"C","x":835,"y":471.9,"no":62},{"id":"C16","area":"C","x":880.8,"y":471.9,"no":30},{"id":"C17","area":"C","x":932.8,"y":471.9,"no":78},{"id":"C18","area":"C","x":984.8,"y":471.9,"no":35},{"id":"C19","area":"C","x":1032.8,"y":472.6,"no":46},{"id":"C20","area":"C","x":1084.8,"y":472.6,"no":73},{"id":"C21","area":"C","x":1136.8,"y":472.6,"no":85},{"id":"C22","area":"C","x":1182.2,"y":471.9,"no":68},{"id":"C23","area":"C","x":1236.5,"y":471.9,"no":57},{"id":"C24","area":"C","x":1286.2,"y":471.9,"no":38},{"id":"C25","area":"C","x":1340.5,"y":471.9,"no":71},{"id":"C26","area":"C","x":1390.2,"y":471.9,"no":88},{"id":"C27","area":"C","x":1442.2,"y":471.9,"no":22},{"id":"C28","area":"C","x":1494.2,"y":471.9,"no":86},{"id":"C29","area":"C","x":1546.2,"y":471.9,"no":87},{"id":"C30","area":"C","x":1598.2,"y":471.9,"no":3},{"id":"C31","area":"C","x":1650.2,"y":471.9,"no":51},{"id":"R01","area":"R","x":1712.2,"y":456.5,"no":69},{"id":"R02","area":"R","x":1754.2,"y":471.9,"no":64},{"id":"R03","area":"R","x":1802.8,"y":471.9,"no":17},{"id":"R04","area":"R","x":1858.2,"y":471.9,"no":70},{"id":"R05","area":"R","x":1906.8,"y":471.9,"no":60},{"id":"R06","area":"R","x":1958.8,"y":471.9,"no":81},{"id":"K01","area":"K","x":1958.8,"y":433.9,"no":67},{"id":"K02","area":"K","x":1958.8,"y":395.9,"no":84},{"id":"K03","area":"K","x":1962.2,"y":319.9,"no":14},{"id":"K04","area":"K","x":1962.2,"y":281.9,"no":39},{"id":"K05","area":"K","x":2008.2,"y":305.8,"no":43},{"id":"F01","area":"F","x":1750.5,"y":518.1,"no":32},{"id":"F02","area":"F","x":1802.8,"y":518.1,"no":41},{"id":"F03","area":"F","x":1910.2,"y":518.1,"no":null},{"id":"T01","area":"T","x":944.8,"y":234,"no":13,"x2":1000.1},{"id":"T02","area":"T","x":1055.1,"y":234,"no":4,"x2":1106.3},{"id":"T03","area":"T","x":1160.1,"y":234,"no":25,"x2":1207.4},{"id":"T04","area":"T","x":1265.2,"y":234,"no":26,"x2":1315.2},{"id":"T05","area":"T","x":1370.2,"y":234,"no":29,"x2":1421},{"id":"T06","area":"T","x":1470,"y":234,"no":40,"x2":1522.8},{"id":"T07","area":"T","x":1575,"y":234,"no":56,"x2":1627.6},{"id":"T08","area":"T","x":1684.8,"y":234,"no":74,"x2":1732.6},{"id":"T09","area":"T","x":1785,"y":234,"no":16,"x2":1837.7},{"id":"T10","area":"T","x":1890.2,"y":234,"no":20,"x2":1946.2},{"id":"T11","area":"T","x":1995.2,"y":234,"no":37}],"labels":[{"text":"F/ Closing","x":966.5,"y":209.4},{"text":"C/S Jig","x":1064,"y":209.2},{"text":"V/ Check","x":1172.2,"y":209.2},{"text":"S/ Cutter","x":1269.7,"y":209.2},{"text":"Drill","x":1368.9,"y":209.4},{"text":"Pouring cup","x":1468.7,"y":209.2},{"text":"Mould M/C","x":1706.5,"y":209.4},{"text":"Pouring Line B","x":476.9,"y":308.2},{"text":"Pouring Line A","x":476.9,"y":238.5},{"text":"Cooling Area","x":914.9,"y":429.7}],"cars":{"left":{"x":63.25,"y0":133.5,"y1":500.5,"y":403.5},"mid":{"x":880.25,"y0":139.5,"y1":372.5,"y":242.5},"st70":{"x":1859,"y0":445,"y1":581,"y":471.5}},"fullOutTrack":{"y":515.5,"x0":1718.5,"x1":1945},"dashedBox":{"x":1708,"y":427.5,"w":287.5,"h":160.5},"outline":[34,59,72],"condSource":"Sheet Pengecekan Bibir Flask, Red Shift 05 November 2026 (X dan segitiga = NG; nomor ganda NG bila salah satu NG)","cond":{"4":{"drag":"NG","cope":"NG"},"6":{"drag":"NG","cope":"NG"},"8":{"drag":"NG","cope":"NG"},"11":{"drag":"NG","cope":"NG"},"14":{"drag":"NG","cope":"NG"},"15":{"drag":"NG","cope":"NG"},"17":{"drag":"NG","cope":"NG"},"20":{"drag":"NG","cope":"NG"},"23":{"drag":"NG","cope":"NG"},"26":{"drag":"NG","cope":"NG"},"28":{"drag":"NG","cope":"NG"},"34":{"drag":"NG","cope":"NG"},"37":{"drag":"NG","cope":"NG"},"39":{"drag":"NG","cope":"NG"},"40":{"drag":"NG","cope":"NG"},"42":{"drag":"NG","cope":"NG"},"45":{"drag":"NG","cope":"NG"},"47":{"drag":"NG","cope":"NG"},"48":{"drag":"NG","cope":"NG"},"50":{"drag":"NG","cope":"NG"},"53":{"drag":"NG","cope":"NG"},"54":{"drag":"NG","cope":"NG"},"55":{"drag":"NG","cope":"NG"},"56":{"drag":"NG","cope":"NG"},"59":{"drag":"NG","cope":"NG"},"60":{"drag":"NG","cope":"NG"},"64":{"drag":"NG","cope":"NG"},"67":{"drag":"NG","cope":"NG"},"70":{"drag":"NG","cope":"NG"},"72":{"drag":"NG","cope":"NG"},"76":{"drag":"NG","cope":"NG"},"77":{"drag":"NG","cope":"NG"},"79":{"drag":"NG","cope":"NG"},"81":{"drag":"NG","cope":"NG"},"82":{"drag":"NG","cope":"NG"},"83":{"drag":"NG","cope":"NG"},"84":{"drag":"NG","cope":"NG"}}};
-const G = {"W":1920,"H":950,"box":{"w":50,"h":42},"slots":{"A01":{"x":91.4,"y":149.2,"label":"Pouring Line A, slot 1"},"A02":{"x":139.5,"y":149.2,"label":"Pouring Line A, slot 2"},"A03":{"x":187.6,"y":149.2,"label":"Pouring Line A, slot 3"},"A04":{"x":235.7,"y":149.2,"label":"Pouring Line A, slot 4"},"A05":{"x":283.7,"y":149.2,"label":"Pouring Line A, slot 5"},"A06":{"x":331.8,"y":149.2,"label":"Pouring Line A, slot 6"},"A07":{"x":379.9,"y":149.2,"label":"Pouring Line A, slot 7"},"A08":{"x":428,"y":149.2,"label":"Pouring Line A, slot 8"},"A09":{"x":476.1,"y":149.2,"label":"Pouring Line A, slot 9"},"A10":{"x":524.2,"y":149.2,"label":"Pouring Line A, slot 10"},"A11":{"x":572.3,"y":149.2,"label":"Pouring Line A, slot 11"},"A12":{"x":620.3,"y":149.2,"label":"Pouring Line A, slot 12"},"A13":{"x":668.4,"y":149.2,"label":"Pouring Line A, slot 13"},"A14":{"x":716.5,"y":149.2,"label":"Pouring Line A, slot 14"},"A15":{"x":764.6,"y":149.2,"label":"Pouring Line A, slot 15"},"B01":{"x":91.4,"y":453.2,"label":"Pouring Line B, slot 1"},"B02":{"x":139.5,"y":453.2,"label":"Pouring Line B, slot 2"},"B03":{"x":187.6,"y":453.2,"label":"Pouring Line B, slot 3"},"B04":{"x":235.7,"y":453.2,"label":"Pouring Line B, slot 4"},"B05":{"x":283.7,"y":453.2,"label":"Pouring Line B, slot 5"},"B06":{"x":331.8,"y":453.2,"label":"Pouring Line B, slot 6"},"B07":{"x":379.9,"y":453.2,"label":"Pouring Line B, slot 7"},"B08":{"x":428,"y":453.2,"label":"Pouring Line B, slot 8"},"B09":{"x":476.1,"y":453.2,"label":"Pouring Line B, slot 9"},"B10":{"x":524.2,"y":453.2,"label":"Pouring Line B, slot 10"},"B11":{"x":572.3,"y":453.2,"label":"Pouring Line B, slot 11"},"B12":{"x":620.3,"y":453.2,"label":"Pouring Line B, slot 12"},"B13":{"x":668.4,"y":453.2,"label":"Pouring Line B, slot 13"},"B14":{"x":716.5,"y":453.2,"label":"Pouring Line B, slot 14"},"B15":{"x":764.6,"y":453.2,"label":"Pouring Line B, slot 15"},"C01":{"x":91.4,"y":693.8,"label":"Cooling Area, slot 1"},"C02":{"x":140,"y":693.8,"label":"Cooling Area, slot 2"},"C03":{"x":188.6,"y":693.8,"label":"Cooling Area, slot 3"},"C04":{"x":237.1,"y":693.8,"label":"Cooling Area, slot 4"},"C05":{"x":285.7,"y":693.8,"label":"Cooling Area, slot 5"},"C06":{"x":334.3,"y":693.8,"label":"Cooling Area, slot 6"},"C07":{"x":382.9,"y":693.8,"label":"Cooling Area, slot 7"},"C08":{"x":431.4,"y":693.8,"label":"Cooling Area, slot 8"},"C09":{"x":480,"y":693.8,"label":"Cooling Area, slot 9"},"C10":{"x":528.6,"y":693.8,"label":"Cooling Area, slot 10"},"C11":{"x":577.2,"y":693.8,"label":"Cooling Area, slot 11"},"C12":{"x":625.7,"y":693.8,"label":"Cooling Area, slot 12"},"C13":{"x":674.3,"y":693.8,"label":"Cooling Area, slot 13"},"C14":{"x":722.9,"y":693.8,"label":"Cooling Area, slot 14"},"C15":{"x":771.5,"y":693.8,"label":"Cooling Area, slot 15"},"C16":{"x":820,"y":693.8,"label":"Cooling Area, slot 16"},"C17":{"x":868.6,"y":693.8,"label":"Cooling Area, slot 17"},"C18":{"x":917.2,"y":693.8,"label":"Cooling Area, slot 18"},"C19":{"x":965.8,"y":693.8,"label":"Cooling Area, slot 19"},"C20":{"x":1014.4,"y":693.8,"label":"Cooling Area, slot 20"},"C21":{"x":1062.9,"y":693.8,"label":"Cooling Area, slot 21"},"C22":{"x":1111.5,"y":693.8,"label":"Cooling Area, slot 22"},"C23":{"x":1160.1,"y":693.8,"label":"Cooling Area, slot 23"},"C24":{"x":1208.7,"y":693.8,"label":"Cooling Area, slot 24"},"C25":{"x":1257.2,"y":693.8,"label":"Cooling Area, slot 25"},"C26":{"x":1305.8,"y":693.8,"label":"Cooling Area, slot 26"},"C27":{"x":1354.4,"y":693.8,"label":"Cooling Area, slot 27"},"C28":{"x":1403,"y":693.8,"label":"Cooling Area, slot 28"},"C29":{"x":1451.5,"y":693.8,"label":"Cooling Area, slot 29"},"C30":{"x":1500.1,"y":693.8,"label":"Cooling Area, slot 30"},"C31":{"x":1548.7,"y":693.8,"label":"Cooling Area, slot 31"},"R01":{"x":1598.1,"y":693.8,"label":"Area kanan bawah, slot 1"},"R02":{"x":1647.5,"y":693.8,"label":"Area kanan bawah, slot 2"},"R03":{"x":1693.7,"y":693.8,"label":"Area kanan bawah, slot 3"},"R04":{"x":1746.3,"y":693.8,"label":"Stasiun Full out (penukaran NG)"},"R05":{"x":1792.5,"y":693.8,"label":"Area kanan bawah, slot 5"},"R06":{"x":1841.9,"y":693.8,"label":"Area kanan bawah, slot 6"},"K01":{"x":1841.9,"y":643.8,"label":"Barashi, slot 1"},"K02":{"x":1841.9,"y":593.8,"label":"Barashi, slot 2"},"K03":{"x":1841.9,"y":543.8,"label":"Barashi, slot 3"},"K04":{"x":1841.9,"y":493.79999999999995,"label":"Barashi, slot 4"},"K05":{"x":1888.8,"y":518.8,"label":"Barashi · posisi 43"},"F01":{"x":1644,"y":786.2,"label":"Full out, slot 1"},"F02":{"x":1693.7,"y":786.2,"label":"Full out, slot 2"},"F03":{"x":1795.7,"y":786.2,"label":"Full out, slot 3"},"T01":{"x":878.6,"y":301.2,"x2":928.5,"label":"Line atas (cope + drag) · F/Closing, posisi 1"},"T02":{"x":978.4,"y":301.2,"x2":1028.3,"label":"Line atas (cope + drag) · C/S Jig, posisi 2"},"T03":{"x":1078.2,"y":301.2,"x2":1128,"label":"Line atas (cope + drag) · V/Check, posisi 3"},"T04":{"x":1177.9,"y":301.2,"x2":1227.8,"label":"Line atas (cope + drag) · S/Cutter, posisi 4"},"T05":{"x":1277.7,"y":301.2,"x2":1327.6,"label":"Line atas (cope + drag) · Drill, posisi 5"},"T06":{"x":1377.5,"y":301.2,"x2":1427.4,"label":"Line atas (cope + drag) · Pouring cup, posisi 6"},"T07":{"x":1477.3,"y":301.2,"x2":1527.2,"label":"Line atas (cope + drag), posisi 7"},"T08":{"x":1577.1,"y":301.2,"x2":1627,"label":"Line atas (cope + drag) · Mould M/C, posisi 8"},"T09":{"x":1676.8,"y":301.2,"x2":1726.7,"label":"Line atas (cope + drag), posisi 9"},"T10":{"x":1776.6,"y":301.2,"x2":1826.5,"label":"Line atas (cope + drag), posisi 10"},"T11":{"x":1876.4,"y":301.2,"label":"Line atas · titik pisah cope/drag"}},"cars":{"left":{"x":41.1,"y0":17,"y1":751},"mid":{"x":817.2,"y0":29,"y1":495,"rest":301.2},"st":{"x":1747,"y0":640,"y1":912,"rest":693.8,"track":781,"bottom":878}},"rows":{"A":149.2,"B":453.2,"T":301.2,"C":693.8},"outline":{"x0":1000,"y0":756,"x1":1588,"y1":934},"iso":{"m":[0.80128,0.21964,-0.35675,0.49331,360.23213,43.64674],"zk":0.69117,"v":[0.40674,0.91355],"h":16,"skew":15.33}};
-const ICON = {"pause":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>","play":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>","settings":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg>","close":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","top":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/></svg>","iso":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>"};
+const G = {"W":1920,"H":950,"box":{"w":50,"h":42},"slots":{"A01":{"x":91.4,"y":149.2,"label":"Pouring Line A, slot 1"},"A02":{"x":139.5,"y":149.2,"label":"Pouring Line A, slot 2"},"A03":{"x":187.6,"y":149.2,"label":"Pouring Line A, slot 3"},"A04":{"x":235.7,"y":149.2,"label":"Pouring Line A, slot 4"},"A05":{"x":283.7,"y":149.2,"label":"Pouring Line A, slot 5"},"A06":{"x":331.8,"y":149.2,"label":"Pouring Line A, slot 6"},"A07":{"x":379.9,"y":149.2,"label":"Pouring Line A, slot 7"},"A08":{"x":428,"y":149.2,"label":"Pouring Line A, slot 8"},"A09":{"x":476.1,"y":149.2,"label":"Pouring Line A, slot 9"},"A10":{"x":524.2,"y":149.2,"label":"Pouring Line A, slot 10"},"A11":{"x":572.3,"y":149.2,"label":"Pouring Line A, slot 11"},"A12":{"x":620.3,"y":149.2,"label":"Pouring Line A, slot 12"},"A13":{"x":668.4,"y":149.2,"label":"Pouring Line A, slot 13"},"A14":{"x":716.5,"y":149.2,"label":"Pouring Line A, slot 14"},"A15":{"x":764.6,"y":149.2,"label":"Pouring Line A, slot 15"},"B01":{"x":91.4,"y":453.2,"label":"Pouring Line B, slot 1"},"B02":{"x":139.5,"y":453.2,"label":"Pouring Line B, slot 2"},"B03":{"x":187.6,"y":453.2,"label":"Pouring Line B, slot 3"},"B04":{"x":235.7,"y":453.2,"label":"Pouring Line B, slot 4"},"B05":{"x":283.7,"y":453.2,"label":"Pouring Line B, slot 5"},"B06":{"x":331.8,"y":453.2,"label":"Pouring Line B, slot 6"},"B07":{"x":379.9,"y":453.2,"label":"Pouring Line B, slot 7"},"B08":{"x":428,"y":453.2,"label":"Pouring Line B, slot 8"},"B09":{"x":476.1,"y":453.2,"label":"Pouring Line B, slot 9"},"B10":{"x":524.2,"y":453.2,"label":"Pouring Line B, slot 10"},"B11":{"x":572.3,"y":453.2,"label":"Pouring Line B, slot 11"},"B12":{"x":620.3,"y":453.2,"label":"Pouring Line B, slot 12"},"B13":{"x":668.4,"y":453.2,"label":"Pouring Line B, slot 13"},"B14":{"x":716.5,"y":453.2,"label":"Pouring Line B, slot 14"},"B15":{"x":764.6,"y":453.2,"label":"Pouring Line B, slot 15"},"C01":{"x":91.4,"y":693.8,"label":"Cooling Area, slot 1"},"C02":{"x":140,"y":693.8,"label":"Cooling Area, slot 2"},"C03":{"x":188.6,"y":693.8,"label":"Cooling Area, slot 3"},"C04":{"x":237.1,"y":693.8,"label":"Cooling Area, slot 4"},"C05":{"x":285.7,"y":693.8,"label":"Cooling Area, slot 5"},"C06":{"x":334.3,"y":693.8,"label":"Cooling Area, slot 6"},"C07":{"x":382.9,"y":693.8,"label":"Cooling Area, slot 7"},"C08":{"x":431.4,"y":693.8,"label":"Cooling Area, slot 8"},"C09":{"x":480,"y":693.8,"label":"Cooling Area, slot 9"},"C10":{"x":528.6,"y":693.8,"label":"Cooling Area, slot 10"},"C11":{"x":577.2,"y":693.8,"label":"Cooling Area, slot 11"},"C12":{"x":625.7,"y":693.8,"label":"Cooling Area, slot 12"},"C13":{"x":674.3,"y":693.8,"label":"Cooling Area, slot 13"},"C14":{"x":722.9,"y":693.8,"label":"Cooling Area, slot 14"},"C15":{"x":771.5,"y":693.8,"label":"Cooling Area, slot 15"},"C16":{"x":820,"y":693.8,"label":"Cooling Area, slot 16"},"C17":{"x":868.6,"y":693.8,"label":"Cooling Area, slot 17"},"C18":{"x":917.2,"y":693.8,"label":"Cooling Area, slot 18"},"C19":{"x":965.8,"y":693.8,"label":"Cooling Area, slot 19"},"C20":{"x":1014.4,"y":693.8,"label":"Cooling Area, slot 20"},"C21":{"x":1062.9,"y":693.8,"label":"Cooling Area, slot 21"},"C22":{"x":1111.5,"y":693.8,"label":"Cooling Area, slot 22"},"C23":{"x":1160.1,"y":693.8,"label":"Cooling Area, slot 23"},"C24":{"x":1208.7,"y":693.8,"label":"Cooling Area, slot 24"},"C25":{"x":1257.2,"y":693.8,"label":"Cooling Area, slot 25"},"C26":{"x":1305.8,"y":693.8,"label":"Cooling Area, slot 26"},"C27":{"x":1354.4,"y":693.8,"label":"Cooling Area, slot 27"},"C28":{"x":1403,"y":693.8,"label":"Cooling Area, slot 28"},"C29":{"x":1451.5,"y":693.8,"label":"Cooling Area, slot 29"},"C30":{"x":1500.1,"y":693.8,"label":"Cooling Area, slot 30"},"C31":{"x":1548.7,"y":693.8,"label":"Cooling Area, slot 31"},"R01":{"x":1598.1,"y":693.8,"label":"Area kanan bawah, slot 1"},"R02":{"x":1647.5,"y":693.8,"label":"Area kanan bawah, slot 2"},"R03":{"x":1693.7,"y":693.8,"label":"Area kanan bawah, slot 3"},"R04":{"x":1746.3,"y":693.8,"label":"Stasiun Full out (penukaran NG)"},"R05":{"x":1792.5,"y":693.8,"label":"Area kanan bawah, slot 5"},"R06":{"x":1841.9,"y":693.8,"label":"Area kanan bawah, slot 6"},"K01":{"x":1841.9,"y":643.8,"label":"Barashi, slot 1"},"K02":{"x":1841.9,"y":593.8,"label":"Barashi, slot 2"},"K03":{"x":1841.9,"y":543.8,"label":"Barashi, slot 3"},"K04":{"x":1841.9,"y":493.79999999999995,"label":"Barashi, slot 4"},"K05":{"x":1888.8,"y":518.8,"label":"Barashi · posisi 43"},"F01":{"x":1644,"y":786.2,"label":"Full out, slot 1"},"F02":{"x":1693.7,"y":786.2,"label":"Full out, slot 2"},"F03":{"x":1795.7,"y":786.2,"label":"Full out, slot 3"},"T01":{"x":878.6,"y":301.2,"x2":928.5,"label":"Line atas (cope + drag) · F/Closing, posisi 1"},"T02":{"x":978.4,"y":301.2,"x2":1028.3,"label":"Line atas (cope + drag) · C/S Jig, posisi 2"},"T03":{"x":1078.2,"y":301.2,"x2":1128,"label":"Line atas (cope + drag) · V/Check, posisi 3"},"T04":{"x":1177.9,"y":301.2,"x2":1227.8,"label":"Line atas (cope + drag) · S/Cutter, posisi 4"},"T05":{"x":1277.7,"y":301.2,"x2":1327.6,"label":"Line atas (cope + drag) · Drill, posisi 5"},"T06":{"x":1377.5,"y":301.2,"x2":1427.4,"label":"Line atas (cope + drag) · Pouring cup, posisi 6"},"T07":{"x":1477.3,"y":301.2,"x2":1527.2,"label":"Line atas (cope + drag), posisi 7"},"T08":{"x":1577.1,"y":301.2,"x2":1627,"label":"Line atas (cope + drag) · Mould M/C, posisi 8"},"T09":{"x":1676.8,"y":301.2,"x2":1726.7,"label":"Line atas (cope + drag), posisi 9"},"T10":{"x":1776.6,"y":301.2,"x2":1826.5,"label":"Line atas (cope + drag), posisi 10"},"T11":{"x":1876.4,"y":301.2,"label":"Line atas · titik pisah cope/drag"}},"cars":{"left":{"x":41.1,"y0":17,"y1":751},"mid":{"x":817.2,"y0":29,"y1":495,"rest":301.2},"st":{"x":1747,"y0":640,"y1":912,"rest":693.8,"track":781,"bottom":878}},"rows":{"A":149.2,"B":453.2,"T":301.2,"C":693.8},"outline":{"x0":1000,"y0":756,"x1":1588,"y1":934},"iso":{"m":[0.80128,0.21964,-0.35675,0.49331,360.23213,43.64674],"zk":0.69117,"v":[0.40674,0.91355],"h":16,"az":66,"el":38}};
+const ICON = {"pause":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>","play":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>","settings":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg>","rotate":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>","close":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","top":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/></svg>","iso":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>"};
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
 const FLASK3D = "<g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5L14.5 -18.4L15 -18.1L15 -14L15 -13.5L14.3 -12.6L13.8 -12.3L13.1 -12.3L1.9 -15.4L1.4 -15.7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M15 -14L15 -13.5L15 -17.7L15 -18.1ZM15 -13.5L14.3 -12.6L14.3 -16.7L15 -17.7ZM14.3 -12.6L13.8 -12.3L13.8 -16.4L14.3 -16.7Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M13.8 -12.3L13.1 -12.3L13.1 -16.4L13.8 -16.4ZM13.1 -12.3L1.9 -15.4L1.9 -19.5L13.1 -16.4Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M1.9 -15.4L1.4 -15.7L1.4 -19.8L1.9 -19.5Z\"/><path class=\"iso-top\" d=\"M14.5 -18.4L15 -18.1L15 -17.7L14.3 -16.7L13.8 -16.4L13.1 -16.4L1.9 -19.5L1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M15 -18.1L15 -17.7L14.3 -16.7L13.8 -16.4L13.1 -16.4L1.9 -19.5L1.4 -19.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M15 -18.1L14.7 -17.7L14 -16.8L13.7 -16.6L13.2 -16.6L2 -19.6L1.4 -19.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5L14.5 -18.4L15 -18.1M15 -14L15 -13.5L14.3 -12.6L13.8 -12.3L13.1 -12.3L1.9 -15.4L1.4 -15.7M15 -18.1L15 -14M1.4 -19.8L1.4 -15.7\"/></g><g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3L25.1 -16.6L26.2 -16.1L26.7 -15.3L26.7 -4.2L26.5 -3.4L13.6 14.4L12.8 15L11.5 15.3L10.1 15.2L-25.1 5.5L-26.2 5L-26.7 4.2Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M26.7 -4.2L26.5 -3.4L26.5 -14.4L26.7 -15.3ZM26.5 -3.4L13.6 14.4L13.6 3.3L26.5 -14.4ZM13.6 14.4L12.8 15L12.8 4L13.6 3.3Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M12.8 15L11.5 15.3L11.5 4.3L12.8 4Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M11.5 15.3L10.1 15.2L10.1 4.1L11.5 4.3ZM10.1 15.2L-25.1 5.5L-25.1 -5.5L10.1 4.1Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-25.1 5.5L-26.2 5L-26.2 -6.1L-25.1 -5.5ZM-26.2 5L-26.7 4.2L-26.7 -6.8L-26.2 -6.1Z\"/><path class=\"iso-top\" d=\"M25.1 -16.6L26.2 -16.1L26.7 -15.3L26.5 -14.4L13.6 3.3L12.8 4L11.5 4.3L10.1 4.1L-25.1 -5.5L-26.2 -6.1L-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M26.7 -15.3L26.5 -14.4L13.6 3.3L12.8 4L11.5 4.3L10.1 4.1L-25.1 -5.5L-26.2 -6.1L-26.7 -6.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M26.7 -15.3L25.9 -14.5L13.2 3.1L12.4 3.7L11.4 3.9L10.3 3.8L-24.8 -5.8L-25.8 -6.2L-26.7 -6.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3L25.1 -16.6L26.2 -16.1L26.7 -15.3M26.7 -4.2L26.5 -3.4L13.6 14.4L12.8 15L11.5 15.3L10.1 15.2L-25.1 5.5L-26.2 5L-26.7 4.2M26.7 -15.3L26.7 -4.2M-26.7 -6.8L-26.7 4.2\"/></g><g class=\"iso-solid sand3d\"><path class=\"iso-fill\" d=\"M-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9L21.3 -15.5L22 -15.2L22.3 -14.7L22.3 -14.4L22.2 -13.8L11.5 1L10.9 1.4L10.1 1.6L9.2 1.5L-21.3 -6.8L-22 -7.2L-22.3 -7.7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M22.3 -14.4L22.2 -13.8L22.2 -14.1L22.3 -14.7ZM22.2 -13.8L11.5 1L11.5 0.7L22.2 -14.1ZM11.5 1L10.9 1.4L10.9 1.1L11.5 0.7Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M10.9 1.4L10.1 1.6L10.1 1.3L10.9 1.1Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M10.1 1.6L9.2 1.5L9.2 1.2L10.1 1.3ZM9.2 1.5L-21.3 -6.8L-21.3 -7.1L9.2 1.2Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-21.3 -6.8L-22 -7.2L-22 -7.5L-21.3 -7.1ZM-22 -7.2L-22.3 -7.7L-22.3 -8L-22 -7.5Z\"/><path class=\"iso-top\" d=\"M21.3 -15.5L22 -15.2L22.3 -14.7L22.2 -14.1L11.5 0.7L10.9 1.1L10.1 1.3L9.2 1.2L-21.3 -7.1L-22 -7.5L-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9Z\"/><path class=\"iso-line iso-edge\" data-tone=\"lo\" d=\"M-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9L21.3 -15.5L22 -15.2L22.3 -14.7M22.3 -14.4L22.2 -13.8L11.5 1L10.9 1.4L10.1 1.6L9.2 1.5L-21.3 -6.8L-22 -7.2L-22.3 -7.7M22.3 -14.7L22.3 -14.4M-22.3 -8L-22.3 -7.7\"/></g><g class=\"iso-solid plate3d\"><path class=\"iso-fill\" d=\"M-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8L14.4 -13.9L15.1 -13.4L15.1 -12.9L15.1 -12.2L9 -3.8L8.3 -3.4L7.2 -3.4L-14.4 -9.4L-15.1 -9.8Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M15.1 -12.9L15.1 -12.2L15.1 -12.8L15.1 -13.4ZM15.1 -12.2L9 -3.8L9 -4.4L15.1 -12.8ZM9 -3.8L8.3 -3.4L8.3 -4L9 -4.4Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M8.3 -3.4L7.2 -3.4L7.2 -4L8.3 -4ZM7.2 -3.4L-14.4 -9.4L-14.4 -9.9L7.2 -4Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-14.4 -9.4L-15.1 -9.8L-15.1 -10.4L-14.4 -9.9Z\"/><path class=\"iso-top\" d=\"M14.4 -13.9L15.1 -13.4L15.1 -12.8L9 -4.4L8.3 -4L7.2 -4L-14.4 -9.9L-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M15.1 -13.4L15.1 -12.8L9 -4.4L8.3 -4L7.2 -4L-14.4 -9.9L-15.1 -10.4\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M15.1 -13.4L14.9 -12.8L8.8 -4.5L8.2 -4.1L7.3 -4.1L-14.3 -10L-15.1 -10.4\"/><path class=\"iso-line iso-edge\" data-tone=\"hi\" d=\"M-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8L14.4 -13.9L15.1 -13.4M15.1 -12.9L15.1 -12.2L9 -3.8L8.3 -3.4L7.2 -3.4L-14.4 -9.4L-15.1 -9.8M15.1 -13.4L15.1 -12.9M-15.1 -10.4L-15.1 -9.8\"/></g><g class=\"iso-dots\" data-tone=\"mid\"><circle cx=\"-11.7\" cy=\"-25.5\" r=\"0.5\"/><circle cx=\"25.2\" cy=\"-15.4\" r=\"0.5\"/><circle cx=\"-25.2\" cy=\"-6.7\" r=\"0.5\"/><circle cx=\"11.7\" cy=\"3.4\" r=\"0.5\"/></g><text data-no=\"1\" class=\"iso-face-text\" data-tone=\"hi\" transform=\"matrix(0.801 0.22 -0.357 0.493 0 -11.888)\" font-size=\"15\" text-anchor=\"middle\">00</text><g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2L-1.9 4.3L-1.4 4.6L-1.4 8.7L-1.4 9.2L-2.2 10.1L-2.6 10.4L-3.3 10.4L-14.5 7.3L-15 7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M-1.4 8.7L-1.4 9.2L-1.4 5L-1.4 4.6ZM-1.4 9.2L-2.2 10.1L-2.2 6L-1.4 5ZM-2.2 10.1L-2.6 10.4L-2.6 6.3L-2.2 6Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M-2.6 10.4L-3.3 10.4L-3.3 6.3L-2.6 6.3ZM-3.3 10.4L-14.5 7.3L-14.5 3.2L-3.3 6.3Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-14.5 7.3L-15 7L-15 2.9L-14.5 3.2Z\"/><path class=\"iso-top\" d=\"M-1.9 4.3L-1.4 4.6L-1.4 5L-2.2 6L-2.6 6.3L-3.3 6.3L-14.5 3.2L-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M-1.4 4.6L-1.4 5L-2.2 6L-2.6 6.3L-3.3 6.3L-14.5 3.2L-15 2.9\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M-1.4 4.6L-1.7 5L-2.4 5.9L-2.7 6.1L-3.3 6.1L-14.4 3.1L-15 2.9\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2L-1.9 4.3L-1.4 4.6M-1.4 8.7L-1.4 9.2L-2.2 10.1L-2.6 10.4L-3.3 10.4L-14.5 7.3L-15 7M-1.4 4.6L-1.4 8.7M-15 2.9L-15 7\"/></g>";
 const CAR3D = "<g class=\"iso-solid\"><path class=\"iso-fill\" d=\"M1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3L20.1 -22.1L20.8 -21.6L20.8 -14.7L20.8 -14.1L19 -11.6L18.3 -11.2L17.2 -11.2L2 -15.4L1.3 -15.9Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M20.8 -14.7L20.8 -14.1L20.8 -21L20.8 -21.6ZM20.8 -14.1L19 -11.6L19 -18.6L20.8 -21ZM19 -11.6L18.3 -11.2L18.3 -18.1L19 -18.6Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M18.3 -11.2L17.2 -11.2L17.2 -18.1L18.3 -18.1ZM17.2 -11.2L2 -15.4L2 -22.3L17.2 -18.1Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M2 -15.4L1.3 -15.9L1.3 -22.8L2 -22.3Z\"/><path class=\"iso-top\" d=\"M20.1 -22.1L20.8 -21.6L20.8 -21L19 -18.6L18.3 -18.1L17.2 -18.1L2 -22.3L1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M20.8 -21.6L20.8 -21L19 -18.6L18.3 -18.1L17.2 -18.1L2 -22.3L1.3 -22.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M20.8 -21.6L20.5 -21.1L18.8 -18.6L18.2 -18.3L17.3 -18.3L2.2 -22.5L1.3 -22.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3L20.1 -22.1L20.8 -21.6M20.8 -14.7L20.8 -14.1L19 -11.6L18.3 -11.2L17.2 -11.2L2 -15.4L1.3 -15.9M20.8 -21.6L20.8 -14.7M1.3 -22.8L1.3 -15.9\"/></g><g class=\"iso-solid\"><path class=\"iso-fill\" d=\"M-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9L30.5 -12.4L31.5 -11.9L32 -11.1L32 -6.3L31.8 -5.5L14.7 18.2L13.8 18.9L12.5 19.2L11.2 19L-30.5 7.6L-31.5 7.1L-32 6.3Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M32 -6.3L31.8 -5.5L31.8 -10.3L32 -11.1ZM31.8 -5.5L14.7 18.2L14.7 13.4L31.8 -10.3ZM14.7 18.2L13.8 18.9L13.8 14L14.7 13.4Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M13.8 18.9L12.5 19.2L12.5 14.3L13.8 14Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M12.5 19.2L11.2 19L11.2 14.2L12.5 14.3ZM11.2 19L-30.5 7.6L-30.5 2.8L11.2 14.2Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-30.5 7.6L-31.5 7.1L-31.5 2.2L-30.5 2.8ZM-31.5 7.1L-32 6.3L-32 1.5L-31.5 2.2Z\"/><path class=\"iso-top\" d=\"M30.5 -12.4L31.5 -11.9L32 -11.1L31.8 -10.3L14.7 13.4L13.8 14L12.5 14.3L11.2 14.2L-30.5 2.8L-31.5 2.2L-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M32 -11.1L31.8 -10.3L14.7 13.4L13.8 14L12.5 14.3L11.2 14.2L-30.5 2.8L-31.5 2.2L-32 1.5\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M32 -11.1L31.3 -10.4L14.2 13.2L13.5 13.8L12.5 14L11.4 13.9L-30.2 2.5L-31.1 2.1L-32 1.5\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9L30.5 -12.4L31.5 -11.9L32 -11.1M32 -6.3L31.8 -5.5L14.7 18.2L13.8 18.9L12.5 19.2L11.2 19L-30.5 7.6L-31.5 7.1L-32 6.3M32 -11.1L32 -6.3M-32 1.5L-32 6.3\"/></g><path class=\"iso-line\" data-tone=\"faint\" d=\"M-6.6 -19.6L-22.3 2.1M0.6 -17.7L-15.1 4M7.8 -15.7L-7.8 6M15.1 -13.7L-0.6 8M22.3 -11.7L6.6 10\"/><g class=\"iso-dots\" data-tone=\"mid\"><circle cx=\"-12\" cy=\"-22\" r=\"0.55\"/><circle cx=\"28.8\" cy=\"-10.8\" r=\"0.55\"/><circle cx=\"-28.8\" cy=\"1.2\" r=\"0.55\"/><circle cx=\"12\" cy=\"12.4\" r=\"0.55\"/></g>";
+const KIT = (() => {
+const AZIMUTH = 45;
+const ELEVATION = 30;
+const SHADES = 4;
+const RADIANS = Math.PI / 180;
+const UNIT = Math.sqrt(1.6);
+function cameraOf({ scale, azimuth = AZIMUTH, elevation = ELEVATION }) {
+    const a = azimuth * RADIANS;
+    const e = elevation * RADIANS;
+    return { sinA: Math.sin(a), cosA: Math.cos(a), sinE: Math.sin(e), cosE: Math.cos(e), k: scale * UNIT };
+}
+function iso([x, y, z], projection) {
+    const { origin } = projection;
+    const { sinA, cosA, sinE, cosE, k } = cameraOf(projection);
+    return [origin[0] + (x * sinA - y * cosA) * k, origin[1] + ((x * cosA + y * sinA) * sinE - z * cosE) * k];
+}
+function towardViewer(projection) {
+    const { sinA, cosA } = cameraOf(projection);
+    return [cosA, sinA];
+}
+function depthOf([x, y, z], projection) {
+    const { sinA, cosA, sinE, cosE } = cameraOf(projection);
+    return (x * cosA + y * sinA) * cosE + z * sinE;
+}
+const tenth = (value) => {
+    const text = (Math.round(value * 10) / 10).toFixed(1).replace(/\.0$/, "");
+    return text === "-0" ? "0" : text;
+};
+function pathOf(points, closed = false) {
+    if (!points.length)
+        return "";
+    return points.map(([x, y], at) => `${at ? "L" : "M"}${tenth(x)} ${tenth(y)}`).join("") + (closed ? "Z" : "");
+}
+const joinPaths = (paths) => paths.filter(Boolean).join("");
+function roundedPlan({ x, y, w, d, r }, steps = 8) {
+    const radius = Math.max(0, Math.min(r, w / 2, d / 2));
+    const corners = [
+        [x + w - radius, y + radius, -90],
+        [x + w - radius, y + d - radius, 0],
+        [x + radius, y + d - radius, 90],
+        [x + radius, y + radius, 180],
+    ];
+    const out = [];
+    for (const [cx, cy, start] of corners) {
+        const count = radius > 0 ? steps : 0;
+        for (let step = 0; step <= count; step++) {
+            const angle = (start + (count ? (90 * step) / count : 45)) * RADIANS;
+            out.push([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)]);
+        }
+    }
+    return out;
+}
+function signedArea(points) {
+    let area = 0;
+    for (let index = 0; index < points.length; index++) {
+        const [ax, ay] = points[index];
+        const [bx, by] = points[(index + 1) % points.length];
+        area += ax * by - bx * ay;
+    }
+    return area / 2;
+}
+const oriented = (points) => (signedArea(points) < 0 ? [...points].reverse() : points);
+function convexHull(points) {
+    const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (sorted.length < 3)
+        return sorted;
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const point of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0)
+            lower.pop();
+        lower.push(point);
+    }
+    const upper = [];
+    for (let index = sorted.length - 1; index >= 0; index--) {
+        const point = sorted[index];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0)
+            upper.pop();
+        upper.push(point);
+    }
+    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+function runsOf(flags, want) {
+    const count = flags.length;
+    const runs = [];
+    const start = flags.findIndex((flag, index) => flag !== flags[(index + count - 1) % count]);
+    if (start < 0)
+        return flags[0] === want ? [Array.from({ length: count + 1 }, (_, index) => index % count)] : [];
+    let run = null;
+    for (let step = 0; step < count; step++) {
+        const index = (start + step) % count;
+        if (flags[index] === want) {
+            if (!run)
+                run = [index];
+            run.push((index + 1) % count);
+        }
+        else if (run) {
+            runs.push(run);
+            run = null;
+        }
+    }
+    if (run)
+        runs.push(run);
+    return runs;
+}
+function extrude(ring, z, height, projection, options = {}) {
+    const convex = options.convex ?? true;
+    const count = ring.length;
+    const counter = signedArea(ring) > 0;
+    const [vx, vy] = towardViewer(projection);
+    const { sinA, cosA } = cameraOf(projection);
+    const normals = ring.map(([ax, ay], index) => {
+        const [bx, by] = ring[(index + 1) % count];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const length = Math.hypot(dx, dy) || 1;
+        return (counter ? [dy / length, -dx / length] : [-dy / length, dx / length]);
+    });
+    const facing = normals.map(([nx, ny]) => nx * vx + ny * vy > 1e-9);
+    const top = ring.map(([x, y]) => iso([x, y, z + height], projection));
+    const bottom = ring.map(([x, y]) => iso([x, y, z], projection));
+    const outline = [];
+    const crease = [];
+    for (const run of runsOf(facing, false))
+        outline.push(pathOf(run.map((index) => top[index])));
+    for (const run of runsOf(facing, true)) {
+        crease.push(pathOf(run.map((index) => top[index])));
+        if (height > 0)
+            outline.push(pathOf(run.map((index) => bottom[index])));
+    }
+    if (height > 0) {
+        for (let index = 0; index < count; index++) {
+            if (facing[(index + count - 1) % count] !== facing[index])
+                outline.push(pathOf([top[index], bottom[index]]));
+        }
+    }
+    let fill;
+    if (convex) {
+        fill = pathOf(convexHull([...top, ...bottom]), true);
+    }
+    else {
+        const parts = [pathOf(oriented(top), true), pathOf(oriented(bottom), true)];
+        for (let index = 0; index < count; index++) {
+            if (!facing[index])
+                continue;
+            const next = (index + 1) % count;
+            parts.push(pathOf(oriented([top[index], top[next], bottom[next], bottom[index]]), true));
+        }
+        fill = parts.join("");
+    }
+    const buckets = Array.from({ length: SHADES }, () => []);
+    if (height > 0) {
+        const [lx, ly] = [-sinA, cosA];
+        for (let index = 0; index < count; index++) {
+            if (!facing[index])
+                continue;
+            const [nx, ny] = normals[index];
+            const lit = (nx * lx + ny * ly + 1) / 2;
+            const shade = Math.min(SHADES - 1, Math.max(0, Math.floor(lit * SHADES)));
+            const next = (index + 1) % count;
+            buckets[shade].push(pathOf(oriented([top[index], top[next], bottom[next], bottom[index]]), true));
+        }
+    }
+    let bevel;
+    if (options.bevel && options.bevel > 0) {
+        const by = options.bevel;
+        const inset = ring.map(([x, y], index) => {
+            const [ax, ay] = normals[(index + count - 1) % count];
+            const [bx, by2] = normals[index];
+            const mx = ax + bx;
+            const my = ay + by2;
+            const length = Math.hypot(mx, my) || 1;
+            return [x - (mx / length) * by, y - (my / length) * by];
+        });
+        const insetTop = inset.map(([x, y]) => iso([x, y, z + height], projection));
+        bevel = runsOf(facing, true)
+            .map((run) => pathOf([top[run[0]], ...run.slice(1, -1).map((index) => insetTop[index]), top[run[run.length - 1]]]))
+            .join("");
+    }
+    return {
+        fill,
+        outline: outline.join(""),
+        crease: crease.join(""),
+        top: pathOf(oriented(top), true),
+        shades: buckets.map((paths) => paths.join("")),
+        bevel,
+    };
+}
+const ringOf = (plan, steps = 8) => roundedPlan(plan, steps);
+function slabOf(plan, z, height, projection, steps = 8, bevel = 0) {
+    return extrude(ringOf(plan, steps), z, height, projection, { convex: true, bevel });
+}
+function circleRing(cx, cy, radius, steps = 40) {
+    return Array.from({ length: steps }, (_, step) => {
+        const angle = (step / steps) * Math.PI * 2;
+        return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+    });
+}
+function cylinder(cx, cy, radius, z, height, projection, steps = 32, bevel = 0) {
+    return extrude(circleRing(cx, cy, radius, steps), z, height, projection, { convex: true, bevel });
+}
+const insetPlan = ({ x, y, w, d, r }, by) => ({ x: x + by, y: y + by, w: w - by * 2, d: d - by * 2, r: Math.max(0, r - by) });
+function onTop(points, z, projection, closed = false) {
+    return pathOf(points.map(([x, y]) => iso([x, y, z], projection)), closed);
+}
+const planOutline = (plan, z, projection, steps = 8) => onTop(ringOf(plan, steps), z, projection, true);
+const lineOnTop = (from, to, z, projection) => onTop([from, to], z, projection);
+const segment = (from, to, projection) => pathOf([iso(from, projection), iso(to, projection)]);
+const rise = (at, from, to, projection) => segment([at[0], at[1], from], [at[0], at[1], to], projection);
+const ring = (cx, cy, radius, z, projection, steps = 40) => onTop(circleRing(cx, cy, radius, steps), z, projection, true);
+const pointsAt = (points, projection) => points.map((point) => iso(point, projection));
+function dotGrid(x, y, columns, rows, gap, z, projection) {
+    const dots = [];
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++)
+            dots.push(iso([x + column * gap, y + row * gap, z], projection));
+    }
+    return dots;
+}
+function corners({ x, y, w, d }, inset = 0) {
+    return [
+        [x + inset, y + inset],
+        [x + w - inset, y + inset],
+        [x + inset, y + d - inset],
+        [x + w - inset, y + d - inset],
+    ];
+}
+function boxCorners({ x, y, w, d }, z0, z1) {
+    const out = [];
+    for (const px of [x, x + w])
+        for (const py of [y, y + d])
+            for (const z of [z0, z1])
+                out.push([px, py, z]);
+    return out;
+}
+function knurl(cx, cy, radius, z0, z1, count, projection, inset = 0.4) {
+    const [vx, vy] = towardViewer(projection);
+    const lines = [];
+    for (let index = 0; index < count; index++) {
+        const angle = (index / count) * Math.PI * 2;
+        const nx = Math.cos(angle);
+        const ny = Math.sin(angle);
+        if (nx * vx + ny * vy < 0.15)
+            continue;
+        lines.push(segment([cx + radius * nx, cy + radius * ny, z0 + inset], [cx + radius * nx, cy + radius * ny, z1 - inset], projection));
+    }
+    return lines.join("");
+}
+function sideArc(cx, cy, radius, z, projection, steps = 24) {
+    const [vx, vy] = towardViewer(projection);
+    const facing = Math.atan2(vy, vx);
+    const points = [];
+    for (let step = 0; step <= steps; step++) {
+        const angle = facing - Math.PI / 2 + (step / steps) * Math.PI;
+        points.push(iso([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), z], projection));
+    }
+    return pathOf(points);
+}
+function ringSeam(ring, z, projection) {
+    const count = ring.length;
+    const counter = signedArea(ring) > 0;
+    const [vx, vy] = towardViewer(projection);
+    const facing = ring.map(([ax, ay], index) => {
+        const [bx, by] = ring[(index + 1) % count];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const [nx, ny] = counter ? [dy, -dx] : [-dy, dx];
+        return nx * vx + ny * vy > 1e-9;
+    });
+    return runsOf(facing, true).map((run) => pathOf(run.map((index) => iso([ring[index][0], ring[index][1], z], projection)))).join("");
+}
+const sideSeam = (plan, z, projection, steps = 8) => ringSeam(ringOf(plan, steps), z, projection);
+function sideRing(center, radius, axis, projection, steps = 20) {
+    const [px, py, pz] = center;
+    const points = [];
+    for (let step = 0; step < steps; step++) {
+        const angle = (step / steps) * Math.PI * 2;
+        const u = radius * Math.cos(angle);
+        const v = radius * Math.sin(angle);
+        points.push(iso(axis === "x" ? [px, py + u, pz + v] : [px + u, py, pz + v], projection));
+    }
+    return pathOf(points, true);
+}
+function coil(from, to, center, radius, turns, axis, projection, perTurn = 16) {
+    const count = Math.max(1, Math.round(turns * perTurn));
+    const back = [];
+    const front = [];
+    let run = [];
+    let near = null;
+    for (let index = 0; index <= count; index++) {
+        const share = index / count;
+        const angle = share * turns * Math.PI * 2;
+        const u = radius * Math.cos(angle);
+        const v = radius * Math.sin(angle);
+        const along = from + (to - from) * share;
+        const point = axis === "x" ? [along, center[0] + u, center[1] + v] : [center[0] + u, along, center[1] + v];
+        const normal = axis === "x" ? [0, Math.cos(angle), Math.sin(angle)] : [Math.cos(angle), 0, Math.sin(angle)];
+        const facing = depthOf(normal, projection) > 0;
+        const flat = iso(point, projection);
+        if (near === null)
+            near = facing;
+        if (facing !== near) {
+            run.push(flat);
+            (near ? front : back).push(pathOf(run));
+            run = [flat];
+            near = facing;
+            continue;
+        }
+        run.push(flat);
+    }
+    if (run.length > 1)
+        (near ? front : back).push(pathOf(run));
+    return { back: back.join(""), front: front.join("") };
+}
+function topTicks(from, to, step, every, edge, z, lengths, projection, axis = "x") {
+    const minor = [];
+    const major = [];
+    const first = Math.ceil(from / step) * step;
+    for (let at = first, index = Math.round(first / step); at <= to + 1e-9; at += step, index++) {
+        const big = index % every === 0;
+        const length = big ? lengths[1] : lengths[0];
+        const a = axis === "x" ? [at, edge] : [edge, at];
+        const b = axis === "x" ? [at, edge + length] : [edge + length, at];
+        (big ? major : minor).push(lineOnTop(a, b, z, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+function sideTicks(from, to, step, every, face, top, lengths, projection, axis = "x") {
+    const minor = [];
+    const major = [];
+    const first = Math.ceil(from / step) * step;
+    for (let at = first, index = Math.round(first / step); at <= to + 1e-9; at += step, index++) {
+        const big = index % every === 0;
+        const length = big ? lengths[1] : lengths[0];
+        const a = axis === "x" ? [at, face, top] : [face, at, top];
+        const b = axis === "x" ? [at, face, top - length] : [face, at, top - length];
+        (big ? major : minor).push(segment(a, b, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+function radialTicks(cx, cy, radius, count, every, z, lengths, projection, from = 0, span = Math.PI * 2) {
+    const minor = [];
+    const major = [];
+    const closed = Math.abs(span - Math.PI * 2) < 1e-9;
+    const steps = closed ? count : count + 1;
+    for (let index = 0; index < steps; index++) {
+        const angle = from + (index / count) * span;
+        const big = index % every === 0;
+        const inner = radius - (big ? lengths[1] : lengths[0]);
+        const sx = Math.sin(angle);
+        const sy = -Math.cos(angle);
+        (big ? major : minor).push(lineOnTop([cx + sx * inner, cy + sy * inner], [cx + sx * radius, cy + sy * radius], z, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+const haloOf = (plan, z, height, projection) => slabOf(plan, z, height, projection).fill;
+function axisVector(projection, [dx, dy, dz]) {
+    const origin = iso([0, 0, 0], projection);
+    const moved = iso([dx, dy, dz], projection);
+    return [moved[0] - origin[0], moved[1] - origin[1]];
+}
+const fine = (value) => Math.round(value * 100) / 100;
+function translateAlong(projection, by) {
+    const [x, y] = axisVector(projection, by);
+    return `translate(${fine(x)} ${fine(y)})`;
+}
+const thousandth = (value) => Math.round(value * 1000) / 1000;
+function axesAt(at, z, projection) {
+    const origin = iso([at[0], at[1], z], projection);
+    const along = (point) => {
+        const [px, py] = iso(point, projection);
+        return [px - origin[0], py - origin[1]];
+    };
+    return { origin, x: along([at[0] + 1, at[1], z]), y: along([at[0], at[1] + 1, z]), z: along([at[0], at[1], z + 1]) };
+}
+const matrixOf = (u, v, origin) => `matrix(${thousandth(u[0])} ${thousandth(u[1])} ${thousandth(v[0])} ${thousandth(v[1])} ${thousandth(origin[0])} ${thousandth(origin[1])})`;
+function holdStill(element, [dx, dy]) {
+    const text = dx || dy ? `translate(${-dx} ${-dy})` : "";
+    element.querySelectorAll("[data-hold]").forEach((node) => (text ? node.setAttribute("transform", text) : node.removeAttribute("transform")));
+}
+function topMatrix(at, z, projection, along = "x") {
+    const { origin, x, y } = axesAt(at, z, projection);
+    return along === "x" ? matrixOf(x, y, origin) : matrixOf([-y[0], -y[1]], x, origin);
+}
+function sideMatrix(at, z, projection, face) {
+    const { origin, x, y, z: up } = axesAt(at, z, projection);
+    const down = [-up[0], -up[1]];
+    return face === "left" ? matrixOf(x, down, origin) : matrixOf([-y[0], -y[1]], down, origin);
+}
+function screenRise(height, projection) {
+    const { cosE, k } = cameraOf(projection);
+    return height * cosE * k;
+}
+function fitProjection(points, width, height, { pad = 24, headroom = 0, azimuth = AZIMUTH, elevation = ELEVATION } = {}) {
+    const unit = { origin: [0, 0], scale: 1, azimuth, elevation };
+    const flat = points.map((point) => iso(point, unit));
+    const xs = flat.map(([x]) => x);
+    const ys = flat.map(([, y]) => y);
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    const up = Math.min(...ys);
+    const down = Math.max(...ys);
+    const scale = Math.min((width - pad * 2) / (right - left), (height - pad * 2 - headroom) / (down - up));
+    return {
+        origin: [width / 2 - ((left + right) / 2) * scale, headroom + (height - headroom) / 2 - ((up + down) / 2) * scale],
+        scale,
+        azimuth,
+        elevation,
+    };
+}
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const attrs = (pairs) => Object.entries(pairs)
+    .filter(([, value]) => value !== undefined && value !== false)
+    .map(([key, value]) => ` ${key}="${escape(String(value))}"`)
+    .join("");
+function solidSvg(paths, { tone = "hi", crease = "faint", halo = false, lit = false, flat = false, className, inner = "" } = {}) {
+    const parts = [];
+    if (halo)
+        parts.push(`<path class="iso-halo" d="${paths.fill}"/>`);
+    parts.push(`<path class="iso-fill" d="${paths.fill}"/>`);
+    if (!flat) {
+        paths.shades.forEach((d, shade) => {
+            if (d)
+                parts.push(`<path class="iso-shade" data-shade="${shade}" d="${d}"/>`);
+        });
+        parts.push(`<path class="iso-top" d="${paths.top}"/>`);
+    }
+    if (crease !== "none" && paths.crease)
+        parts.push(`<path class="iso-line iso-crease" data-tone="${crease}" d="${paths.crease}"/>`);
+    if (crease !== "none" && paths.bevel)
+        parts.push(`<path class="iso-line iso-bevel" data-tone="${crease}" d="${paths.bevel}"/>`);
+    if (inner)
+        parts.push(inner);
+    parts.push(`<path class="iso-line iso-edge" data-tone="${tone}" d="${paths.outline}"/>`);
+    return `<g${attrs({ class: className ? `iso-solid ${className}` : "iso-solid", "data-lit": lit ? "" : undefined, "data-seamless": paths.seamless ? "" : undefined })}>${parts.join("")}</g>`;
+}
+function lineSvg(d, { tone = "lo", dotted = false, dashed = false, flow = false, className, free } = {}) {
+    if (!d)
+        return "";
+    return `<path${attrs({
+        class: className ? `iso-line ${className}` : "iso-line",
+        "data-tone": tone,
+        "data-free": free === true ? "" : free || undefined,
+        "data-dotted": dotted ? "" : undefined,
+        "data-dashed": dashed ? "" : undefined,
+        "data-flow": flow ? "" : undefined,
+        d,
+    })}/>`;
+}
+function dotsSvg(points, { size = 0.5, tone = "mid", pulse = false } = {}) {
+    const dots = points
+        .map(([x, y, alpha], index) => `<circle cx="${tenth(x)}" cy="${tenth(y)}" r="${size}"${alpha !== undefined && alpha < 1 ? ` fill-opacity="${Math.max(0, alpha).toFixed(2)}"` : ""}${pulse ? ` data-pulse="" style="--pulse-at:${(index * 137) % 1600}ms"` : ""}/>`)
+        .join("");
+    return `<g class="iso-dots" data-tone="${tone}">${dots}</g>`;
+}
+function fadedSvg(list, style = {}) {
+    const groups = new Map();
+    for (const entry of list) {
+        const [d, alpha] = Array.isArray(entry) ? entry : [entry.d, entry.alpha];
+        if (!d || !(alpha > 0.02))
+            continue;
+        const level = Math.min(1, Math.round(alpha * 20) / 20);
+        groups.set(level, (groups.get(level) ?? "") + d);
+    }
+    return [...groups].map(([alpha, d]) => (alpha >= 1 ? lineSvg(d, style) : `<g opacity="${alpha.toFixed(2)}">${lineSvg(d, style)}</g>`)).join("");
+}
+function fadeLineSvg(points, { fade = [0, 0], tone = "lo", className, stops = 6 } = {}) {
+    if (points.length < 2)
+        return "";
+    const ease = (t) => t * t * (3 - 2 * t);
+    const hashOf = (text) => {
+        let hash = 2166136261;
+        for (let index = 0; index < text.length; index++)
+            hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+        return (hash >>> 0).toString(36);
+    };
+    const lengths = [0];
+    for (let index = 1; index < points.length; index++)
+        lengths.push(lengths[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
+    const at = (length) => {
+        let index = 1;
+        while (index < points.length - 1 && lengths[index] < length)
+            index++;
+        const span = lengths[index] - lengths[index - 1] || 1;
+        const t = Math.max(0, Math.min(1, (length - lengths[index - 1]) / span));
+        return [points[index - 1][0] + (points[index][0] - points[index - 1][0]) * t, points[index - 1][1] + (points[index][1] - points[index - 1][1]) * t];
+    };
+    const pieceOf = (from, to) => [at(from), ...points.filter((_, index) => lengths[index] > from + 1e-6 && lengths[index] < to - 1e-6), at(to)];
+    const total = lengths[lengths.length - 1];
+    if (total < 1e-6)
+        return "";
+    let [start, end] = Array.isArray(fade) ? fade : [fade, fade];
+    if (start + end > total) {
+        const share = total / (start + end);
+        start *= share;
+        end *= share;
+    }
+    const paint = `var(--anatomy-${tone})`;
+    const ramp = (piece, rising) => {
+        const d = pathOf(piece);
+        const [x1, y1] = piece[0];
+        const [x2, y2] = piece[piece.length - 1];
+        const id = `iso-fade-${hashOf(`${d}|${tone}|${rising}`)}`;
+        const marks = Array.from({ length: stops + 1 }, (_, index) => {
+            const t = index / stops;
+            const alpha = ease(rising ? t : 1 - t);
+            return `<stop offset="${t.toFixed(3)}" stop-opacity="${alpha.toFixed(3)}" style="stop-color:${paint}"/>`;
+        }).join("");
+        const gradient = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${tenth(x1)}" y1="${tenth(y1)}" x2="${tenth(x2)}" y2="${tenth(y2)}">${marks}</linearGradient>`;
+        return `<defs>${gradient}</defs><path${attrs({ class: className ? `iso-line ${className}` : "iso-line", "data-tone": tone, "data-free": rising ? "start" : "end", d, style: `stroke:url(#${id})` })}/>`;
+    };
+    const parts = [];
+    if (start > 0.05)
+        parts.push(ramp(pieceOf(0, start), true));
+    if (total - end - start > 0.05)
+        parts.push(lineSvg(pathOf(pieceOf(start, total - end)), { tone, className }));
+    if (end > 0.05)
+        parts.push(ramp(pieceOf(total - end, total), false));
+    return `<g class="iso-fade">${parts.join("")}</g>`;
+}
+function wireSvg(from, to, { via = [], tone = "lo", dotted = false, dashed = false, flow = false, ends = "both", size = 1.2 } = {}) {
+    const d = pathOf([from, ...via, to]);
+    const end = ([x, y]) => `<circle class="iso-wire-end" cx="${tenth(x)}" cy="${tenth(y)}" r="${size}"/>`;
+    return `<g class="iso-wire" data-tone="${tone}">${lineSvg(d, { tone, dotted, dashed, flow })}${ends === "both" || ends === "from" ? end(from) : ""}${ends === "both" || ends === "to" ? end(to) : ""}</g>`;
+}
+function faceTextSvg(transform, text, { size = 3, tone = "mid", anchor = "start" } = {}) {
+    return `<text class="iso-face-text" data-tone="${tone}" transform="${transform}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`;
+}
+function groupSvg(children, extra = {}) {
+    return `<g${attrs(extra)}>${Array.isArray(children) ? children.join("") : children}</g>`;
+}
+function figureSvg({ width, height, label, body, standalone = false, className }) {
+    const style = standalone ? `<style>${ISO_CSS}</style>` : "";
+    return `<svg${attrs({
+        xmlns: "http://www.w3.org/2000/svg",
+        class: `iso-svg${standalone ? " iso" : ""}${className ? ` ${className}` : ""}`,
+        "data-theme": standalone || undefined,
+        viewBox: `0 0 ${width} ${height}`,
+        role: "img",
+        "aria-label": label,
+    })}>${style}${Array.isArray(body) ? body.join("") : body}</svg>`;
+}
+function swatchSvg(mark) {
+    if (mark === "raised" || mark === "flat" || mark === "lit") {
+        const body = mark === "flat" ? "M2 6.5 8 3.5 14 6.5 8 9.5Z" : "M2 4.5 8 1.5 14 4.5 14 6 8 9 2 6Z";
+        const crease = mark === "flat" ? "" : `<path class="iso-swatch-crease" d="M2 4.5 8 7.5 14 4.5"/>`;
+        return `<svg class="iso-swatch" data-mark="${mark}" viewBox="0 0 16 10" aria-hidden="true"><path d="${body}"/>${crease}</svg>`;
+    }
+    return `<svg class="iso-swatch" data-mark="${mark}" viewBox="0 0 16 10" aria-hidden="true"><path d="M1.5 5h13"/></svg>`;
+}
+function plateHtml({ fig, title, hint, readout = "", keys = [], caption, body }) {
+    const corner = (name, text, extra = "") => `<span class="iso-plate-corner" data-corner="${name}"${extra}>${escape(text)}</span>`;
+    const legend = keys.length || caption
+        ? `<figcaption class="iso-legend">${keys.length ? `<span class="iso-keys">${keys.map((key) => `<span class="iso-key">${swatchSvg(key.mark)}${escape(key.label)}</span>`).join("")}</span>` : ""}${caption ? `<span class="iso-caption">${escape(caption)}</span>` : ""}</figcaption>`
+        : "";
+    return `<figure class="iso-figure"><div class="iso-plate"><div class="iso-plate-corners" aria-hidden="true">${corner("fig", fig)}${title ? corner("title", title) : ""}${hint ? corner("hint", hint) : ""}${corner("readout", readout, " data-readout")}</div>${body}</div>${legend}</figure>`;
+}
+function pageHtml({ title, theme = "dark", body, script = "", width = 650 }) {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><style>${ISO_CSS}${PAGE_CSS.replace("__WIDTH__", String(width))}</style></head><body class="iso" data-theme="${theme}"><main class="iso-page">${body}</main>${script ? `<script type="module">${script.replace(/<\/(script)/gi, "<\\/$1")}<\/script>` : ""}</body></html>`;
+}
+const PAGE_CSS = `
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body[data-theme="light"]{color-scheme:light}
+body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.iso-page{width:min(__WIDTH__px,100% - 32px);margin:64px auto 96px}
+`;
+const ISO_CSS = `
+.iso{
+  --anatomy-page:#0b0b0b;--anatomy-card:#131313;--anatomy-text:#a3a3a3;--anatomy-strong:#e6e6e6;--anatomy-muted:#6e6e6e;
+  --anatomy-paper:#131313;--anatomy-face:#1b1b1b;--anatomy-top:#1c1c1c;
+  --anatomy-shade-0:#0f0f0f;--anatomy-shade-1:#121212;--anatomy-shade-2:#151515;--anatomy-shade-3:#181818;
+  --anatomy-lit-top:#262626;--anatomy-lit-shade:#1d1d1d;
+  --anatomy-hi:#d4d4d4;--anatomy-mid:#6a6a6a;--anatomy-lo:#3e3e3e;--anatomy-faint:#2a2a2a;--anatomy-lit:#ffffff;
+  --anatomy-halo:#050505;--anatomy-halo-opacity:.9;--anatomy-dot:#e6e6e6;
+  --anatomy-red:#ff6b6b;--anatomy-green:#6be0a0;--anatomy-blue:#6b9bff;
+  --anatomy-weight:.6px;--anatomy-ease:cubic-bezier(.32,.72,0,1);
+  --anatomy-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff0a,inset 0 0 0 1px #ffffff06,0 0 0 1px #00000026,0 1px 1px -.5px #00000014,0 3px 3px -1.5px #00000014,0 6px 6px -3px #00000014,0 12px 12px -6px #00000014;
+}
+.iso[data-theme="light"]{
+  --anatomy-page:#f2f2ef;--anatomy-card:#fbfbfa;--anatomy-text:#57575a;--anatomy-strong:#18181a;--anatomy-muted:#8c8c90;
+  --anatomy-paper:#fbfbfa;--anatomy-face:#ffffff;--anatomy-top:#ffffff;
+  --anatomy-shade-0:#dcdcd9;--anatomy-shade-1:#e5e5e2;--anatomy-shade-2:#ededea;--anatomy-shade-3:#f4f4f1;
+  --anatomy-lit-top:#ffffff;--anatomy-lit-shade:#eeeeeb;
+  --anatomy-hi:#26262a;--anatomy-mid:#8a8a8f;--anatomy-lo:#b4b4b8;--anatomy-faint:#d4d4d6;--anatomy-lit:#000000;
+  --anatomy-halo:#8a8a80;--anatomy-halo-opacity:.32;--anatomy-dot:#3a3a3e;
+  --anatomy-red:#e5484d;--anatomy-green:#30a46c;--anatomy-blue:#3e63dd;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff,0 0 0 1px #0000000f,0 1px 1px -.5px #0000000a,0 3px 3px -1.5px #0000000a,0 6px 6px -3px #0000000a,0 12px 12px -6px #0000000a;
+}
+.iso-svg{display:block;width:100%;height:auto;overflow:visible}
+.iso-svg path,.iso-svg circle{vector-effect:non-scaling-stroke}
+.iso-fill{fill:var(--anatomy-paper);stroke:none}
+.iso-solid[data-lit]>.iso-fill{fill:var(--anatomy-face)}
+.iso-shade,.iso-top{stroke:none}
+.iso-shade[data-shade="0"]{fill:var(--anatomy-shade-0)}
+.iso-shade[data-shade="1"]{fill:var(--anatomy-shade-1)}
+.iso-shade[data-shade="2"]{fill:var(--anatomy-shade-2)}
+.iso-shade[data-shade="3"]{fill:var(--anatomy-shade-3)}
+.iso-top{fill:var(--anatomy-top)}
+.iso-solid[data-lit]>.iso-top{fill:var(--anatomy-lit-top)}
+.iso-solid[data-lit]>.iso-shade{fill:var(--anatomy-lit-shade)}
+.iso-solid[data-seamless]>.iso-shade,.iso-solid[data-seamless]>.iso-top{stroke-width:.4;stroke-linejoin:round}
+.iso-solid[data-seamless]>.iso-shade[data-shade="0"]{stroke:var(--anatomy-shade-0)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="1"]{stroke:var(--anatomy-shade-1)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="2"]{stroke:var(--anatomy-shade-2)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="3"]{stroke:var(--anatomy-shade-3)}
+.iso-solid[data-seamless]>.iso-top{stroke:var(--anatomy-top)}
+.iso-solid[data-seamless][data-lit]>.iso-top{stroke:var(--anatomy-lit-top)}
+.iso-solid[data-seamless][data-lit]>.iso-shade{stroke:var(--anatomy-lit-shade)}
+.iso-solid[data-lit]>.iso-edge{stroke:var(--anatomy-lit)}
+.iso-halo{fill:var(--anatomy-halo);stroke:none;filter:blur(9px);opacity:var(--anatomy-halo-opacity);transform:translateY(3px)}
+.iso-line{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linecap:round;stroke-linejoin:round}
+.iso-line[data-tone="hi"]{stroke:var(--anatomy-hi)}
+.iso-line[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.iso-line[data-tone="lo"]{stroke:var(--anatomy-lo)}
+.iso-line[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.iso-line[data-tone="lit"]{stroke:var(--anatomy-lit)}
+.iso-line[data-tone="red"]{stroke:var(--anatomy-red)}
+.iso-line[data-tone="green"]{stroke:var(--anatomy-green)}
+.iso-line[data-tone="blue"]{stroke:var(--anatomy-blue)}
+.iso-line[data-dotted]{stroke-dasharray:.01 3.5;stroke-width:1}
+.iso-line[data-dashed]{stroke-dasharray:3 3}
+.iso-line[data-flow]{stroke-dasharray:2 6}
+.iso-wire-end{fill:var(--anatomy-paper);stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight)}
+.iso-wire[data-tone="hi"] .iso-wire-end{stroke:var(--anatomy-hi)}
+.iso-wire[data-tone="mid"] .iso-wire-end{stroke:var(--anatomy-mid)}
+.iso-wire[data-tone="faint"] .iso-wire-end{stroke:var(--anatomy-faint)}
+.iso-wire[data-tone="lit"] .iso-wire-end{stroke:var(--anatomy-lit)}
+.iso-dots circle{fill:var(--anatomy-dot);stroke:none;opacity:.32}
+.iso-dots[data-tone="hi"] circle{opacity:.85}
+.iso-dots[data-tone="mid"] circle{opacity:.45}
+.iso-dots[data-tone="lo"] circle{opacity:.22}
+.iso-dots[data-tone="faint"] circle{opacity:.12}
+.iso-face-text{fill:var(--anatomy-mid);font-family:var(--anatomy-mono);letter-spacing:.04em}
+.iso-face-text[data-tone="hi"]{fill:var(--anatomy-hi)}
+.iso-face-text[data-tone="lo"]{fill:var(--anatomy-lo)}
+.iso-face-text[data-tone="faint"]{fill:var(--anatomy-faint)}
+.tb-body{fill:var(--anatomy-shade-2);stroke:none}
+.tb-shine{fill:var(--anatomy-top);stroke:none}
+.tb-shade{fill:var(--anatomy-shade-0);stroke:none}
+.tb-ring{fill:none;stroke:var(--anatomy-lo);stroke-width:.45;stroke-linecap:butt;stroke-linejoin:round}
+.tb-ring[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.tb-ring[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.tb-ring[data-tone="hi"]{stroke:var(--anatomy-hi)}
+@keyframes iso-flow{to{stroke-dashoffset:-32}}
+@keyframes iso-pulse{0%,100%{opacity:.18}12%{opacity:1}40%{opacity:.18}}
+.iso-line[data-flow]{animation:iso-flow 1600ms linear infinite}
+.iso-dots circle[data-pulse]{animation:iso-pulse 1600ms steps(1,end) infinite;animation-delay:var(--pulse-at,0ms)}
+.iso-figure{margin:32px 0 36px}
+.iso-plate{position:relative;padding:52px 24px;border-radius:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);--anatomy-paper:var(--anatomy-card)}
+.iso-plate-corners{position:absolute;inset:18px 20px;pointer-events:none}
+.iso-plate-corner{position:absolute;color:var(--anatomy-muted);font-family:var(--anatomy-mono);font-size:10.5px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.iso-plate-corner[data-corner="fig"]{top:0;left:0;color:var(--anatomy-text)}
+.iso-plate-corner[data-corner="title"]{top:0;right:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="hint"]{bottom:0;left:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="readout"]{right:0;bottom:0;color:var(--anatomy-text);font-variant-numeric:tabular-nums}
+.iso-plate .iso-svg{margin:0 auto}
+.iso-legend{display:grid;gap:8px;margin-top:12px;color:var(--anatomy-muted);font-size:13px;line-height:1.55}
+.iso-keys{display:flex;flex-wrap:wrap;gap:6px 18px}
+.iso-key{display:inline-flex;align-items:center;gap:7px}
+.iso-swatch{width:16px;height:10px;flex:none;overflow:visible}
+.iso-swatch path{fill:none;stroke:var(--anatomy-hi);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.iso-swatch[data-mark="raised"] path,.iso-swatch[data-mark="flat"] path{stroke:var(--anatomy-mid)}
+.iso-swatch[data-mark="lit"] path{stroke:var(--anatomy-lit)}
+.iso-swatch[data-mark="dim"] path{stroke:var(--anatomy-lo)}
+.iso-swatch[data-mark="dotted"] path{stroke-dasharray:.01 3;stroke-width:1.4}
+.iso-swatch[data-mark="dashed"] path{stroke-dasharray:3 2.5}
+.iso-swatch[data-mark="red"] path{stroke:var(--anatomy-red)}
+.iso-swatch[data-mark="green"] path{stroke:var(--anatomy-green)}
+.iso-swatch[data-mark="blue"] path{stroke:var(--anatomy-blue)}
+.iso-swatch-crease{stroke:var(--anatomy-lo)!important}
+@media (max-width:560px){.iso-plate{padding:48px 12px 70px}.iso-plate-corner[data-corner="hint"]{bottom:18px}}
+@media (prefers-reduced-motion:reduce){.iso-line[data-flow],.iso-dots circle[data-pulse]{animation:none}}
+`;
+
+return { AZIMUTH, ELEVATION, SHADES, cameraOf, iso, towardViewer, depthOf, pathOf, joinPaths, roundedPlan, extrude, ringOf, slabOf, circleRing, cylinder, insetPlan, onTop, planOutline, lineOnTop, segment, rise, ring, pointsAt, dotGrid, corners, boxCorners, knurl, sideArc, ringSeam, sideSeam, sideRing, coil, topTicks, sideTicks, radialTicks, haloOf, axisVector, translateAlong, holdStill, topMatrix, sideMatrix, screenRise, fitProjection, solidSvg, lineSvg, dotsSvg, fadedSvg, fadeLineSvg, wireSvg, faceTextSvg, groupSvg, figureSvg, plateHtml, pageHtml, ISO_CSS };
+})();
+// Proyeksi 3D isometrik untuk sudut kamera mana pun (dipakai build.mjs dan di browser saat kamera diputar).
+// k = kit anatomy (iso-kit). az = azimuth (derajat), el = elevasi (derajat).
+function makeIso(k, W, H, az, el) {
+  const corners = [[0, 0], [W, 0], [0, H], [W, H]].flatMap(([x, y]) => [[x, y, 0], [x, y, 40]]);
+  const P = k.fitProjection(corners, W, H, { pad: 16, azimuth: az, elevation: el });
+  const { sinA, cosA, sinE, cosE, k: K } = k.cameraOf(P);
+  const P0 = { ...P, origin: [0, 0] }, h = 16;
+  return {
+    az, el, h,
+    // matriks afine lantai (x,y,0) → layar; zk = layar px per satuan tinggi; v = arah ke penonton untuk urutan gambar
+    m: [sinA * K, cosA * sinE * K, -cosA * K, sinA * sinE * K, ...P.origin].map((n) => +n.toFixed(5)),
+    zk: +(cosE * K).toFixed(5),
+    v: [+cosA.toFixed(5), +sinA.toFixed(5)],
+    flask: isoFlaskSprite(k, P0, h),
+    car: isoCarSprite(k, P0),
+  };
+}
+
+// satu setengah flask (cope atau drag), 50 × 42 × 16, pusat di (0,0,0)
+function isoFlaskSprite(k, P, h) {
+  const S = (paths, o) => k.solidSvg(paths, o);
+  const ears = [-25, 21].sort((a, b) => k.depthOf([0, a + 2, 0], P) - k.depthOf([0, b + 2, 0], P)); // telinga belakang dulu
+  const ear = (y) => S(k.slabOf({ x: -8, y, w: 16, d: 4, r: 1 }, 5, 6, P, 2, 0.3), { tone: "mid", className: "frame3d" });
+  return [
+    ear(ears[0]),
+    S(k.slabOf({ x: -25, y: -21, w: 50, d: 42, r: 3 }, 0, h, P, 3, 0.6), { tone: "mid", className: "frame3d" }),
+    S(k.slabOf({ x: -21, y: -17, w: 42, d: 34, r: 2 }, h, 0.4, P, 3), { tone: "lo", className: "sand3d", crease: "none" }),
+    S(k.slabOf({ x: -15, y: -10, w: 30, d: 20, r: 1.5 }, h + 0.4, 0.8, P, 2, 0.2), { tone: "hi", className: "plate3d" }),
+    k.dotsSvg([[-23, -19], [23, -19], [-23, 19], [23, 19]].map(([x, y]) => k.iso([x, y, h], P)), { size: 0.5, tone: "mid" }),
+    k.faceTextSvg(numberMatrix(k, P, h + 1.2), "00", { size: 15, tone: "hi", anchor: "middle" }).replace("<text ", '<text data-no="1" '),
+    ear(ears[1]),
+  ].join("");
+}
+
+// nomor di atas pelat selalu terbaca dari sudut kamera mana pun: pilih sumbu lantai yang paling mendatar
+// di layar, lalu putar 180° bila arahnya ke kiri (supaya tidak terbalik)
+function numberMatrix(k, P, z) {
+  const { sinA, cosA } = k.cameraOf(P);
+  const alongX = Math.abs(sinA) >= Math.abs(cosA), dx = alongX ? sinA : cosA;
+  return k.topMatrix([0, 0], z, P, alongX ? "x" : "y") + (dx < 0 ? " rotate(180)" : "");
+}
+
+function isoCarSprite(k, P) {
+  const S = (paths, o) => k.solidSvg(paths, o);
+  const deck = { x: -29, y: -27, w: 58, d: 54, r: 3 };
+  return [
+    S(k.slabOf({ x: -11, y: -35, w: 22, d: 8, r: 1.5 }, 0, 10, P, 2, 0.3), { tone: "mid" }),
+    S(k.slabOf(deck, 0, 7, P, 3, 0.6), { tone: "mid" }),
+    k.lineSvg([-18, -9, 0, 9, 18].map((x) => k.lineOnTop([x, -22], [x, 22], 7, P)).join(""), { tone: "faint" }),
+    k.dotsSvg(k.corners(deck, 3.5).map(([x, y]) => k.iso([x, y, 7], P)), { size: 0.55, tone: "mid" }),
+  ].join("");
+}
+
 // Logika murni Control Flask: data posisi, satu langkah loop, penukaran NG, edit manual.
 // Tanpa DOM, supaya bisa dites di Node dan di-inline ke halaman.
 
@@ -878,7 +1619,7 @@ function outlinePose(i, n) {
 }
 // ---------- mode tampilan: top view atau 3D isometrik (lantai denah dipetakan dengan matriks afine G.iso.m)
 let view = "top";
-const [ma, mb, mc, md, me, mf] = G.iso.m;
+let [ma, mb, mc, md, me, mf] = G.iso.m; // berubah saat kamera 3D diputar
 const toScreen = (x, y) => (view === "iso" ? [ma * x + mc * y + me, mb * x + md * y + mf] : [x, y]);
 function setPose(g, p) {
   g._p = p; // pose terakhir, dibaca skema 2D konsol
@@ -890,7 +1631,7 @@ function setPose(g, p) {
     g._depth = p.x * G.iso.v[0] + p.y * G.iso.v[1];
     g._b3.setAttribute("transform", `translate(${(ma * p.s).toFixed(1)} ${(mb * p.s).toFixed(1)})`);
     g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
-    const coneFirst = f > 0.5; // terpisah: cope (kiri, lebih jauh) digambar dulu; tertumpuk: drag dulu
+    const coneFirst = f > 0.5 && G.iso.v[0] >= 0; // terpisah: yang lebih jauh dari kamera digambar dulu; tertumpuk: drag dulu
     if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
   } else {
     const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
@@ -1590,6 +2331,90 @@ function setCam(name, animate = true) {
   camAnim = requestAnimationFrame(go);
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
+new MutationObserver(() => placeStage()).observe($(".map"), { attributes: true, attributeFilter: ["viewBox"] });
+
+// ---------- kamera 3D interaktif: drag = putar (azimuth) & miring (elevasi), scroll/pinch = zoom, Shift+drag = geser.
+// Putar/miring menggambar ulang sprite flask di sudut baru (makeIso + kit di-inline); zoom/geser lewat viewBox.
+const CAM3D = { az: 66, el: 38, elMin: 15, elMax: 80 };
+const cam3d = { az: prefs.cam3d?.az ?? CAM3D.az, el: prefs.cam3d?.el ?? CAM3D.el };
+let isoKey = `${G.iso.az}|${G.iso.el}`, spriteKey = isoKey, spriteAt = 0, camFrame = 0;
+// final=false (saat drag): posisi & lantai ikut tiap frame (murah); gambar flask yang mahal (~50 ms untuk 176 bagian)
+// diperbarui paling sering tiap 180 ms, dan pasti di akhir drag
+function applyCam3d(final = true) {
+  const az = ((Math.round(cam3d.az) % 360) + 360) % 360, el = Math.round(Math.min(CAM3D.elMax, Math.max(CAM3D.elMin, cam3d.el)));
+  const key = `${az}|${el}`;
+  if (key === isoKey && (key === spriteKey || !final)) return;
+  const iso = makeIso(KIT, G.W, G.H, az, el);
+  G.iso = { m: iso.m, zk: iso.zk, v: iso.v, h: iso.h, az, el };
+  [ma, mb, mc, md, me, mf] = G.iso.m;
+  isoKey = key;
+  if (key !== spriteKey && (final || performance.now() - spriteAt > 180)) {
+    for (const [no, g] of flaskEls) { const s = iso.flask.replace(">00<", `>${pad2(no)}<`); g._a3.innerHTML = s; g._b3.innerHTML = s; }
+    for (const name in carEls) carEls[name].querySelector(".rep-iso").innerHTML = iso.car;
+    spriteKey = key; spriteAt = performance.now();
+  }
+  if (view === "iso") relayout();
+}
+// posisi semua yang bergantung matriks lantai, tanpa menghitung ulang data
+function relayout() {
+  $(".static").setAttribute("transform", floorTf());
+  $("#callouts").setAttribute("transform", floorTf());
+  for (const g of flaskEls.values()) if (g._p) setPose(g, g._p);
+  for (const name in carY) setCar(name, carY[name]);
+  sortDepth(); renderLive(canRun()); drawCallouts(); placeStage();
+}
+const saveCam3d = () => { prefs.cam3d = { az: Math.round(cam3d.az), el: Math.round(cam3d.el) }; savePrefs(); };
+const queueCam = () => { if (!camFrame) camFrame = requestAnimationFrame(() => { camFrame = 0; applyCam3d(false); }); };
+const mapEl = $(".map");
+const vbOf = () => mapEl.getAttribute("viewBox").split(" ").map(Number);
+function zoomAt(cx, cy, f) {
+  const [x, y, w, h] = vbOf(), r = mapEl.getBoundingClientRect(), s = Math.max(w / r.width, h / r.height);
+  const nw = Math.min(G.W * 1.2, Math.max(G.W / 6, w * f)), k = nw / w;
+  // titik di bawah kursor tetap di tempatnya
+  const px = x + (cx - r.left - (r.width - w / s) / 2) * s, py = y + (cy - r.top - (r.height - h / s) / 2) * s;
+  mapEl.setAttribute("viewBox", [px - (px - x) * k, py - (py - y) * k, nw, h * k].map((v) => v.toFixed(1)).join(" "));
+  markCustomCam();
+}
+function panBy(dx, dy, vb0) {
+  const r = mapEl.getBoundingClientRect(), s = Math.max(vb0[2] / r.width, vb0[3] / r.height);
+  mapEl.setAttribute("viewBox", [vb0[0] - dx * s, vb0[1] - dy * s, vb0[2], vb0[3]].map((v) => v.toFixed(1)).join(" "));
+  markCustomCam();
+}
+const markCustomCam = () => document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+const touches = new Map();
+let orbit = null;
+mapEl.addEventListener("pointerdown", (e) => {
+  if (view !== "iso" || dragging) return; // seret flask (tukar) didahulukan
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  orbit = { x: e.clientX, y: e.clientY, az: cam3d.az, el: cam3d.el, pan: e.shiftKey || e.button === 1 || e.button === 2, vb: vbOf(), moved: false,
+    pinch: touches.size === 2 ? Math.hypot(...[...touches.values()].reduce((a, p) => [a[0] - p[0], a[1] - p[1]])) : 0 };
+});
+mapEl.addEventListener("pointermove", (e) => {
+  if (!orbit || dragging || !touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2 && orbit.pinch) { // pinch zoom
+    const pts = [...touches.values()], d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+    zoomAt((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2, orbit.pinch / d); orbit.pinch = d; orbit.moved = true; return;
+  }
+  const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+  if (!orbit.moved && Math.hypot(dx, dy) < 5) return;
+  if (!orbit.moved) { orbit.moved = true; mapEl.setPointerCapture(e.pointerId); mapEl.classList.add("orbiting"); }
+  if (orbit.pan) return panBy(dx, dy, orbit.vb);
+  cam3d.az = orbit.az - dx * 0.35;
+  cam3d.el = Math.min(CAM3D.elMax, Math.max(CAM3D.elMin, orbit.el + dy * 0.25));
+  queueCam();
+});
+function endOrbit(e) {
+  touches.delete(e.pointerId);
+  if (!orbit || touches.size) return;
+  if (orbit.moved) { dropped = true; saveCam3d(); applyCam3d(true); } // jangan buka popup dari klik setelah memutar
+  orbit = null; mapEl.classList.remove("orbiting");
+}
+mapEl.addEventListener("pointerup", endOrbit);
+mapEl.addEventListener("pointercancel", endOrbit);
+mapEl.addEventListener("contextmenu", (e) => { if (view === "iso") e.preventDefault(); });
+mapEl.addEventListener("wheel", (e) => { if (view !== "iso") return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+$("[data-cam3d-reset]").addEventListener("click", () => { cam3d.az = CAM3D.az; cam3d.el = CAM3D.el; saveCam3d(); applyCam3d(); setCam("all"); });
 
 // skema 2D dan isolasi subsistem bisa disembunyikan; pilihan ada di dokumen bersama (doc.ui),
 // jadi disembunyikan di satu perangkat = tersembunyi di semua perangkat
@@ -1620,16 +2445,18 @@ function consoleFrame(u) { curU = u; carCursor(); cycleCursor(); moveSchem(); dr
 // matriks lantai iso (denah → layar), sama dengan grup .static
 function floorTf() { return view === "iso" ? `matrix(${G.iso.m.join(" ")})` : ""; }
 function placeStage() {
-  const r = $(".map").getBoundingClientRect(), m = $("main").getBoundingClientRect(), s = Math.min(r.width / G.W, r.height / G.H);
-  // 3D: seluruh konsol ikut matriks lantai, jadi panel rebah di posisi denahnya seperti line
+  // konsol mengikuti peta persis (termasuk zoom/geser viewBox): matriks layar SVG, lalu di 3D matriks lantai
+  const ctm = $(".map").getScreenCTM(), m = $("main").getBoundingClientRect();
+  if (!ctm) return;
   const floor = view === "iso" ? ` matrix(${G.iso.m.join(",")})` : "";
-  $(".stage").style.transform = `translate(${(r.left - m.left + (r.width - G.W * s) / 2).toFixed(1)}px, ${(r.top - m.top + (r.height - G.H * s) / 2).toFixed(1)}px) scale(${s.toFixed(4)})${floor}`;
+  $(".stage").style.transform = `matrix(${[ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - m.left, ctm.f - m.top].map((n) => n.toFixed(4)).join(",")})${floor}`;
 }
 
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 // panel KPI & kontrol ikut skala peta (viewBox meet): di layar 100% laptop panel mengecil bersama kanvas
 const mainEl = $("main"), overlayEl = $(".overlay");
 new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);
+applyCam3d(); // sudut kamera 3D tersimpan di perangkat ini
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();
 connect();

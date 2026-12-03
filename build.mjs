@@ -1,6 +1,7 @@
 // node build.mjs → index.html (satu file, offline)
 import { readFileSync, writeFileSync } from "node:fs";
 import * as k from "./vendor/anatomy/iso-kit.mjs";
+import { makeIso } from "./src/iso3d.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const layout = JSON.parse(read("./data/layout.json"));
@@ -191,42 +192,16 @@ function flask3d(className = "flask3d") {
   return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className });
 }
 
-// ---------- Mode 3D isometrik: lantai = denah yang sama dipetakan ke bidang iso, flask & transfer car jadi benda 3D
-const ISO = k.fitProjection([[0, 0, 0], [W, 0, 0], [0, H, 0], [W, H, 0], [0, 0, 40], [W, 0, 40]], W, H, { pad: 16, azimuth: 66, elevation: 38 });
-{
-  const { sinA, cosA, sinE, cosE, k: K } = k.cameraOf(ISO);
-  // matriks afine lantai (x,y,0) → layar; zk = layar px per satuan tinggi; v = arah ke penonton untuk urutan gambar
-  G.iso = { m: [sinA * K, cosA * sinE * K, -cosA * K, sinA * sinE * K, ...ISO.origin].map((n) => +n.toFixed(5)), zk: +(cosE * K).toFixed(5), v: [+cosA.toFixed(5), +sinA.toFixed(5)], h: 16,
-    // kemiringan papan tegak yang sejajar arah line (sumbu x lantai) di layar, untuk label/konsol 3D
-    skew: +(Math.atan2(cosA * sinE, sinA) * 180 / Math.PI).toFixed(2) };
-}
-const ISO0 = { ...ISO, origin: [0, 0] };
-function flaskSprite() {
-  // satu setengah flask (cope atau drag), 50 × 42 × 16, pusat di (0,0,0)
-  const S3 = (paths, o) => k.solidSvg(paths, o), H3 = G.iso.h;
-  const ear = (y) => S3(k.slabOf({ x: -8, y, w: 16, d: 4, r: 1 }, 5, 6, ISO0, 2, 0.3), { tone: "mid", className: "frame3d" });
-  return [
-    ear(-25),
-    S3(k.slabOf({ x: -25, y: -21, w: 50, d: 42, r: 3 }, 0, H3, ISO0, 3, 0.6), { tone: "mid", className: "frame3d" }),
-    S3(k.slabOf({ x: -21, y: -17, w: 42, d: 34, r: 2 }, H3, 0.4, ISO0, 3), { tone: "lo", className: "sand3d", crease: "none" }),
-    S3(k.slabOf({ x: -15, y: -10, w: 30, d: 20, r: 1.5 }, H3 + 0.4, 0.8, ISO0, 2, 0.2), { tone: "hi", className: "plate3d" }),
-    k.dotsSvg([[-23, -19], [23, -19], [-23, 19], [23, 19]].map(([x, y]) => k.iso([x, y, H3], ISO0)), { size: 0.5, tone: "mid" }),
-    k.faceTextSvg(k.topMatrix([0, 0], H3 + 1.2, ISO0, "x"), "00", { size: 15, tone: "hi", anchor: "middle" }).replace("<text ", '<text data-no="1" '),
-    ear(21),
-  ].join("");
-}
-function carSprite() {
-  const S3 = (paths, o) => k.solidSvg(paths, o);
-  const deck = { x: -29, y: -27, w: 58, d: 54, r: 3 };
-  return [
-    S3(k.slabOf({ x: -11, y: -35, w: 22, d: 8, r: 1.5 }, 0, 10, ISO0, 2, 0.3), { tone: "mid" }),
-    S3(k.slabOf(deck, 0, 7, ISO0, 3, 0.6), { tone: "mid" }),
-    k.lineSvg([-18, -9, 0, 9, 18].map((x) => k.lineOnTop([x, -22], [x, 22], 7, ISO0)).join(""), { tone: "faint" }),
-    k.dotsSvg(k.corners(deck, 3.5).map(([x, y]) => k.iso([x, y, 7], ISO0)), { size: 0.55, tone: "mid" }),
-  ].join("");
-}
+// ---------- Mode 3D isometrik: lantai = denah yang sama dipetakan ke bidang iso, flask & transfer car jadi benda 3D.
+// Sudut awal kamera; di browser kamera bisa diputar (makeIso dipanggil ulang dengan kit yang di-inline).
+const ISO3 = makeIso(k, W, H, 66, 38);
+G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el };
 
 const strip = (src) => src.replace(/^export /gm, "");
+// kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
+const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
+const kitNames = [...kitRaw.matchAll(/^export (?:function|const|let|class) (\w+)/gm)].map((m) => m[1]);
+const kitSrc = strip(kitRaw).replace(/<\/script/gi, "<\\/script"); // jangan menutup <script> halaman
 // ikon garis (lucide, 18 px, stroke 1.5) dan swatch flask mini: tanda yang sama di KPI, daftar, dan peta
 const svgIcon = (body) => `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
@@ -234,6 +209,7 @@ const ICON = {
   play: svgIcon('<path d="M6 3l14 9-14 9V3z"/>'),
   settings: svgIcon('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
   alert: svgIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+  rotate: svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
   close: svgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   top: svgIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
@@ -284,6 +260,7 @@ ${read("./src/style.css")}</style></head>
       </div>
     </section>
   </div>
+  <p class="cam3d-hint" aria-hidden="true">Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["ok", "OK"], ["ng", "NG"], ["fullout", "Full out"], ["outline", "Out line"]].map(([key, label]) =>
@@ -304,6 +281,7 @@ ${read("./src/style.css")}</style></head>
     <div class="seg cam" role="group" aria-label="Kamera">
       ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
+    <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D">${ICON.rotate}</button>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
@@ -357,8 +335,13 @@ const LAYOUT = ${JSON.stringify(layout)};
 const G = ${JSON.stringify(G)};
 const ICON = ${JSON.stringify(ICON)};
 const SWATCH = ${SWATCH.toString()};
-const FLASK3D = ${JSON.stringify(flaskSprite())};
-const CAR3D = ${JSON.stringify(carSprite())};
+const FLASK3D = ${JSON.stringify(ISO3.flask)};
+const CAR3D = ${JSON.stringify(ISO3.car)};
+const KIT = (() => {
+${kitSrc}
+return { ${kitNames.join(", ")} };
+})();
+${strip(read("./src/iso3d.mjs"))}
 ${strip(read("./src/engine.mjs"))}
 ${read("./src/app.js")}
 </script>

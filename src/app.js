@@ -87,7 +87,7 @@ function outlinePose(i, n) {
 }
 // ---------- mode tampilan: top view atau 3D isometrik (lantai denah dipetakan dengan matriks afine G.iso.m)
 let view = "top";
-const [ma, mb, mc, md, me, mf] = G.iso.m;
+let [ma, mb, mc, md, me, mf] = G.iso.m; // berubah saat kamera 3D diputar
 const toScreen = (x, y) => (view === "iso" ? [ma * x + mc * y + me, mb * x + md * y + mf] : [x, y]);
 function setPose(g, p) {
   g._p = p; // pose terakhir, dibaca skema 2D konsol
@@ -99,7 +99,7 @@ function setPose(g, p) {
     g._depth = p.x * G.iso.v[0] + p.y * G.iso.v[1];
     g._b3.setAttribute("transform", `translate(${(ma * p.s).toFixed(1)} ${(mb * p.s).toFixed(1)})`);
     g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
-    const coneFirst = f > 0.5; // terpisah: cope (kiri, lebih jauh) digambar dulu; tertumpuk: drag dulu
+    const coneFirst = f > 0.5 && G.iso.v[0] >= 0; // terpisah: yang lebih jauh dari kamera digambar dulu; tertumpuk: drag dulu
     if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
   } else {
     const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
@@ -799,6 +799,90 @@ function setCam(name, animate = true) {
   camAnim = requestAnimationFrame(go);
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
+new MutationObserver(() => placeStage()).observe($(".map"), { attributes: true, attributeFilter: ["viewBox"] });
+
+// ---------- kamera 3D interaktif: drag = putar (azimuth) & miring (elevasi), scroll/pinch = zoom, Shift+drag = geser.
+// Putar/miring menggambar ulang sprite flask di sudut baru (makeIso + kit di-inline); zoom/geser lewat viewBox.
+const CAM3D = { az: 66, el: 38, elMin: 15, elMax: 80 };
+const cam3d = { az: prefs.cam3d?.az ?? CAM3D.az, el: prefs.cam3d?.el ?? CAM3D.el };
+let isoKey = `${G.iso.az}|${G.iso.el}`, spriteKey = isoKey, spriteAt = 0, camFrame = 0;
+// final=false (saat drag): posisi & lantai ikut tiap frame (murah); gambar flask yang mahal (~50 ms untuk 176 bagian)
+// diperbarui paling sering tiap 180 ms, dan pasti di akhir drag
+function applyCam3d(final = true) {
+  const az = ((Math.round(cam3d.az) % 360) + 360) % 360, el = Math.round(Math.min(CAM3D.elMax, Math.max(CAM3D.elMin, cam3d.el)));
+  const key = `${az}|${el}`;
+  if (key === isoKey && (key === spriteKey || !final)) return;
+  const iso = makeIso(KIT, G.W, G.H, az, el);
+  G.iso = { m: iso.m, zk: iso.zk, v: iso.v, h: iso.h, az, el };
+  [ma, mb, mc, md, me, mf] = G.iso.m;
+  isoKey = key;
+  if (key !== spriteKey && (final || performance.now() - spriteAt > 180)) {
+    for (const [no, g] of flaskEls) { const s = iso.flask.replace(">00<", `>${pad2(no)}<`); g._a3.innerHTML = s; g._b3.innerHTML = s; }
+    for (const name in carEls) carEls[name].querySelector(".rep-iso").innerHTML = iso.car;
+    spriteKey = key; spriteAt = performance.now();
+  }
+  if (view === "iso") relayout();
+}
+// posisi semua yang bergantung matriks lantai, tanpa menghitung ulang data
+function relayout() {
+  $(".static").setAttribute("transform", floorTf());
+  $("#callouts").setAttribute("transform", floorTf());
+  for (const g of flaskEls.values()) if (g._p) setPose(g, g._p);
+  for (const name in carY) setCar(name, carY[name]);
+  sortDepth(); renderLive(canRun()); drawCallouts(); placeStage();
+}
+const saveCam3d = () => { prefs.cam3d = { az: Math.round(cam3d.az), el: Math.round(cam3d.el) }; savePrefs(); };
+const queueCam = () => { if (!camFrame) camFrame = requestAnimationFrame(() => { camFrame = 0; applyCam3d(false); }); };
+const mapEl = $(".map");
+const vbOf = () => mapEl.getAttribute("viewBox").split(" ").map(Number);
+function zoomAt(cx, cy, f) {
+  const [x, y, w, h] = vbOf(), r = mapEl.getBoundingClientRect(), s = Math.max(w / r.width, h / r.height);
+  const nw = Math.min(G.W * 1.2, Math.max(G.W / 6, w * f)), k = nw / w;
+  // titik di bawah kursor tetap di tempatnya
+  const px = x + (cx - r.left - (r.width - w / s) / 2) * s, py = y + (cy - r.top - (r.height - h / s) / 2) * s;
+  mapEl.setAttribute("viewBox", [px - (px - x) * k, py - (py - y) * k, nw, h * k].map((v) => v.toFixed(1)).join(" "));
+  markCustomCam();
+}
+function panBy(dx, dy, vb0) {
+  const r = mapEl.getBoundingClientRect(), s = Math.max(vb0[2] / r.width, vb0[3] / r.height);
+  mapEl.setAttribute("viewBox", [vb0[0] - dx * s, vb0[1] - dy * s, vb0[2], vb0[3]].map((v) => v.toFixed(1)).join(" "));
+  markCustomCam();
+}
+const markCustomCam = () => document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+const touches = new Map();
+let orbit = null;
+mapEl.addEventListener("pointerdown", (e) => {
+  if (view !== "iso" || dragging) return; // seret flask (tukar) didahulukan
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  orbit = { x: e.clientX, y: e.clientY, az: cam3d.az, el: cam3d.el, pan: e.shiftKey || e.button === 1 || e.button === 2, vb: vbOf(), moved: false,
+    pinch: touches.size === 2 ? Math.hypot(...[...touches.values()].reduce((a, p) => [a[0] - p[0], a[1] - p[1]])) : 0 };
+});
+mapEl.addEventListener("pointermove", (e) => {
+  if (!orbit || dragging || !touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2 && orbit.pinch) { // pinch zoom
+    const pts = [...touches.values()], d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+    zoomAt((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2, orbit.pinch / d); orbit.pinch = d; orbit.moved = true; return;
+  }
+  const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+  if (!orbit.moved && Math.hypot(dx, dy) < 5) return;
+  if (!orbit.moved) { orbit.moved = true; mapEl.setPointerCapture(e.pointerId); mapEl.classList.add("orbiting"); }
+  if (orbit.pan) return panBy(dx, dy, orbit.vb);
+  cam3d.az = orbit.az - dx * 0.35;
+  cam3d.el = Math.min(CAM3D.elMax, Math.max(CAM3D.elMin, orbit.el + dy * 0.25));
+  queueCam();
+});
+function endOrbit(e) {
+  touches.delete(e.pointerId);
+  if (!orbit || touches.size) return;
+  if (orbit.moved) { dropped = true; saveCam3d(); applyCam3d(true); } // jangan buka popup dari klik setelah memutar
+  orbit = null; mapEl.classList.remove("orbiting");
+}
+mapEl.addEventListener("pointerup", endOrbit);
+mapEl.addEventListener("pointercancel", endOrbit);
+mapEl.addEventListener("contextmenu", (e) => { if (view === "iso") e.preventDefault(); });
+mapEl.addEventListener("wheel", (e) => { if (view !== "iso") return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+$("[data-cam3d-reset]").addEventListener("click", () => { cam3d.az = CAM3D.az; cam3d.el = CAM3D.el; saveCam3d(); applyCam3d(); setCam("all"); });
 
 // skema 2D dan isolasi subsistem bisa disembunyikan; pilihan ada di dokumen bersama (doc.ui),
 // jadi disembunyikan di satu perangkat = tersembunyi di semua perangkat
@@ -829,16 +913,18 @@ function consoleFrame(u) { curU = u; carCursor(); cycleCursor(); moveSchem(); dr
 // matriks lantai iso (denah → layar), sama dengan grup .static
 function floorTf() { return view === "iso" ? `matrix(${G.iso.m.join(" ")})` : ""; }
 function placeStage() {
-  const r = $(".map").getBoundingClientRect(), m = $("main").getBoundingClientRect(), s = Math.min(r.width / G.W, r.height / G.H);
-  // 3D: seluruh konsol ikut matriks lantai, jadi panel rebah di posisi denahnya seperti line
+  // konsol mengikuti peta persis (termasuk zoom/geser viewBox): matriks layar SVG, lalu di 3D matriks lantai
+  const ctm = $(".map").getScreenCTM(), m = $("main").getBoundingClientRect();
+  if (!ctm) return;
   const floor = view === "iso" ? ` matrix(${G.iso.m.join(",")})` : "";
-  $(".stage").style.transform = `translate(${(r.left - m.left + (r.width - G.W * s) / 2).toFixed(1)}px, ${(r.top - m.top + (r.height - G.H * s) / 2).toFixed(1)}px) scale(${s.toFixed(4)})${floor}`;
+  $(".stage").style.transform = `matrix(${[ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - m.left, ctm.f - m.top].map((n) => n.toFixed(4)).join(",")})${floor}`;
 }
 
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 // panel KPI & kontrol ikut skala peta (viewBox meet): di layar 100% laptop panel mengecil bersama kanvas
 const mainEl = $("main"), overlayEl = $(".overlay");
 new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);
+applyCam3d(); // sudut kamera 3D tersimpan di perangkat ini
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();
 connect();

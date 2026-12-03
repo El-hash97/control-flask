@@ -511,7 +511,7 @@ function fillFlask() {
 <dt>Drag</dt><dd><span class="badge ${c.drag}">${c.drag}</span></dd>
 <dt>Cope</dt><dd><span class="badge ${c.cope}">${c.cope}</span></dd>
 <dt>Posisi</dt><dd>${locOf(no)}</dd>
-<dt>Shoot</dt><dd>${shotText(no)}</dd>`;
+<dt>Shoot</dt><dd>${shotText(no)}${shots[no] ? ` <button type="button" class="shot-reset" data-shot0>Flask diganti baru → 0</button>` : ""}</dd>`;
   const fig = $(".flask3d", dlgFlask);
   fig.querySelectorAll("[data-no]").forEach((t) => (t.textContent = pad2(no)));
   fig.dataset.st = w.status;
@@ -555,6 +555,13 @@ $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
   const standby = state.slots[b.dataset.from], no = flaskNo;
   ask({ title: `Ganti flask ${pad2(no)}?`, text: `Flask ${pad2(no)} (NG) diganti standby ${pad2(standby)} dari Full out ${b.dataset.from.replace("0", "")}. Flask ${pad2(no)} pindah ke Out line.`, yes: `Ganti dengan ${pad2(standby)}`, tone: "go" })
     .then((ok) => { if (!ok) return; dlgFlask.close(); doSwap(no, b.dataset.from); });
+});
+// flask diganti dengan flask baru (nomor sama): shoot mulai lagi dari 0
+$("dl", dlgFlask).addEventListener("click", (e) => {
+  if (!e.target.closest("[data-shot0]")) return;
+  const no = flaskNo;
+  ask({ title: `Flask ${pad2(no)} sudah diganti baru?`, text: `Shoot flask ${pad2(no)} (${shots[no] ?? 0}) direset ke 0. Berlaku untuk semua perangkat.`, yes: "Ya, reset ke 0", tone: "danger" })
+    .then((ok) => { if (!ok) return; catchUp(); commit(state, { shots: { ...shotsNow(), [no]: 0 } }); render(); });
 });
 layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g && !dropped) openFlask(+g.dataset.no); dropped = false; });
 

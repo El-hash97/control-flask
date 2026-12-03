@@ -271,6 +271,8 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 .fl[data-shot="max"] .plate, .fl[data-shot="max"] .plate3d > .iso-top { fill: #F87171; }
 .badge.shot-warn { background: #FEF3C7; color: #92400E; } .badge.shot-max { background: #FEE2E2; color: #B91C1C; }
 .settings input[name="shots"] { width: 120px; }
+.shot-reset { margin-left: 8px; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); font: inherit; font-size: 12px; cursor: pointer; }
+.shot-reset:hover { border-color: var(--tomato); color: var(--tomato); }
 .shots-box { max-height: 260px; overflow: auto; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); }
 .shots-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
 .shots-t th { position: sticky; top: 0; background: var(--card); text-align: left; padding: 6px 10px; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--hair); }
@@ -2235,7 +2237,7 @@ function fillFlask() {
 <dt>Drag</dt><dd><span class="badge ${c.drag}">${c.drag}</span></dd>
 <dt>Cope</dt><dd><span class="badge ${c.cope}">${c.cope}</span></dd>
 <dt>Posisi</dt><dd>${locOf(no)}</dd>
-<dt>Shoot</dt><dd>${shotText(no)}</dd>`;
+<dt>Shoot</dt><dd>${shotText(no)}${shots[no] ? ` <button type="button" class="shot-reset" data-shot0>Flask diganti baru → 0</button>` : ""}</dd>`;
   const fig = $(".flask3d", dlgFlask);
   fig.querySelectorAll("[data-no]").forEach((t) => (t.textContent = pad2(no)));
   fig.dataset.st = w.status;
@@ -2279,6 +2281,13 @@ $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
   const standby = state.slots[b.dataset.from], no = flaskNo;
   ask({ title: `Ganti flask ${pad2(no)}?`, text: `Flask ${pad2(no)} (NG) diganti standby ${pad2(standby)} dari Full out ${b.dataset.from.replace("0", "")}. Flask ${pad2(no)} pindah ke Out line.`, yes: `Ganti dengan ${pad2(standby)}`, tone: "go" })
     .then((ok) => { if (!ok) return; dlgFlask.close(); doSwap(no, b.dataset.from); });
+});
+// flask diganti dengan flask baru (nomor sama): shoot mulai lagi dari 0
+$("dl", dlgFlask).addEventListener("click", (e) => {
+  if (!e.target.closest("[data-shot0]")) return;
+  const no = flaskNo;
+  ask({ title: `Flask ${pad2(no)} sudah diganti baru?`, text: `Shoot flask ${pad2(no)} (${shots[no] ?? 0}) direset ke 0. Berlaku untuk semua perangkat.`, yes: "Ya, reset ke 0", tone: "danger" })
+    .then((ok) => { if (!ok) return; catchUp(); commit(state, { shots: { ...shotsNow(), [no]: 0 } }); render(); });
 });
 layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g && !dropped) openFlask(+g.dataset.no); dropped = false; });
 

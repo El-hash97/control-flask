@@ -148,7 +148,10 @@ function render() {
   $('[data-kpi="ng"]').toggleAttribute("data-alert", c.ng > 0);
   const ngInline = Object.keys(state.cond).some((n) => isNG(state, +n) && whereIs(state, +n).status === "inline");
   const empty = gaps(state).length;
-  const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
+  // Full out minimal 2 standby
+  const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan`
+    : c.fullout === 0 ? (ngInline ? "Full out kosong, flask NG belum bisa ditukar" : "Full out kosong, minimal 2 standby")
+    : c.fullout < 2 ? `Full out tinggal ${c.fullout}, minimal 2 standby` : "";
   $(".warn span").textContent = warn;
   $(".warn").hidden = !warn;
   renderTools();

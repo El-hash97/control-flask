@@ -8,7 +8,8 @@ const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.out
 const ALL = Array.from({ length: TOTAL }, (_, i) => i + 1);
 
 let s = initialState(layout);
-assert.deepEqual(counts(s), { inline: 83, fullout: 0, outline: 5, ng: 35 }, "kondisi awal dari lembar cek 5 Nov");
+assert.deepEqual(counts(s), { inline: 83, fullout: 2, outline: 3, ng: 37 }, "awal: lembar cek 5 Nov, 32 & 41 standby, Out line NG");
+assert.ok(s.outline.every((no) => isNG(s, no)), "semua Out line NG");
 assert.deepEqual(condOf(s, 39), { drag: "NG", cope: "NG" }, "segitiga = NG");
 assert.deepEqual(condOf(s, 32), { drag: "OK", cope: "OK" });
 assert.deepEqual(all(s), ALL, "88 flask unik");
@@ -46,7 +47,7 @@ assert.equal(x.state.slots.F01, null);
 assert.ok(x.state.outline.includes(at70));
 assert.equal(exchange(x.state), null, "tanpa NG di stasiun, tidak ada penukaran");
 assert.deepEqual(all(x.state), ALL);
-s = applyEdit({ ...initialState(layout), cond: {} }, { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
+s = applyEdit({ ...initialState(layout), cond: {}, slots: { ...initialState(layout).slots, F01: null, F02: null }, outline: [34, 59, 72, 32, 41] }, { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
 assert.equal(exchange(s), null, "Full out kosong → NG tetap di line");
 
 // Data rusak dari bug lama: 2 celah di line, 2 flask OK terdorong ke Out line → diisi kembali.
@@ -55,7 +56,7 @@ const broken = { ...s, v: 1, slots: { ...s.slots, T03: null, B07: null }, outlin
 assert.equal(gaps(broken).length, 2);
 const fixed = fillGaps(broken);
 assert.equal(gaps(fixed).length, 0);
-assert.deepEqual(counts(fixed), { inline: 83, fullout: 0, outline: 5, ng: 1 });
+assert.deepEqual(counts(fixed), { inline: 83, fullout: 2, outline: 3, ng: 1 });
 assert.ok(fixed.outline.includes(34), "flask NG tetap di Out line");
 assert.deepEqual(all(fixed), ALL);
 

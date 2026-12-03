@@ -115,7 +115,7 @@ for (const l of layout.labels) {
 const staticSvg = out.join("");
 
 // ---------- Flask 3D isometrik untuk popup (kit anatomy, tema terang)
-function flask3d() {
+function flask3d(className = "flask3d") {
   const FW = 140, FD = 104, T = 9, HD = 34, HC = 34, LIFT = 26;
   const plan = { x: -FW / 2, y: -FD / 2, w: FW, d: FD, r: 4 };
   const P = k.fitProjection([...k.boxCorners(k.insetPlan(plan, -16), 0, HD + HC + LIFT)], 360, 290, { pad: 18, azimuth: 38, elevation: 32 });
@@ -184,7 +184,7 @@ function flask3d() {
     `<g class="drag">${half(0, HD, dragTop)}${plate(HD - 10)}${pinSvg}</g>`,
     `<g class="cope">${half(HD, HC, copeTop)}${plate(HD + HC - 10)}</g>`,
   ];
-  return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className: "flask3d" });
+  return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className });
 }
 
 // ---------- Mode 3D isometrik: lantai = denah yang sama dipetakan ke bidang iso, flask & transfer car jadi benda 3D
@@ -242,7 +242,7 @@ ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
   <span></span>
-  <h1>Control Flask</h1>
+  <h1><span class="brand" aria-hidden="true">${flask3d("flask3d brand-flask").replace('viewBox="0 0 360 290"', 'viewBox="66 56 228 208"')}</span>Control Flask</h1>
   <div class="meta">
     <span class="date" data-date></span>
     <time class="clock" data-clock></time>

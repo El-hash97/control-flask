@@ -30,8 +30,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---- navbar forest: judul di tengah, tanggal/jam/shift/PIC di kanan, garis tomat di bawah */
 body > header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; height: 64px; padding: 0 24px;
   background: var(--forest); color: var(--oat); box-shadow: inset 0 -3px 0 var(--tomato), 0 2px 8px rgba(20,53,38,.18); position: relative; z-index: 1; }
-h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; text-align: center; color: var(--oat-2); }
-h1::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 3px; background: var(--tomato); vertical-align: 2px; }
+h1 { display: flex; align-items: center; gap: 10px; margin: 0; white-space: nowrap; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--oat-2); }
+/* logo: flask isometrik yang sama dengan popup (kit anatomy), pelat nomor tomat */
+.brand { display: block; flex: none; }
+.brand-flask.iso-svg { width: 46px; height: 42px; }
+.flask3d.brand-flask .plate3d > .iso-shade, .flask3d.brand-flask .plate3d > .iso-top { fill: var(--tomato); }
+.brand-flask [data-no] { display: none; }
+.brand-flask .iso-halo { opacity: .5; }
 .meta { display: flex; align-items: center; justify-content: flex-end; gap: 16px; white-space: nowrap; color: rgba(238,229,212,.78); }
 .date { font-size: 14px; }
 .clock { font: 500 16px var(--mono); color: var(--oat-2); font-variant-numeric: tabular-nums; }

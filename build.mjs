@@ -69,6 +69,7 @@ function conveyor(x0, x1, y, vertical = false) {
   const [a, b] = [x0, x1].sort((p, q) => p - q);
   const P = (u, v) => (vertical ? [v, u] : [u, v]);
   const seg = (u1, v1, u2, v2, cls) => { const [p, q] = P(u1, v1), [r, s] = P(u2, v2); return line(p, q, r, s, cls); };
+  { const [p, q] = P(a - 6, y - 31); g.push(`<rect class="belt-bed" x="${p}" y="${q}" width="${vertical ? 62 : b - a + 12}" height="${vertical ? b - a + 12 : 62}" rx="8"/>`); }
   for (let u = a + 6; u < b - 2; u += 12) g.push(seg(u, y - 22, u, y + 22, "roller"));
   for (const v of [y - 25, y + 25]) g.push(seg(a, v, b, v, "rail"));
   for (const u of [a, b]) { const [p, q] = P(u - 2, y - 27); g.push(`<rect class="stop" x="${p}" y="${q}" width="${vertical ? 54 : 4}" height="${vertical ? 4 : 54}" rx="1"/>`); }

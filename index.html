@@ -274,8 +274,8 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
 .flask3d [data-no] { font-weight: 600; }
 .flask3d[data-st="fullout"] .frame > .iso-top { fill: var(--green-bg); }
 .flask3d[data-st="outline"] .frame > .iso-top { fill: var(--orange-bg); }
-.flask3d[data-ng] .frame > .iso-edge { stroke: var(--red); animation: ng-edge 1s ease-in-out infinite alternate; }
-.flask3d[data-ng] .frame > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
+.flask3d[data-ng-drag] .drag .frame > .iso-edge, .flask3d[data-ng-cope] .cope .frame > .iso-edge { stroke: var(--red); animation: ng-edge 1s ease-in-out infinite alternate; }
+.flask3d[data-ng-drag] .drag .frame > .iso-top, .flask3d[data-ng-cope] .cope .frame > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
 @keyframes ng-edge { from { stroke: var(--red); } to { stroke: #fca5a5; } }
 .flask3d .cope { transform-box: view-box; }
 .flask3d.lift .cope { animation: lift 1.6s var(--ease) 1; }
@@ -305,8 +305,8 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .rep-iso .plate3d > .iso-top { fill: #fff; }
 .fl[data-st="fullout"] .frame3d > .iso-top { fill: var(--green-bg); } .fl[data-st="fullout"] .frame3d > .iso-edge { stroke: var(--green); }
 .fl[data-st="outline"] .frame3d > .iso-top { fill: var(--orange-bg); } .fl[data-st="outline"] .frame3d > .iso-edge { stroke: var(--orange); }
-.fl[data-ng] .frame3d > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
-.fl[data-ng] .frame3d > .iso-edge { stroke: var(--red); }
+.rep-iso .half[data-ng] .frame3d > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
+.rep-iso .half[data-ng] .frame3d > .iso-edge { stroke: var(--red); }
 .fl:hover .frame3d > .iso-edge, .fl:focus-visible .frame3d > .iso-edge { stroke-width: 1.6; }
 
 /* tombol segmen Top view / 3D isometrik */
@@ -315,6 +315,33 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
   color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--hair); }
+
+/* list Inline bergaya lembar cek pengecekan flask */
+#dlg-list.is-sheet { width: min(1180px, 96vw); }
+#dlg-list.is-sheet .list { display: block; padding: 16px 20px; }
+.sheet { border: 2px solid var(--text); }
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 2px solid var(--text); }
+.sheet-head b { font-size: 16px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.sheet-head span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sheet-body { display: grid; grid-template-columns: repeat(3, 1fr); }
+.sheet-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet-t + .sheet-t { border-left: 2px solid var(--text); }
+.sheet-t th, .sheet-t td { height: 22px; padding: 0 8px; border: 1px solid #71717a; text-align: center; font-size: 13px; line-height: 20px; }
+.sheet-t th { background: var(--raised); font-weight: 600; }
+.sheet-t td:first-child { width: 36px; color: var(--muted); font-size: 12px; }
+.sheet-t td:nth-child(2) { font-weight: 600; }
+.sheet-t td:nth-child(n+3) { width: 25%; font-family: var(--mono); font-weight: 600; }
+.sheet-t tbody tr { cursor: pointer; }
+.sheet-t tbody tr:hover td { background: var(--raised); }
+.sheet-t tr.ng td { background: #3f3f46; color: #fff; }
+.sheet-t tr.ng:hover td { background: #27272a; }
+.sheet-foot { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 2px solid var(--text); font-size: 13px; }
+.sheet-foot > span:first-child { margin-right: auto; color: var(--text-2); }
+.sheet-foot .tot { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 6px; font-weight: 600; }
+.sheet-foot .tot b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.sheet-foot .tot.ok { background: #dcfce7; color: #14532d; }
+.sheet-foot .tot.ng { background: #fecaca; color: #7f1d1d; }
+.settings .lbl { width: 44px; font-weight: 600; }
 </style></head>
 <body class="iso" data-theme="light">
 <header>
@@ -391,9 +418,15 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
       <label><input type="radio" name="status" value="outline"> Out line</label>
     </div>
     <label>Slot tujuan <select name="slot"></select></label>
-    <div class="row" role="radiogroup" aria-label="Kondisi">
-      <label><input type="radio" name="cond" value="OK"> OK</label>
-      <label><input type="radio" name="cond" value="NG"> NG</label>
+    <div class="row" role="radiogroup" aria-label="Kondisi Drag">
+      <span class="lbl">Drag</span>
+      <label><input type="radio" name="drag" value="OK"> OK</label>
+      <label><input type="radio" name="drag" value="NG"> NG</label>
+    </div>
+    <div class="row" role="radiogroup" aria-label="Kondisi Cope">
+      <span class="lbl">Cope</span>
+      <label><input type="radio" name="cope" value="OK"> OK</label>
+      <label><input type="radio" name="cope" value="NG"> NG</label>
     </div>
     <p class="err" role="alert"></p>
     <button type="button" class="primary" data-save>Simpan</button>
@@ -431,6 +464,15 @@ function initialState(layout) {
   return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
 }
 
+// Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
+// Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.
+function condOf(state, no) {
+  const c = state.cond[no];
+  if (c === "NG") return { drag: "NG", cope: "NG" };
+  return { drag: c?.drag === "NG" ? "NG" : "OK", cope: c?.cope === "NG" ? "NG" : "OK" };
+}
+const isNG = (state, no) => { const c = condOf(state, no); return c.drag === "NG" || c.cope === "NG"; };
+
 // Posisi line yang kosong (bukan slot Full out).
 const gaps = (state) => Object.keys(state.slots).filter((id) => !id.startsWith("F") && state.slots[id] == null);
 
@@ -439,7 +481,7 @@ const gaps = (state) => Object.keys(state.slots).filter((id) => !id.startsWith("
 function fillGaps(state) {
   const slots = { ...state.slots }, outline = [...state.outline];
   for (const id of gaps(state)) {
-    const i = outline.findLastIndex((no) => state.cond[no] !== "NG");
+    const i = outline.findLastIndex((no) => !isNG(state, no));
     if (i < 0) break;
     slots[id] = outline.splice(i, 1)[0];
   }
@@ -477,7 +519,7 @@ function step(state) {
 // Flask NG di stasiun 70 ditukar dengan standby pertama. null kalau tidak ada penukaran.
 function exchange(state) {
   const ng = state.slots[STATION];
-  if (ng == null || state.cond[ng] !== "NG") return null;
+  if (ng == null || !isNG(state, ng)) return null;
   const from = FULL_OUT.find((id) => state.slots[id] != null);
   if (!from) return null;
   const standby = state.slots[from];
@@ -497,15 +539,16 @@ function whereIs(state, no) {
 function counts(state) {
   let inline = 0, fullout = 0;
   for (const [id, no] of Object.entries(state.slots)) if (no != null) id.startsWith("F") ? fullout++ : inline++;
-  const ng = Object.values(state.cond).filter((c) => c === "NG").length;
+  const ng = Object.keys(state.cond).filter((no) => isNG(state, +no)).length;
   return { inline, fullout, outline: state.outline.length, ng };
 }
 
 // Edit manual dari Pengaturan. status: inline | fullout | outline; slot wajib untuk inline/fullout.
-function applyEdit(state, { no, status, slot, cond }) {
+// drag/cope: "OK" | "NG" per bagian; cond (satu nilai untuk keduanya) tetap diterima.
+function applyEdit(state, { no, status, slot, cond, drag = cond, cope = cond }) {
   if (!(no >= 1 && no <= TOTAL)) return { error: "Nomor flask tidak valid." };
-  if (cond !== "OK" && cond !== "NG") return { error: "Kondisi harus OK atau NG." };
-  if (status === "fullout" && cond === "NG") return { error: "Flask NG tidak boleh masuk Full out." };
+  if (![drag, cope].every((c) => c === "OK" || c === "NG")) return { error: "Kondisi Drag dan Cope harus OK atau NG." };
+  if (status === "fullout" && (drag === "NG" || cope === "NG")) return { error: "Flask NG tidak boleh masuk Full out." };
   if (status !== "outline") {
     if (!slot || !(slot in state.slots)) return { error: "Pilih slot tujuan." };
     if (slot.startsWith("F") !== (status === "fullout")) return { error: "Slot tidak cocok dengan status." };
@@ -520,7 +563,7 @@ function applyEdit(state, { no, status, slot, cond }) {
     slots[slot] = no;
   }
   const condMap = { ...state.cond };
-  if (cond === "NG") condMap[no] = "NG"; else delete condMap[no];
+  if (drag === "NG" || cope === "NG") condMap[no] = { ...(drag === "NG" && { drag }), ...(cope === "NG" && { cope }) }; else delete condMap[no];
   return { state: { ...state, slots, outline, cond: condMap } };
 }
 
@@ -580,7 +623,7 @@ for (let no = 1; no <= TOTAL; no++) {
   const b3 = el("g", { class: "half" }, ISO_HALF(no)), a3 = el("g", { class: "half" }, ISO_HALF(no));
   top.append(b, a); iso.append(b3, a3);
   g.append(top, iso);
-  Object.assign(g, { _b: b, _a3: a3, _b3: b3, _iso: iso });
+  Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso });
   layer.append(g); flaskEls.set(no, g);
 }
 const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/>
@@ -667,7 +710,7 @@ function render() {
     $(`[data-sub="${key}"]`).textContent = kpi[key][1];
   }
   $('[data-kpi="ng"]').toggleAttribute("data-alert", c.ng > 0);
-  const ngInline = Object.keys(state.cond).some((n) => whereIs(state, +n).status === "inline");
+  const ngInline = Object.keys(state.cond).some((n) => isNG(state, +n) && whereIs(state, +n).status === "inline");
   const empty = gaps(state).length;
   const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan` : ngInline && c.fullout === 0 ? "Full out kosong, flask NG belum bisa ditukar" : "";
   $(".warn span").textContent = warn;
@@ -679,8 +722,11 @@ function place(no, pose, st) {
   const g = flaskEls.get(no);
   setPose(g, pose);
   g.dataset.st = st;
-  g.toggleAttribute("data-ng", state.cond[no] === "NG");
-  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${state.cond[no] === "NG" ? ", NG" : ""}`);
+  const c = condOf(state, no), ng = c.drag === "NG" || c.cope === "NG";
+  g.toggleAttribute("data-ng", ng); // tampak atas: seluruh flask berkedip
+  g._a3.toggleAttribute("data-ng", c.cope === "NG"); // 3D: hanya bagian yang NG (cope di atas, drag di bawah)
+  g._b3.toggleAttribute("data-ng", c.drag === "NG");
+  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${ng ? `, ${ngParts(c)}` : ""}`);
 }
 // animasi dijeda selama Pengaturan terbuka, supaya slot di form tidak basi saat flask terus berjalan
 function canRun() { return prefs.running && !document.hidden && !reduce.matches && !$("#dlg-settings").open; }
@@ -809,16 +855,37 @@ function fillList() {
   const nos = [];
   for (let no = 1; no <= TOTAL; no++) {
     const w = whereIs(state, no);
-    if (listKind === "ng" ? state.cond[no] === "NG" : w.status === listKind) nos.push(no);
+    if (listKind === "ng" ? isNG(state, no) : w.status === listKind) nos.push(no);
   }
   $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
+  dlgList.classList.toggle("is-sheet", listKind === "inline");
+  if (listKind === "inline") { $(".list", dlgList).innerHTML = sheetHtml(nos); return; }
   // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)
   $(".list", dlgList).innerHTML = nos.map((no) => {
-    const st = whereIs(state, no).status, ng = state.cond[no] === "NG";
-    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""}><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? "NG" : "OK"}</small></button>`;
+    const st = whereIs(state, no).status, ng = isNG(state, no);
+    return `<button type="button" class="chip" data-no="${no}"${ng ? " data-ng" : ""}><span class="chip-head">${SWATCH(ng ? "ng" : st)}<b>${pad2(no)}</b></span><small>${STATUS[st]} · ${ng ? ngParts(condOf(state, no)) : "OK"}</small></button>`;
   }).join("");
 }
-$(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) openFlask(+c.dataset.no); });
+const ngParts = (c) => `NG ${["Drag", "Cope"].filter((k) => c[k.toLowerCase()] === "NG").join(" + ")}`;
+// list Inline bergaya lembar cek: No | No Flask | Drag | Cope, O = OK, X = NG, baris NG gelap
+function sheetHtml(nos) {
+  const cols = 3, per = Math.ceil(nos.length / cols), mark = (v) => (v === "NG" ? "X" : "O");
+  const tables = [];
+  for (let k = 0; k < cols; k++) {
+    const part = nos.slice(k * per, (k + 1) * per);
+    if (!part.length) continue;
+    tables.push(`<table class="sheet-t"><thead><tr><th>No</th><th>No Flask</th><th>Drag</th><th>Cope</th></tr></thead><tbody>${part.map((no, i) => {
+      const c = condOf(state, no), ng = c.drag === "NG" || c.cope === "NG";
+      return `<tr data-no="${no}"${ng ? ' class="ng"' : ""}><td>${k * per + i + 1}</td><td>${no}</td><td>${mark(c.drag)}</td><td>${mark(c.cope)}</td></tr>`;
+    }).join("")}</tbody></table>`);
+  }
+  const ng = nos.filter((no) => isNG(state, no)).length;
+  const date = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${prefs.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[prefs.shift]}</span></div>
+<div class="sheet-body">${tables.join("")}</div>
+<div class="sheet-foot"><span>Keterangan: O = OK · X = NG</span><span class="tot ok">OK <b>${nos.length - ng}</b></span><span class="tot ng">NG <b>${ng}</b></span></div></div>`;
+}
+$(".list", dlgList).addEventListener("click", (e) => { const c = e.target.closest(".chip, tr[data-no]"); if (c) openFlask(+c.dataset.no); });
 document.querySelectorAll("[data-kpi]").forEach((b) => b.addEventListener("click", () => openList(b.dataset.kpi)));
 
 function openFlask(no) {
@@ -828,16 +895,18 @@ function openFlask(no) {
   if (!dlgFlask.open) dlgFlask.showModal();
 }
 function fillFlask() {
-  const no = flaskNo, w = whereIs(state, no), cond = state.cond[no] || "OK";
+  const no = flaskNo, w = whereIs(state, no), c = condOf(state, no);
   $("h2", dlgFlask).textContent = `Flask ${pad2(no)}`;
   $("dl", dlgFlask).innerHTML = `<dt>Nomor</dt><dd>${pad2(no)}</dd>
 <dt>Status</dt><dd><span class="badge ${w.status}">${STATUS[w.status]}</span></dd>
-<dt>Kondisi</dt><dd><span class="badge ${cond}">${cond}</span></dd>
+<dt>Drag</dt><dd><span class="badge ${c.drag}">${c.drag}</span></dd>
+<dt>Cope</dt><dd><span class="badge ${c.cope}">${c.cope}</span></dd>
 <dt>Posisi</dt><dd>${locOf(no)}</dd>`;
   const fig = $(".flask3d", dlgFlask);
   fig.querySelectorAll("[data-no]").forEach((t) => (t.textContent = pad2(no)));
   fig.dataset.st = w.status;
-  fig.toggleAttribute("data-ng", cond === "NG");
+  fig.toggleAttribute("data-ng-drag", c.drag === "NG");
+  fig.toggleAttribute("data-ng-cope", c.cope === "NG");
 }
 layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g) openFlask(+g.dataset.no); });
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
@@ -857,11 +926,12 @@ function openSettings(no = 1) {
 dlgSet.addEventListener("close", schedule);
 function loadFlaskIntoForm() {
   const no = +f.no.value, w = whereIs(state, no);
-  f.status.value = w.status; f.cond.value = state.cond[no] || "OK";
+  const c = condOf(state, no);
+  f.status.value = w.status; f.drag.value = c.drag; f.cope.value = c.cope;
   form.dataset.loaded = w.slot || "";
   fillSlots(w.slot); fillNow();
 }
-function fillNow() { const no = +f.no.value; $(".now", dlgSet).textContent = `Sekarang: ${STATUS[whereIs(state, no).status]} · ${state.cond[no] || "OK"} · ${locOf(no)}`; }
+function fillNow() { const no = +f.no.value, c = condOf(state, no); $(".now", dlgSet).textContent = `Sekarang: ${STATUS[whereIs(state, no).status]} · Drag ${c.drag}, Cope ${c.cope} · ${locOf(no)}`; }
 function fillSlots(current) {
   const status = f.status.value;
   const ids = SLOT_IDS.filter((id) => (status === "fullout" ? id.startsWith("F") : !id.startsWith("F")));
@@ -880,7 +950,7 @@ $("[data-save]").addEventListener("click", () => {
   let slot = f.slot.disabled ? null : f.slot.value;
   // slot tidak diubah = tetap di posisi flask saat ini, meski flask sudah berpindah sejak form dibuka
   if (slot && slot === form.dataset.loaded) slot = whereIs(state, no).slot || slot;
-  const r = applyEdit(state, { no, status: f.status.value, slot, cond: f.cond.value });
+  const r = applyEdit(state, { no, status: f.status.value, slot, drag: f.drag.value, cope: f.cope.value });
   if (r.error) return msg(r.error);
   state = r.state; save(); render();
   form.dataset.loaded = whereIs(state, no).slot || "";

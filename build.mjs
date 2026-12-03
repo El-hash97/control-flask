@@ -296,10 +296,11 @@ ${read("./src/style.css")}</style></head>
       <label><input type="radio" name="status" value="outline"> Out line</label>
     </div>
     <label>Slot tujuan <select name="slot"></select></label>
-    <div class="row" role="radiogroup" aria-label="Kondisi">
-      <label><input type="radio" name="cond" value="OK"> OK</label>
-      <label><input type="radio" name="cond" value="NG"> NG</label>
-    </div>
+    ${["drag", "cope"].map((k) => `<div class="row" role="radiogroup" aria-label="Kondisi ${k === "drag" ? "Drag" : "Cope"}">
+      <span class="lbl">${k === "drag" ? "Drag" : "Cope"}</span>
+      <label><input type="radio" name="${k}" value="OK"> OK</label>
+      <label><input type="radio" name="${k}" value="NG"> NG</label>
+    </div>`).join("\n    ")}
     <p class="err" role="alert"></p>
     <button type="button" class="primary" data-save>Simpan</button>
   </fieldset>

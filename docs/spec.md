@@ -9,7 +9,7 @@ Sumber: `Maping Flask.xls` (layout) dan `asset/` (foto referensi flask). Disepak
 - Total **88 flask**, nomor `01`–`88`.
 - Setiap flask punya dua atribut yang terpisah:
   - **Status lokasi**: `Inline` · `Full out` · `Out line`
-  - **Kondisi**: `OK` · `NG`
+  - **Kondisi** per bagian: **Drag** `OK`/`NG` dan **Cope** `OK`/`NG`. Flask NG kalau salah satu bagiannya NG.
 
 | Status | Arti | Tempat di layar |
 |---|---|---|

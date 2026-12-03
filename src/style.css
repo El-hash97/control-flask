@@ -162,8 +162,8 @@ dialog footer { padding: 12px 20px; border-top: 1px solid var(--hair); text-alig
 .flask3d [data-no] { font-weight: 600; }
 .flask3d[data-st="fullout"] .frame > .iso-top { fill: var(--green-bg); }
 .flask3d[data-st="outline"] .frame > .iso-top { fill: var(--orange-bg); }
-.flask3d[data-ng] .frame > .iso-edge { stroke: var(--red); animation: ng-edge 1s ease-in-out infinite alternate; }
-.flask3d[data-ng] .frame > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
+.flask3d[data-ng-drag] .drag .frame > .iso-edge, .flask3d[data-ng-cope] .cope .frame > .iso-edge { stroke: var(--red); animation: ng-edge 1s ease-in-out infinite alternate; }
+.flask3d[data-ng-drag] .drag .frame > .iso-top, .flask3d[data-ng-cope] .cope .frame > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
 @keyframes ng-edge { from { stroke: var(--red); } to { stroke: #fca5a5; } }
 .flask3d .cope { transform-box: view-box; }
 .flask3d.lift .cope { animation: lift 1.6s var(--ease) 1; }
@@ -193,8 +193,8 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .rep-iso .plate3d > .iso-top { fill: #fff; }
 .fl[data-st="fullout"] .frame3d > .iso-top { fill: var(--green-bg); } .fl[data-st="fullout"] .frame3d > .iso-edge { stroke: var(--green); }
 .fl[data-st="outline"] .frame3d > .iso-top { fill: var(--orange-bg); } .fl[data-st="outline"] .frame3d > .iso-edge { stroke: var(--orange); }
-.fl[data-ng] .frame3d > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
-.fl[data-ng] .frame3d > .iso-edge { stroke: var(--red); }
+.rep-iso .half[data-ng] .frame3d > .iso-top { animation: ng 1s ease-in-out infinite alternate; }
+.rep-iso .half[data-ng] .frame3d > .iso-edge { stroke: var(--red); }
 .fl:hover .frame3d > .iso-edge, .fl:focus-visible .frame3d > .iso-edge { stroke-width: 1.6; }
 
 /* tombol segmen Top view / 3D isometrik */
@@ -203,3 +203,30 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
   color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--hair); }
+
+/* list Inline bergaya lembar cek pengecekan flask */
+#dlg-list.is-sheet { width: min(1180px, 96vw); }
+#dlg-list.is-sheet .list { display: block; padding: 16px 20px; }
+.sheet { border: 2px solid var(--text); }
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 12px; border-bottom: 2px solid var(--text); }
+.sheet-head b { font-size: 16px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.sheet-head span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sheet-body { display: grid; grid-template-columns: repeat(3, 1fr); }
+.sheet-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet-t + .sheet-t { border-left: 2px solid var(--text); }
+.sheet-t th, .sheet-t td { height: 22px; padding: 0 8px; border: 1px solid #71717a; text-align: center; font-size: 13px; line-height: 20px; }
+.sheet-t th { background: var(--raised); font-weight: 600; }
+.sheet-t td:first-child { width: 36px; color: var(--muted); font-size: 12px; }
+.sheet-t td:nth-child(2) { font-weight: 600; }
+.sheet-t td:nth-child(n+3) { width: 25%; font-family: var(--mono); font-weight: 600; }
+.sheet-t tbody tr { cursor: pointer; }
+.sheet-t tbody tr:hover td { background: var(--raised); }
+.sheet-t tr.ng td { background: #3f3f46; color: #fff; }
+.sheet-t tr.ng:hover td { background: #27272a; }
+.sheet-foot { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 2px solid var(--text); font-size: 13px; }
+.sheet-foot > span:first-child { margin-right: auto; color: var(--text-2); }
+.sheet-foot .tot { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 6px; font-weight: 600; }
+.sheet-foot .tot b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.sheet-foot .tot.ok { background: #dcfce7; color: #14532d; }
+.sheet-foot .tot.ng { background: #fecaca; color: #7f1d1d; }
+.settings .lbl { width: 44px; font-weight: 600; }

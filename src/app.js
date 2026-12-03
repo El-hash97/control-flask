@@ -1,6 +1,11 @@
 // Tampilan + animasi Control Flask. Engine (initialState, step, exchange, ...) di-inline sebelum file ini.
 const KEY = "controlFlask.v1";
-const SPEED = { slow: 5000, normal: 3000, fast: 1500 }; // ms per langkah (separuh bergerak, separuh diam)
+// cycle time line: flask maju satu langkah setiap prefs.cycle detik (default 48); animasi geraknya tetap singkat
+const CYCLE = { def: 48, min: 5, max: 600 };
+const cycleMs = () => prefs.cycle * 1000;
+const moveMs = () => Math.min(3000, cycleMs() * 0.4);
+const swapMs = () => Math.min(4000, cycleMs() * 0.5);
+let lastStep = performance.now(); // awal hitung mundur: saat halaman dibuka atau langkah terakhir dimulai
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -24,7 +29,8 @@ function load() {
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 let state = load();
 save(); // simpan hasil perbaikan data lama
-const prefs = Object.assign({ speed: "normal", running: true }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
+const prefs = Object.assign({ running: true, cycle: 48 }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
+if (!(prefs.cycle >= CYCLE.min && prefs.cycle <= CYCLE.max)) prefs.cycle = CYCLE.def;
 const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
 
 // ---------- elemen SVG
@@ -238,18 +244,19 @@ function exchangeAnim(x) {
     cars: [{ name: "st", kf: [{ t: 0, y: A.y }, { t: 0.35, y: st.bottom }, { t: 0.55, y: st.bottom }, { t: 0.66, y: st.track }, { t: 0.78, y: st.track }, { t: 1, y: A.y }] }],
   };
 }
-function schedule() { clearTimeout(timer); renderTools(); if (canRun() && !anim) timer = setTimeout(tick, SPEED[prefs.speed] / 2); }
+function schedule() { clearTimeout(timer); renderTools(); if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, cycleMs() - (performance.now() - lastStep))); }
 function tick() {
   if (anim || !canRun()) return;
+  lastStep = performance.now();
   const prev = state, r = step(state);
   state = r.state; save();
-  play({ ...stepAnim(prev, r.moves, r.state), dur: SPEED[prefs.speed] / 2, done: afterStep });
+  play({ ...stepAnim(prev, r.moves, r.state), dur: moveMs(), done: afterStep });
 }
 function afterStep() {
   const x = exchange(state);
   if (!x) { render(); return schedule(); }
   state = x.state; save();
-  play({ ...exchangeAnim(x), dur: SPEED[prefs.speed], done: () => { render(); schedule(); } });
+  play({ ...exchangeAnim(x), dur: swapMs(), done: () => { render(); schedule(); } });
 }
 document.addEventListener("visibilitychange", schedule);
 reduce.addEventListener("change", schedule);
@@ -305,7 +312,7 @@ const form = $("form", dlgSet), f = form.elements;
 f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
 function openSettings(no = 1) {
-  f.no.value = no; f.speed.value = prefs.speed; msg("");
+  f.no.value = no; f.cycle.value = prefs.cycle; msg("");
   loadFlaskIntoForm();
   dlgSet.showModal();
   schedule();
@@ -342,7 +349,11 @@ $("[data-save]").addEventListener("click", () => {
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 });
-f.speed.addEventListener("change", () => { prefs.speed = f.speed.value; savePrefs(); schedule(); });
+f.cycle.addEventListener("change", () => {
+  const v = Math.round(+f.cycle.value);
+  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = prefs.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
+  prefs.cycle = v; savePrefs(); schedule(); msg(`Cycle time ${v} detik.`, true);
+});
 $("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));
 $("[data-export]").addEventListener("click", () => {
   const a = document.createElement("a");

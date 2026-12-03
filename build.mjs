@@ -304,7 +304,7 @@ ${read("./src/style.css")}</style></head>
     <button type="button" class="primary" data-save>Simpan</button>
   </fieldset>
   <fieldset><legend>Animasi</legend>
-    <label>Kecepatan <select name="speed"><option value="slow">Lambat</option><option value="normal">Normal</option><option value="fast">Cepat</option></select></label>
+    <label>Cycle time <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"> detik per langkah</label>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">

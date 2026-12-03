@@ -116,8 +116,8 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 
 ### Kontrol
 
-- **1 langkah setiap ±3 detik**: ±1,5 detik bergerak (transfer car jalan, flask saling dorong, cope ditumpuk), lalu ±1,5 detik diam supaya nomor terbaca dan bisa diklik.
-- Kecepatan diatur di Pengaturan: lambat / normal / cepat.
+- **Cycle time 48 detik**: flask maju 1 langkah setiap 48 detik. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
+- Cycle time bisa diubah di Pengaturan (5–600 detik).
 - Tombol **⏯ Jalan/Jeda** di bar atas, di sebelah ⚙.
 - Posisi terakhir disimpan di localStorage, jadi setelah halaman dimuat ulang animasi melanjutkan dari posisi itu. **Reset** mengembalikan layout ke susunan Excel.
 - Popup flask yang sedang terbuka ikut memperbarui posisinya saat flask berpindah.

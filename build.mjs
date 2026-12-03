@@ -235,13 +235,13 @@ const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" widt
 const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Control Flask</title>
+<title>Dashboard Management Flask Moulding</title>
 <style>${k.ISO_CSS}
 ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
   <span></span>
-  <h1>Control Flask</h1>
+  <h1>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
   <div class="meta">
     <span class="date" data-date></span>
     <time class="clock" data-clock></time>

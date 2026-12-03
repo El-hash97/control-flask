@@ -355,7 +355,7 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .eyebrow, .panel figcaption { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--forest-2); }
 .console { left: 900px; top: 372px; width: 820px; height: 220px; display: grid; grid-template-columns: 200px 1fr 250px; }
 body[data-view="iso"] .console { left: 1080px; top: 172px; }
-.control { left: 20px; top: 772px; width: 800px; height: 168px; display: grid; grid-template-columns: 330px 1fr; }
+.control { left: 20px; bottom: 10px; width: 800px; height: 168px; display: grid; grid-template-columns: 330px 1fr; }
 .console > *, .control > * { padding: 14px 18px; min-width: 0; }
 .console > * + *, .control > * + * { box-shadow: inset 1px 0 0 var(--hair); }
 .hero { display: grid; align-content: start; gap: 4px; border-radius: 15px 0 0 15px; background: var(--forest); color: var(--oat-2); box-shadow: none !important; }
@@ -396,16 +396,23 @@ body[data-view="iso"] .console { left: 1080px; top: 172px; }
 /* tombol isolasi subsistem */
 .subsys { display: grid; align-content: start; gap: 10px; }
 .subsys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.schem-toggle { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 999px;
+.panel-toggle { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 999px;
   background: #FBF8F1; color: var(--text-2); font-size: 12px; font-weight: 600; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
-.schem-toggle::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
-.schem-toggle[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: var(--oat-2); }
-.schem-toggle[aria-pressed="true"]::before { background: var(--tomato); border-color: var(--tomato); }
-.schem-toggle:hover { background: var(--raised); color: var(--forest-ink); } .schem-toggle[aria-pressed="true"]:hover { background: var(--forest-2); color: var(--oat-2); }
+.panel-toggle::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+.panel-toggle[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: var(--oat-2); }
+.panel-toggle[aria-pressed="true"]::before { background: var(--tomato); border-color: var(--tomato); }
+.panel-toggle:hover { background: var(--raised); color: var(--forest-ink); } .panel-toggle[aria-pressed="true"]:hover { background: var(--forest-2); color: var(--oat-2); }
 /* skema disembunyikan: panel hanya berisi tombol isolasi */
 .control[data-schem="off"] { width: 470px; grid-template-columns: 1fr; }
 .control[data-schem="off"] .schem { display: none; }
 .control[data-schem="off"] .subsys { box-shadow: none; }
+.toggles { display: inline-flex; gap: 6px; }
+/* isolasi disembunyikan: kolom kanan hanya berisi tombol toggle */
+.control[data-isol="off"] { grid-template-columns: 330px auto; width: auto; }
+.control[data-isol="off"] .sub-grid, .control[data-isol="off"] .subsys-head .eyebrow { display: none; }
+/* keduanya disembunyikan: panel mengecil jadi baris toggle, menempel di bawah */
+.control[data-schem="off"][data-isol="off"] { height: auto; grid-template-columns: auto; }
+.control[data-schem="off"][data-isol="off"] .subsys { padding: 10px 12px; }
 .sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .sub-grid button { height: 44px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 10px; background: #FBF8F1; color: var(--text-2); font-weight: 500; font-size: 13px;
   transition: background-color 150ms var(--ease), color 150ms var(--ease); }
@@ -488,7 +495,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
     </section>
     <section class="panel control" aria-label="Skema dan isolasi subsistem">
       <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 1920 950" aria-hidden="true"></svg></figure>
-      <div class="subsys"><div class="subsys-head"><span class="eyebrow">Isolasi subsistem</span><button type="button" class="schem-toggle" data-schem-toggle aria-pressed="true">Skema 2D</button></div>
+      <div class="subsys"><div class="subsys-head"><span class="eyebrow">Isolasi subsistem</span><span class="toggles"><button type="button" class="panel-toggle" data-toggle="schem" data-label="skema alur 2D" aria-pressed="true">Skema 2D</button><button type="button" class="panel-toggle" data-toggle="isol" data-label="isolasi subsistem" aria-pressed="true">Isolasi</button></span></div>
         <div class="sub-grid"><button type="button" data-sub-area="A" aria-pressed="false">Line A</button><button type="button" data-sub-area="B" aria-pressed="false">Line B</button><button type="button" data-sub-area="T" aria-pressed="false">Line atas</button><button type="button" data-sub-area="C" aria-pressed="false">Cooling</button><button type="button" data-sub-area="K" aria-pressed="false">Barashi</button><button type="button" data-sub-area="car" aria-pressed="false">Transfer car</button><button type="button" data-sub-area="F" aria-pressed="false">Full out</button><button type="button" data-sub-area="O" aria-pressed="false">Out line</button></div>
       </div>
     </section>
@@ -1302,16 +1309,21 @@ function setCam(name, animate = true) {
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
 
-// skema 2D bisa disembunyikan; pilihan disimpan di prefs
-const ctlPanel = $(".control"), schemBtn = $("[data-schem-toggle]");
-function setSchem(on) {
-  prefs.schem = on; savePrefs();
-  ctlPanel.dataset.schem = on ? "on" : "off";
-  schemBtn.setAttribute("aria-pressed", String(on));
-  schemBtn.title = on ? "Sembunyikan skema alur 2D" : "Tampilkan skema alur 2D";
+// skema 2D dan isolasi subsistem bisa disembunyikan; pilihan disimpan di prefs
+const ctlPanel = $(".control");
+function setPart(b, on) {
+  const key = b.dataset.toggle;
+  prefs[key] = on; savePrefs();
+  ctlPanel.dataset[key] = on ? "on" : "off";
+  b.setAttribute("aria-pressed", String(on));
+  b.title = `${on ? "Sembunyikan" : "Tampilkan"} ${b.dataset.label}`;
+  // isolasi disembunyikan: jangan tinggalkan kanvas dalam keadaan redup
+  if (key === "isol" && !on && focus) { focus = null; applyFocus(); moveSchem(); }
 }
-schemBtn.addEventListener("click", () => setSchem(!prefs.schem));
-setSchem(prefs.schem !== false);
+document.querySelectorAll("[data-toggle]").forEach((b) => {
+  b.addEventListener("click", () => setPart(b, !prefs[b.dataset.toggle]));
+  setPart(b, prefs[b.dataset.toggle] !== false);
+});
 
 function drawConsole() {
   if (!anim) curU = profile ? 1 : 0;

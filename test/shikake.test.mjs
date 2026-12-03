@@ -8,7 +8,7 @@ const board = (over = {}) => ({
   shiftConfig: { startMin: 420, endMin: 1140, shiftNo: 1, tTimeSec: 48, breaks: [{ startMin: 720, endMin: 780, day: "DAY", label: "Istirahat" }, { startMin: 720, endMin: 730, day: "FRIDAY", label: "Jumat" }] },
   activeDay: "DAY", planLots: lots(440, 10), lineStops: [], ...over,
 });
-const at = (d, hh, mm, ss = 0) => new Date(2026, 11, d, hh, mm, ss).getTime(); // jam lokal, 3 Des 2026 = Kamis
+const at = (d, hh, mm, ss = 0) => Date.UTC(2026, 11, d, hh - 7, mm, ss); // jam pabrik WIB, 3 Des 2026 = Kamis
 
 // jam → shift
 assert.deepEqual(shiftClock(board(), at(3, 8, 0)), { key: "2026-12-03#1", shiftNo: 1, t: 480, matches: true });

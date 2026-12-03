@@ -1556,19 +1556,22 @@ function applyEdit(state, { no, status, slot, cond, drag = cond, cope = cond }) 
 const FLASK_PER_LOT = 5; // 1 lot kecil = 5 flask (pitch Shikake = takt × 5)
 const SHIFT_MIN = 720; // dua shift 12 jam yang bersambung
 
+// Jam pabrik (WIB, UTC+7, tanpa DST), bukan zona waktu perangkat: semua layar, termasuk browser/bot ber-zona UTC,
+// harus menghitung shift dan langkah yang sama. Shikake menyimpan menit dalam jam pabrik.
+const PLANT_UTC_OFFSET_MIN = 420;
+const plant = (ms) => new Date(ms + PLANT_UTC_OFFSET_MIN * 60000); // baca dengan getter UTC
 const pad = (n) => String(n).padStart(2, "0");
-const minOfDay = (d) => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000;
+const minOfDay = (d) => d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 + d.getUTCMilliseconds() / 60000;
 
 // Shift aktif menurut jam (bukan menurut Shikake): key "YYYY-MM-DD#n" dari tanggal mulai shift,
 // dan t = menit sekarang dalam koordinat menit Shikake. Jam mulai shift 1 diambil dari shiftConfig.
 function shiftClock(board, nowMs) {
   const sc = board.shiftConfig;
   const s1 = (((sc.startMin - (sc.shiftNo === 2 ? SHIFT_MIN : 0)) % 1440) + 1440) % 1440;
-  const d = new Date(nowMs);
-  const rel = (minOfDay(d) - s1 + 1440) % 1440; // menit sejak shift 1 hari ini/kemarin mulai
+  const rel = (minOfDay(plant(nowMs)) - s1 + 1440) % 1440; // menit sejak shift 1 hari ini/kemarin mulai
   const shiftNo = rel < SHIFT_MIN ? 1 : 2;
-  const start = new Date(nowMs - rel * 60000);
-  const key = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}#${shiftNo}`;
+  const start = plant(nowMs - rel * 60000);
+  const key = `${start.getUTCFullYear()}-${pad(start.getUTCMonth() + 1)}-${pad(start.getUTCDate())}#${shiftNo}`;
   const t = s1 + rel; // shift 2 sesudah tengah malam otomatis > 1440
   return { key, shiftNo, t, matches: sc.shiftNo === shiftNo };
 }

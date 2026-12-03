@@ -91,7 +91,10 @@ Di layout juga ada dua transfer car (kiri dan tengah) beserta relnya, yang ikut 
 - Hasil akhirnya **satu file `index.html`** yang berjalan offline di browser, tanpa server.
 - File itu dihasilkan oleh `build.mjs` (Node) yang memakai kit dari skill *anatomy* (`iso-kit.mjs`) untuk gambar flask, rel, transfer car, dan flask 3D di popup.
 - Posisi slot diambil sekali dari Excel, lalu disimpan sebagai data di repo.
-- Data status dan kondisi disimpan di **localStorage**.
+- Data disimpan bersama di **Neon Postgres** (tabel `flask_doc`, satu baris dokumen JSON) lewat fungsi Vercel `/api/state` (GET + PUT dengan nomor versi). Semua perangkat melihat data yang sama; perangkat memeriksa perubahan tiap 5 detik.
+- Posisi flask dihitung dari waktu: `posisi = advance(base, langkah sejak epoch)`, jadi layar yang hanya menonton tidak menulis ke database. Yang menulis: edit flask, jalan/jeda, cycle time, shift, import, dan reset.
+- Tanpa server (file dibuka langsung / server statis), aplikasi memakai **localStorage** di browser itu.
+- Kondisi awal Drag/Cope diambil dari lembar "Pengecekan Bibir Flask" Red Shift 5 November 2026 (X dan segitiga = NG).
 - Git lokal, **commit di setiap perubahan**.
 
 ## 6. Animasi

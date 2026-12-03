@@ -1,11 +1,7 @@
 // Tampilan + animasi Control Flask. Engine (initialState, step, exchange, ...) di-inline sebelum file ini.
 const KEY = "controlFlask.v1";
-// cycle time line: flask maju satu langkah setiap prefs.cycle detik (default 48); animasi geraknya tetap singkat
+// cycle time line: flask maju satu langkah setiap doc.cycle detik (default 48); animasi geraknya tetap singkat
 const CYCLE = { def: 48, min: 5, max: 600 };
-const cycleMs = () => prefs.cycle * 1000;
-const moveMs = () => Math.min(3000, cycleMs() * 0.4);
-const swapMs = () => Math.min(4000, cycleMs() * 0.5);
-let lastStep = performance.now(); // awal hitung mundur: saat halaman dibuka atau langkah terakhir dimulai
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -13,25 +9,32 @@ const STATUS = { inline: "Inline", fullout: "Full out", outline: "Out line", non
 const SLOT_IDS = LAYOUT.slots.map((s) => s.id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-function validState(s) {
-  if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || typeof s.cond !== "object") return false;
-  if (!SLOT_IDS.every((id) => id in s.slots) || !["A", "B"].includes(s.active) || !Number.isInteger(s.count)) return false;
-  const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
-  return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
-}
-function load() {
+// ---------- data bersama
+// Dokumen { base, epoch, cycle, running, shift } disimpan di Neon lewat /api/state (tanpa server: localStorage).
+// Posisi saat ini = advance(base, langkah sejak epoch), dihitung sama di setiap perangkat, jadi layar yang
+// hanya menonton tidak pernah menulis; hanya edit, jeda/jalan, cycle time, shift dan reset yang mengirim data.
+const DOC_KEY = KEY + ".doc";
+const prefs = Object.assign({ view: "top" }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}")); // hanya pilihan tampilan per perangkat
+const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
+function migrateLocal() {
+  // data lama browser ini (v1/v2) jadi dokumen; kondisi diganti hasil lembar cek terbaru
+  let base = initialState(LAYOUT);
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (validState(s)) return s.v === 2 ? s : fillGaps(s); // data v1: tutup celah dari bug Pengaturan lama
+    if (validState(s, SLOT_IDS)) base = { ...(s.v === 2 ? s : fillGaps(s)), v: 2, cond: structuredClone(LAYOUT.cond ?? {}) };
   } catch {}
-  return initialState(LAYOUT);
+  const p = prefs;
+  return { base, epoch: Date.now(), cycle: p.cycle >= CYCLE.min && p.cycle <= CYCLE.max ? Math.round(p.cycle) : CYCLE.def, running: p.running !== false, shift: p.shift === "white" ? "white" : "red" };
 }
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-let state = load();
-save(); // simpan hasil perbaikan data lama
-const prefs = Object.assign({ running: true, cycle: 48 }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
-if (!(prefs.cycle >= CYCLE.min && prefs.cycle <= CYCLE.max)) prefs.cycle = CYCLE.def;
-const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
+function localDoc() { try { const d = JSON.parse(localStorage.getItem(DOC_KEY)); if (validDoc(d, SLOT_IDS)) return d; } catch {} return migrateLocal(); }
+let doc = localDoc(), version = 0, remote = false, clockOff = 0, applied = 0;
+const now = () => Date.now() + clockOff; // jam server, supaya semua perangkat menghitung langkah yang sama
+const cycleMs = () => doc.cycle * 1000;
+const moveMs = () => Math.min(3000, cycleMs() * 0.4);
+const swapMs = () => Math.min(4000, cycleMs() * 0.5);
+const due = () => (doc.running ? Math.max(0, Math.floor((now() - doc.epoch) / cycleMs())) : 0);
+let state = advance(doc.base, (applied = due()));
+localStorage.setItem(DOC_KEY, JSON.stringify(doc));
 
 // ---------- elemen SVG
 const el = (tag, attrs = {}, html = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
@@ -162,12 +165,13 @@ function place(no, pose, st) {
   g._b3.toggleAttribute("data-ng", c.drag === "NG");
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${ng ? `, ${ngParts(c)}` : ""}`);
 }
-// animasi dijeda selama Pengaturan terbuka, supaya slot di form tidak basi saat flask terus berjalan
-function canRun() { return prefs.running && !document.hidden && !reduce.matches && !$("#dlg-settings").open; }
+// langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
+function canRun() { return doc.running && !$("#dlg-settings").open; }
+const canAnimate = () => !document.hidden && !reduce.matches;
 function renderTools() {
   const run = canRun();
-  const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
-  if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
+  const btn = $("[data-play]"), label = doc.running ? "Jeda line (semua perangkat)" : "Jalankan line (semua perangkat)";
+  if (btn.dataset.state !== String(doc.running)) { btn.innerHTML = doc.running ? ICON.pause : ICON.play; btn.dataset.state = doc.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
   renderLive(run);
   drawHero();
@@ -189,7 +193,7 @@ ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/>
 function tickCountdown() {
   const t = $("#live-badge [data-cd]");
   if (!t) return;
-  const left = Math.max(0, Math.ceil((cycleMs() - (performance.now() - lastStep)) / 1000));
+  const left = Math.max(0, Math.ceil((doc.epoch + (applied + 1) * cycleMs() - now()) / 1000));
   const text = anim ? "jalan" : `${left} dtk`;
   if (t.textContent !== text) t.textContent = text;
 }
@@ -204,9 +208,8 @@ const tickClock = () => {
 };
 tickClock(); setInterval(tickClock, 15000);
 const shiftSel = $("[data-shift]");
-const renderShift = () => { shiftSel.value = prefs.shift; shiftSel.dataset.shift = prefs.shift; $("[data-pic]").textContent = PIC[prefs.shift]; };
-if (!(prefs.shift in PIC)) prefs.shift = "red";
-shiftSel.addEventListener("change", () => { prefs.shift = shiftSel.value; savePrefs(); renderShift(); });
+const renderShift = () => { shiftSel.value = doc.shift; shiftSel.dataset.shift = doc.shift; $("[data-pic]").textContent = PIC[doc.shift]; };
+shiftSel.addEventListener("change", () => { doc = { ...doc, shift: shiftSel.value }; persist(); renderShift(); refreshDialogs(); });
 renderShift();
 
 // ---------- animasi
@@ -264,23 +267,94 @@ function exchangeAnim(x) {
     cars: [{ name: "st", kf: [{ t: 0, y: A.y }, { t: 0.35, y: st.bottom }, { t: 0.55, y: st.bottom }, { t: 0.66, y: st.track }, { t: 0.78, y: st.track }, { t: 1, y: A.y }] }],
   };
 }
-function schedule() { clearTimeout(timer); renderTools(); if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, cycleMs() - (performance.now() - lastStep))); }
+function schedule() {
+  clearTimeout(timer); renderTools();
+  if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, doc.epoch + (applied + 1) * cycleMs() - now()));
+}
+// kejar langkah yang terlewat tanpa animasi (tab tersembunyi, Pengaturan terbuka, halaman baru dibuka)
+function catchUp(keep = 0) {
+  const t = due() - keep;
+  if (anim || t <= applied) return false;
+  state = advance(state, t - applied); applied = t; return true;
+}
 function tick() {
   if (anim || !canRun()) return;
-  lastStep = performance.now();
+  if (due() <= applied) return schedule();
+  if (!canAnimate()) { catchUp(); render(); return schedule(); }
+  if (catchUp(1)) render(); // tertinggal banyak: lompat, lalu animasikan langkah terakhir saja
   const prev = state, r = step(state);
-  state = r.state; save();
+  state = r.state; applied++;
   play({ ...stepAnim(prev, r.moves, r.state), dur: moveMs(), done: afterStep });
 }
 function afterStep() {
   const x = exchange(state);
   if (!x) { render(); return schedule(); }
-  state = x.state; save();
+  state = x.state;
   play({ ...exchangeAnim(x), dur: swapMs(), done: () => { render(); schedule(); } });
 }
-document.addEventListener("visibilitychange", schedule);
+document.addEventListener("visibilitychange", () => { schedule(); pull(); });
 reduce.addEventListener("change", schedule);
-$("[data-play]").addEventListener("click", () => { prefs.running = !prefs.running; savePrefs(); schedule(); });
+$("[data-play]").addEventListener("click", () => { catchUp(); commit(state, { running: !doc.running }); render(); schedule(); });
+
+// ---------- simpan & sinkron
+// perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, fase cycle dipertahankan
+function commit(newState, patch = {}) {
+  const epoch = doc.running ? doc.epoch + applied * cycleMs() : now();
+  doc = { ...doc, base: newState, epoch, ...patch };
+  applied = 0; state = newState;
+  persist();
+}
+let saving = Promise.resolve();
+function persist() {
+  localStorage.setItem(DOC_KEY, JSON.stringify(doc));
+  if (!remote) return;
+  saving = saving.then(async () => {
+    try {
+      const r = await fetch("/api/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ doc, version }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { version = j.version; return setSync("ok"); }
+      if (r.status === 409 && validDoc(j.doc, SLOT_IDS)) { adopt(j); return setSync("ok", "Perubahan tertimpa data dari perangkat lain, ulangi bila perlu"); }
+      setSync("err");
+    } catch { setSync("err"); }
+  });
+}
+// pakai dokumen dari server: posisi dihitung ulang dari waktu sekarang (tanpa animasi)
+function adopt(j) {
+  doc = j.doc; version = j.version;
+  if (j.now) clockOff = j.now - Date.now();
+  localStorage.setItem(DOC_KEY, JSON.stringify(doc));
+  anim = null;
+  state = advance(doc.base, (applied = due()));
+  render(); renderShift(); schedule();
+}
+async function pull() {
+  if (!remote || document.hidden) return;
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    clockOff = j.now - Date.now();
+    if (j.version !== version && validDoc(j.doc, SLOT_IDS)) adopt(j);
+    setSync("ok");
+  } catch { setSync("err"); }
+}
+async function connect() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error("tanpa server");
+    const j = await r.json();
+    remote = true; clockOff = j.now - Date.now();
+    if (validDoc(j.doc, SLOT_IDS)) adopt(j); else { version = j.version; persist(); } // server kosong: isi dari perangkat ini
+    setSync("ok");
+    setInterval(pull, 5000);
+  } catch { remote = false; setSync("local"); }
+}
+function setSync(kind, note = "") {
+  const el = $("[data-sync]");
+  el.dataset.kind = kind;
+  el.textContent = note || { ok: "Tersinkron", err: "Gagal sinkron", local: "Mode lokal" }[kind];
+  el.title = kind === "local" ? "Tanpa server: data hanya di browser ini" : kind === "err" ? "Server/database tidak bisa dihubungi, dicoba lagi tiap 5 detik" : "Data bersama di database";
+}
 
 // ---------- popup
 const dlgList = $("#dlg-list"), dlgFlask = $("#dlg-flask"), dlgSet = $("#dlg-settings");
@@ -318,7 +392,7 @@ function sheetHtml(nos) {
   }
   const ng = nos.filter((no) => isNG(state, no)).length;
   const date = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${prefs.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[prefs.shift]}</span></div>
+  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${doc.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[doc.shift]}</span></div>
 <div class="sheet-body">${tables.join("")}</div>
 <div class="sheet-foot"><span>Keterangan: O = OK · X = NG</span><span class="tot ok">OK <b>${nos.length - ng}</b></span><span class="tot ng">NG <b>${ng}</b></span></div></div>`;
 }
@@ -355,7 +429,7 @@ const form = $("form", dlgSet), f = form.elements;
 f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
 function openSettings(no = 1) {
-  f.no.value = no; f.cycle.value = prefs.cycle; msg("");
+  f.no.value = no; f.cycle.value = doc.cycle; msg("");
   loadFlaskIntoForm();
   dlgSet.showModal();
   schedule();
@@ -384,19 +458,20 @@ f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
 form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
 $("[data-save]").addEventListener("click", () => {
   const no = +f.no.value;
+  if (catchUp()) render(); // posisi terkini dulu, baru diedit
   let slot = f.slot.disabled ? null : f.slot.value;
   // slot tidak diubah = tetap di posisi flask saat ini, meski flask sudah berpindah sejak form dibuka
   if (slot && slot === form.dataset.loaded) slot = whereIs(state, no).slot || slot;
   const r = applyEdit(state, { no, status: f.status.value, slot, drag: f.drag.value, cope: f.cope.value });
   if (r.error) return msg(r.error);
-  state = r.state; save(); render();
+  commit(r.state); render();
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 });
 f.cycle.addEventListener("change", () => {
   const v = Math.round(+f.cycle.value);
-  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = prefs.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
-  prefs.cycle = v; savePrefs(); schedule(); msg(`Cycle time ${v} detik.`, true);
+  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = doc.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
+  catchUp(); commit(state, { cycle: v }); schedule(); msg(`Cycle time ${v} detik.`, true);
 });
 $("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));
 $("[data-export]").addEventListener("click", () => {
@@ -410,13 +485,13 @@ $("[data-import]").addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const s = JSON.parse(await file.text());
-    if (!validState(s)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
-    state = s; save(); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
+    if (!validState(s, SLOT_IDS)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
+    commit(s); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
   } catch { msg("File bukan JSON yang valid."); }
 });
 $("[data-reset]").addEventListener("click", () => {
-  if (!confirm("Reset ke data awal (layout Excel)? Semua perubahan status akan hilang.")) return;
-  state = initialState(LAYOUT); save(); render(); loadFlaskIntoForm(); msg("Data direset.", true);
+  if (!confirm("Reset ke data awal (layout Excel + kondisi lembar cek)? Berlaku untuk semua perangkat.")) return;
+  commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true);
 });
 
 // ---------- konsol di kanvas: angka utama, grafik, skema 2D, isolasi subsistem, kamera, callout.
@@ -430,9 +505,9 @@ function drawHero() {
   $("[data-c-line]").textContent = `Line ${state.active}`;
   $("[data-c-count]").textContent = pad2(state.count);
   $("[data-c-per]").textContent = `/${PER_LINE}`;
-  const left = PER_LINE - state.count, sec = left * prefs.cycle;
+  const left = PER_LINE - state.count, sec = left * doc.cycle;
   $("[data-c-sub]").textContent = `${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(sec % 60)}), lalu Line ${other(state.active)}`;
-  $("[data-c-rate]").textContent = `CT ${prefs.cycle} s${canRun() ? "" : " · dijeda"}`;
+  $("[data-c-rate]").textContent = `CT ${doc.cycle} s${canRun() ? "" : " · dijeda"}`;
 }
 
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)
@@ -633,3 +708,4 @@ const mainEl = $("main"), overlayEl = $(".overlay");
 new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();
+connect();

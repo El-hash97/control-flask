@@ -9,8 +9,32 @@ const FULL_OUT = ["F01", "F02", "F03"];
 export function initialState(layout) {
   const slots = {};
   for (const s of layout.slots) slots[s.id] = s.no ?? null;
-  return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+  return { v: 2, slots, outline: [...layout.outline], cond: structuredClone(layout.cond ?? {}), active: "A", count: 0 };
 }
+
+// n langkah penuh (step + penukaran NG di stasiun 70). Murni, jadi semua perangkat yang mulai dari
+// dokumen yang sama dan waktu yang sama mendapat posisi yang sama tanpa saling kirim data.
+export function advance(state, n) {
+  let s = state;
+  for (let i = 0; i < n; i++) { s = step(s).state; s = exchange(s)?.state ?? s; }
+  return s;
+}
+
+// Validasi data (dipakai di browser dan di server /api/state).
+const SLOT_RE = /^[ABCRKTF]\d\d$/;
+const okCond = (c) => c === "NG" || (c && typeof c === "object" && Object.keys(c).length > 0 && Object.entries(c).every(([k, v]) => (k === "drag" || k === "cope") && v === "NG"));
+export function validState(s, slotIds) {
+  if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || !s.cond || typeof s.cond !== "object") return false;
+  const ids = Object.keys(s.slots);
+  if (slotIds ? !slotIds.every((id) => id in s.slots) : ids.length !== 86 || !ids.every((id) => SLOT_RE.test(id))) return false;
+  if (!["A", "B"].includes(s.active) || !Number.isInteger(s.count) || s.count < 0 || s.count >= PER_LINE) return false;
+  if (!Object.entries(s.cond).every(([no, c]) => +no >= 1 && +no <= TOTAL && okCond(c))) return false;
+  const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
+  return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
+}
+// Dokumen bersama: posisi dasar + waktu mulai + cycle time + jalan/jeda + shift.
+export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) && Number.isFinite(d.epoch) &&
+  Number.isInteger(d.cycle) && d.cycle >= 5 && d.cycle <= 600 && typeof d.running === "boolean" && (d.shift === "red" || d.shift === "white");
 
 // Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
 // Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.

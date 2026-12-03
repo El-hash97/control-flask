@@ -460,6 +460,14 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sheet-foot .tot.ok { background: var(--green-bg); color: #1B4D33; }
 .sheet-foot .tot.ng { background: var(--tomato-bg); color: var(--tomato-ink); }
 .settings .lbl { width: 44px; font-weight: 600; }
+
+/* status sinkron data bersama */
+.sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card);
+  font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a1a1aa; }
+.sync[data-kind="ok"]::before { background: #16a34a; }
+.sync[data-kind="err"] { color: #b91c1c; } .sync[data-kind="err"]::before { background: #dc2626; }
+.sync:empty { display: none; }
 </style></head>
 <body class="iso" data-theme="light">
 <header>
@@ -528,6 +536,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
     </button>
   </nav>
   <div class="tools">
+    <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>Top view</button>
@@ -584,7 +593,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 </form></dialog>
 
 <script>
-const LAYOUT = {"source":"Maping Flask.xls (shape positions, points)","slots":[{"id":"A01","area":"A","x":116.2,"y":199.6,"no":2},{"id":"A02","area":"A","x":164.8,"y":199.6,"no":66},{"id":"A03","area":"A","x":216.8,"y":199.6,"no":19},{"id":"A04","area":"A","x":264.8,"y":199.6,"no":5},{"id":"A05","area":"A","x":316.8,"y":199.6,"no":83},{"id":"A06","area":"A","x":366.9,"y":199.6,"no":76},{"id":"A07","area":"A","x":420.8,"y":199.6,"no":44},{"id":"A08","area":"A","x":470.9,"y":199.6,"no":77},{"id":"A09","area":"A","x":523,"y":199.6,"no":27},{"id":"A10","area":"A","x":568.8,"y":199.6,"no":10},{"id":"A11","area":"A","x":620.8,"y":199.6,"no":75},{"id":"A12","area":"A","x":672.8,"y":199.6,"no":15},{"id":"A13","area":"A","x":724.8,"y":199.6,"no":28},{"id":"A14","area":"A","x":772.8,"y":200.5,"no":54},{"id":"A15","area":"A","x":824.8,"y":200.5,"no":55},{"id":"B01","area":"B","x":116.2,"y":351.6,"no":24},{"id":"B02","area":"B","x":168.2,"y":351.6,"no":79},{"id":"B03","area":"B","x":216.8,"y":351.6,"no":18},{"id":"B04","area":"B","x":268.8,"y":351.6,"no":21},{"id":"B05","area":"B","x":316.8,"y":351.6,"no":12},{"id":"B06","area":"B","x":366.9,"y":351.6,"no":31},{"id":"B07","area":"B","x":420.8,"y":351.6,"no":42},{"id":"B08","area":"B","x":470.9,"y":351.6,"no":1},{"id":"B09","area":"B","x":523,"y":351.6,"no":7},{"id":"B10","area":"B","x":568.8,"y":351.6,"no":48},{"id":"B11","area":"B","x":620.8,"y":351.6,"no":6},{"id":"B12","area":"B","x":672.8,"y":351.6,"no":52},{"id":"B13","area":"B","x":720.8,"y":352.5,"no":61},{"id":"B14","area":"B","x":772.8,"y":352.5,"no":23},{"id":"B15","area":"B","x":824.8,"y":352.5,"no":49},{"id":"C01","area":"C","x":116.2,"y":471.9,"no":50},{"id":"C02","area":"C","x":164.8,"y":471.9,"no":53},{"id":"C03","area":"C","x":216.8,"y":471.9,"no":11},{"id":"C04","area":"C","x":272.2,"y":471.9,"no":8},{"id":"C05","area":"C","x":324.2,"y":471.9,"no":33},{"id":"C06","area":"C","x":376.2,"y":471.9,"no":63},{"id":"C07","area":"C","x":428.2,"y":471.9,"no":80},{"id":"C08","area":"C","x":476.8,"y":471.9,"no":65},{"id":"C09","area":"C","x":532.2,"y":471.9,"no":47},{"id":"C10","area":"C","x":576.8,"y":471.9,"no":9},{"id":"C11","area":"C","x":628.8,"y":471.9,"no":36},{"id":"C12","area":"C","x":679,"y":471.9,"no":45},{"id":"C13","area":"C","x":731,"y":471.9,"no":82},{"id":"C14","area":"C","x":783,"y":471.9,"no":58},{"id":"C15","area":"C","x":835,"y":471.9,"no":62},{"id":"C16","area":"C","x":880.8,"y":471.9,"no":30},{"id":"C17","area":"C","x":932.8,"y":471.9,"no":78},{"id":"C18","area":"C","x":984.8,"y":471.9,"no":35},{"id":"C19","area":"C","x":1032.8,"y":472.6,"no":46},{"id":"C20","area":"C","x":1084.8,"y":472.6,"no":73},{"id":"C21","area":"C","x":1136.8,"y":472.6,"no":85},{"id":"C22","area":"C","x":1182.2,"y":471.9,"no":68},{"id":"C23","area":"C","x":1236.5,"y":471.9,"no":57},{"id":"C24","area":"C","x":1286.2,"y":471.9,"no":38},{"id":"C25","area":"C","x":1340.5,"y":471.9,"no":71},{"id":"C26","area":"C","x":1390.2,"y":471.9,"no":88},{"id":"C27","area":"C","x":1442.2,"y":471.9,"no":22},{"id":"C28","area":"C","x":1494.2,"y":471.9,"no":86},{"id":"C29","area":"C","x":1546.2,"y":471.9,"no":87},{"id":"C30","area":"C","x":1598.2,"y":471.9,"no":3},{"id":"C31","area":"C","x":1650.2,"y":471.9,"no":51},{"id":"R01","area":"R","x":1712.2,"y":456.5,"no":69},{"id":"R02","area":"R","x":1754.2,"y":471.9,"no":64},{"id":"R03","area":"R","x":1802.8,"y":471.9,"no":17},{"id":"R04","area":"R","x":1858.2,"y":471.9,"no":70},{"id":"R05","area":"R","x":1906.8,"y":471.9,"no":60},{"id":"R06","area":"R","x":1958.8,"y":471.9,"no":81},{"id":"K01","area":"K","x":1958.8,"y":433.9,"no":67},{"id":"K02","area":"K","x":1958.8,"y":395.9,"no":84},{"id":"K03","area":"K","x":1962.2,"y":319.9,"no":14},{"id":"K04","area":"K","x":1962.2,"y":281.9,"no":39},{"id":"K05","area":"K","x":2008.2,"y":305.8,"no":43},{"id":"F01","area":"F","x":1750.5,"y":518.1,"no":null},{"id":"F02","area":"F","x":1802.8,"y":518.1,"no":null},{"id":"F03","area":"F","x":1910.2,"y":518.1,"no":null},{"id":"T01","area":"T","x":944.8,"y":234,"no":13,"x2":1000.1},{"id":"T02","area":"T","x":1055.1,"y":234,"no":4,"x2":1106.3},{"id":"T03","area":"T","x":1160.1,"y":234,"no":25,"x2":1207.4},{"id":"T04","area":"T","x":1265.2,"y":234,"no":26,"x2":1315.2},{"id":"T05","area":"T","x":1370.2,"y":234,"no":29,"x2":1421},{"id":"T06","area":"T","x":1470,"y":234,"no":40,"x2":1522.8},{"id":"T07","area":"T","x":1575,"y":234,"no":56,"x2":1627.6},{"id":"T08","area":"T","x":1684.8,"y":234,"no":74,"x2":1732.6},{"id":"T09","area":"T","x":1785,"y":234,"no":16,"x2":1837.7},{"id":"T10","area":"T","x":1890.2,"y":234,"no":20,"x2":1946.2},{"id":"T11","area":"T","x":1995.2,"y":234,"no":37}],"labels":[{"text":"F/ Closing","x":966.5,"y":209.4},{"text":"C/S Jig","x":1064,"y":209.2},{"text":"V/ Check","x":1172.2,"y":209.2},{"text":"S/ Cutter","x":1269.7,"y":209.2},{"text":"Drill","x":1368.9,"y":209.4},{"text":"Pouring cup","x":1468.7,"y":209.2},{"text":"Mould M/C","x":1706.5,"y":209.4},{"text":"Pouring Line B","x":476.9,"y":308.2},{"text":"Pouring Line A","x":476.9,"y":238.5},{"text":"Cooling Area","x":914.9,"y":429.7}],"cars":{"left":{"x":63.25,"y0":133.5,"y1":500.5,"y":403.5},"mid":{"x":880.25,"y0":139.5,"y1":372.5,"y":242.5},"st70":{"x":1859,"y0":445,"y1":581,"y":471.5}},"fullOutTrack":{"y":515.5,"x0":1718.5,"x1":1945},"dashedBox":{"x":1708,"y":427.5,"w":287.5,"h":160.5},"outline":[32,34,41,59,72]};
+const LAYOUT = {"source":"Maping Flask.xls (shape positions, points)","slots":[{"id":"A01","area":"A","x":116.2,"y":199.6,"no":2},{"id":"A02","area":"A","x":164.8,"y":199.6,"no":66},{"id":"A03","area":"A","x":216.8,"y":199.6,"no":19},{"id":"A04","area":"A","x":264.8,"y":199.6,"no":5},{"id":"A05","area":"A","x":316.8,"y":199.6,"no":83},{"id":"A06","area":"A","x":366.9,"y":199.6,"no":76},{"id":"A07","area":"A","x":420.8,"y":199.6,"no":44},{"id":"A08","area":"A","x":470.9,"y":199.6,"no":77},{"id":"A09","area":"A","x":523,"y":199.6,"no":27},{"id":"A10","area":"A","x":568.8,"y":199.6,"no":10},{"id":"A11","area":"A","x":620.8,"y":199.6,"no":75},{"id":"A12","area":"A","x":672.8,"y":199.6,"no":15},{"id":"A13","area":"A","x":724.8,"y":199.6,"no":28},{"id":"A14","area":"A","x":772.8,"y":200.5,"no":54},{"id":"A15","area":"A","x":824.8,"y":200.5,"no":55},{"id":"B01","area":"B","x":116.2,"y":351.6,"no":24},{"id":"B02","area":"B","x":168.2,"y":351.6,"no":79},{"id":"B03","area":"B","x":216.8,"y":351.6,"no":18},{"id":"B04","area":"B","x":268.8,"y":351.6,"no":21},{"id":"B05","area":"B","x":316.8,"y":351.6,"no":12},{"id":"B06","area":"B","x":366.9,"y":351.6,"no":31},{"id":"B07","area":"B","x":420.8,"y":351.6,"no":42},{"id":"B08","area":"B","x":470.9,"y":351.6,"no":1},{"id":"B09","area":"B","x":523,"y":351.6,"no":7},{"id":"B10","area":"B","x":568.8,"y":351.6,"no":48},{"id":"B11","area":"B","x":620.8,"y":351.6,"no":6},{"id":"B12","area":"B","x":672.8,"y":351.6,"no":52},{"id":"B13","area":"B","x":720.8,"y":352.5,"no":61},{"id":"B14","area":"B","x":772.8,"y":352.5,"no":23},{"id":"B15","area":"B","x":824.8,"y":352.5,"no":49},{"id":"C01","area":"C","x":116.2,"y":471.9,"no":50},{"id":"C02","area":"C","x":164.8,"y":471.9,"no":53},{"id":"C03","area":"C","x":216.8,"y":471.9,"no":11},{"id":"C04","area":"C","x":272.2,"y":471.9,"no":8},{"id":"C05","area":"C","x":324.2,"y":471.9,"no":33},{"id":"C06","area":"C","x":376.2,"y":471.9,"no":63},{"id":"C07","area":"C","x":428.2,"y":471.9,"no":80},{"id":"C08","area":"C","x":476.8,"y":471.9,"no":65},{"id":"C09","area":"C","x":532.2,"y":471.9,"no":47},{"id":"C10","area":"C","x":576.8,"y":471.9,"no":9},{"id":"C11","area":"C","x":628.8,"y":471.9,"no":36},{"id":"C12","area":"C","x":679,"y":471.9,"no":45},{"id":"C13","area":"C","x":731,"y":471.9,"no":82},{"id":"C14","area":"C","x":783,"y":471.9,"no":58},{"id":"C15","area":"C","x":835,"y":471.9,"no":62},{"id":"C16","area":"C","x":880.8,"y":471.9,"no":30},{"id":"C17","area":"C","x":932.8,"y":471.9,"no":78},{"id":"C18","area":"C","x":984.8,"y":471.9,"no":35},{"id":"C19","area":"C","x":1032.8,"y":472.6,"no":46},{"id":"C20","area":"C","x":1084.8,"y":472.6,"no":73},{"id":"C21","area":"C","x":1136.8,"y":472.6,"no":85},{"id":"C22","area":"C","x":1182.2,"y":471.9,"no":68},{"id":"C23","area":"C","x":1236.5,"y":471.9,"no":57},{"id":"C24","area":"C","x":1286.2,"y":471.9,"no":38},{"id":"C25","area":"C","x":1340.5,"y":471.9,"no":71},{"id":"C26","area":"C","x":1390.2,"y":471.9,"no":88},{"id":"C27","area":"C","x":1442.2,"y":471.9,"no":22},{"id":"C28","area":"C","x":1494.2,"y":471.9,"no":86},{"id":"C29","area":"C","x":1546.2,"y":471.9,"no":87},{"id":"C30","area":"C","x":1598.2,"y":471.9,"no":3},{"id":"C31","area":"C","x":1650.2,"y":471.9,"no":51},{"id":"R01","area":"R","x":1712.2,"y":456.5,"no":69},{"id":"R02","area":"R","x":1754.2,"y":471.9,"no":64},{"id":"R03","area":"R","x":1802.8,"y":471.9,"no":17},{"id":"R04","area":"R","x":1858.2,"y":471.9,"no":70},{"id":"R05","area":"R","x":1906.8,"y":471.9,"no":60},{"id":"R06","area":"R","x":1958.8,"y":471.9,"no":81},{"id":"K01","area":"K","x":1958.8,"y":433.9,"no":67},{"id":"K02","area":"K","x":1958.8,"y":395.9,"no":84},{"id":"K03","area":"K","x":1962.2,"y":319.9,"no":14},{"id":"K04","area":"K","x":1962.2,"y":281.9,"no":39},{"id":"K05","area":"K","x":2008.2,"y":305.8,"no":43},{"id":"F01","area":"F","x":1750.5,"y":518.1,"no":null},{"id":"F02","area":"F","x":1802.8,"y":518.1,"no":null},{"id":"F03","area":"F","x":1910.2,"y":518.1,"no":null},{"id":"T01","area":"T","x":944.8,"y":234,"no":13,"x2":1000.1},{"id":"T02","area":"T","x":1055.1,"y":234,"no":4,"x2":1106.3},{"id":"T03","area":"T","x":1160.1,"y":234,"no":25,"x2":1207.4},{"id":"T04","area":"T","x":1265.2,"y":234,"no":26,"x2":1315.2},{"id":"T05","area":"T","x":1370.2,"y":234,"no":29,"x2":1421},{"id":"T06","area":"T","x":1470,"y":234,"no":40,"x2":1522.8},{"id":"T07","area":"T","x":1575,"y":234,"no":56,"x2":1627.6},{"id":"T08","area":"T","x":1684.8,"y":234,"no":74,"x2":1732.6},{"id":"T09","area":"T","x":1785,"y":234,"no":16,"x2":1837.7},{"id":"T10","area":"T","x":1890.2,"y":234,"no":20,"x2":1946.2},{"id":"T11","area":"T","x":1995.2,"y":234,"no":37}],"labels":[{"text":"F/ Closing","x":966.5,"y":209.4},{"text":"C/S Jig","x":1064,"y":209.2},{"text":"V/ Check","x":1172.2,"y":209.2},{"text":"S/ Cutter","x":1269.7,"y":209.2},{"text":"Drill","x":1368.9,"y":209.4},{"text":"Pouring cup","x":1468.7,"y":209.2},{"text":"Mould M/C","x":1706.5,"y":209.4},{"text":"Pouring Line B","x":476.9,"y":308.2},{"text":"Pouring Line A","x":476.9,"y":238.5},{"text":"Cooling Area","x":914.9,"y":429.7}],"cars":{"left":{"x":63.25,"y0":133.5,"y1":500.5,"y":403.5},"mid":{"x":880.25,"y0":139.5,"y1":372.5,"y":242.5},"st70":{"x":1859,"y0":445,"y1":581,"y":471.5}},"fullOutTrack":{"y":515.5,"x0":1718.5,"x1":1945},"dashedBox":{"x":1708,"y":427.5,"w":287.5,"h":160.5},"outline":[32,34,41,59,72],"condSource":"Sheet Pengecekan Bibir Flask, Red Shift 05 November 2026 (X dan segitiga = NG; nomor ganda NG bila salah satu NG)","cond":{"4":{"drag":"NG","cope":"NG"},"6":{"drag":"NG","cope":"NG"},"8":{"drag":"NG","cope":"NG"},"11":{"drag":"NG","cope":"NG"},"14":{"drag":"NG","cope":"NG"},"15":{"drag":"NG","cope":"NG"},"17":{"drag":"NG","cope":"NG"},"20":{"drag":"NG","cope":"NG"},"23":{"drag":"NG","cope":"NG"},"26":{"drag":"NG","cope":"NG"},"28":{"drag":"NG","cope":"NG"},"37":{"drag":"NG","cope":"NG"},"39":{"drag":"NG","cope":"NG"},"40":{"drag":"NG","cope":"NG"},"42":{"drag":"NG","cope":"NG"},"45":{"drag":"NG","cope":"NG"},"47":{"drag":"NG","cope":"NG"},"48":{"drag":"NG","cope":"NG"},"50":{"drag":"NG","cope":"NG"},"53":{"drag":"NG","cope":"NG"},"54":{"drag":"NG","cope":"NG"},"55":{"drag":"NG","cope":"NG"},"56":{"drag":"NG","cope":"NG"},"60":{"drag":"NG","cope":"NG"},"64":{"drag":"NG","cope":"NG"},"67":{"drag":"NG","cope":"NG"},"70":{"drag":"NG","cope":"NG"},"72":{"drag":"NG","cope":"NG"},"76":{"drag":"NG","cope":"NG"},"77":{"drag":"NG","cope":"NG"},"79":{"drag":"NG","cope":"NG"},"81":{"drag":"NG","cope":"NG"},"82":{"drag":"NG","cope":"NG"},"83":{"drag":"NG","cope":"NG"},"84":{"drag":"NG","cope":"NG"}}};
 const G = {"W":1920,"H":950,"box":{"w":50,"h":42},"slots":{"A01":{"x":91.4,"y":149.2,"label":"Pouring Line A, slot 1"},"A02":{"x":139.5,"y":149.2,"label":"Pouring Line A, slot 2"},"A03":{"x":187.6,"y":149.2,"label":"Pouring Line A, slot 3"},"A04":{"x":235.7,"y":149.2,"label":"Pouring Line A, slot 4"},"A05":{"x":283.7,"y":149.2,"label":"Pouring Line A, slot 5"},"A06":{"x":331.8,"y":149.2,"label":"Pouring Line A, slot 6"},"A07":{"x":379.9,"y":149.2,"label":"Pouring Line A, slot 7"},"A08":{"x":428,"y":149.2,"label":"Pouring Line A, slot 8"},"A09":{"x":476.1,"y":149.2,"label":"Pouring Line A, slot 9"},"A10":{"x":524.2,"y":149.2,"label":"Pouring Line A, slot 10"},"A11":{"x":572.3,"y":149.2,"label":"Pouring Line A, slot 11"},"A12":{"x":620.3,"y":149.2,"label":"Pouring Line A, slot 12"},"A13":{"x":668.4,"y":149.2,"label":"Pouring Line A, slot 13"},"A14":{"x":716.5,"y":149.2,"label":"Pouring Line A, slot 14"},"A15":{"x":764.6,"y":149.2,"label":"Pouring Line A, slot 15"},"B01":{"x":91.4,"y":453.2,"label":"Pouring Line B, slot 1"},"B02":{"x":139.5,"y":453.2,"label":"Pouring Line B, slot 2"},"B03":{"x":187.6,"y":453.2,"label":"Pouring Line B, slot 3"},"B04":{"x":235.7,"y":453.2,"label":"Pouring Line B, slot 4"},"B05":{"x":283.7,"y":453.2,"label":"Pouring Line B, slot 5"},"B06":{"x":331.8,"y":453.2,"label":"Pouring Line B, slot 6"},"B07":{"x":379.9,"y":453.2,"label":"Pouring Line B, slot 7"},"B08":{"x":428,"y":453.2,"label":"Pouring Line B, slot 8"},"B09":{"x":476.1,"y":453.2,"label":"Pouring Line B, slot 9"},"B10":{"x":524.2,"y":453.2,"label":"Pouring Line B, slot 10"},"B11":{"x":572.3,"y":453.2,"label":"Pouring Line B, slot 11"},"B12":{"x":620.3,"y":453.2,"label":"Pouring Line B, slot 12"},"B13":{"x":668.4,"y":453.2,"label":"Pouring Line B, slot 13"},"B14":{"x":716.5,"y":453.2,"label":"Pouring Line B, slot 14"},"B15":{"x":764.6,"y":453.2,"label":"Pouring Line B, slot 15"},"C01":{"x":91.4,"y":693.8,"label":"Cooling Area, slot 1"},"C02":{"x":140,"y":693.8,"label":"Cooling Area, slot 2"},"C03":{"x":188.6,"y":693.8,"label":"Cooling Area, slot 3"},"C04":{"x":237.1,"y":693.8,"label":"Cooling Area, slot 4"},"C05":{"x":285.7,"y":693.8,"label":"Cooling Area, slot 5"},"C06":{"x":334.3,"y":693.8,"label":"Cooling Area, slot 6"},"C07":{"x":382.9,"y":693.8,"label":"Cooling Area, slot 7"},"C08":{"x":431.4,"y":693.8,"label":"Cooling Area, slot 8"},"C09":{"x":480,"y":693.8,"label":"Cooling Area, slot 9"},"C10":{"x":528.6,"y":693.8,"label":"Cooling Area, slot 10"},"C11":{"x":577.2,"y":693.8,"label":"Cooling Area, slot 11"},"C12":{"x":625.7,"y":693.8,"label":"Cooling Area, slot 12"},"C13":{"x":674.3,"y":693.8,"label":"Cooling Area, slot 13"},"C14":{"x":722.9,"y":693.8,"label":"Cooling Area, slot 14"},"C15":{"x":771.5,"y":693.8,"label":"Cooling Area, slot 15"},"C16":{"x":820,"y":693.8,"label":"Cooling Area, slot 16"},"C17":{"x":868.6,"y":693.8,"label":"Cooling Area, slot 17"},"C18":{"x":917.2,"y":693.8,"label":"Cooling Area, slot 18"},"C19":{"x":965.8,"y":693.8,"label":"Cooling Area, slot 19"},"C20":{"x":1014.4,"y":693.8,"label":"Cooling Area, slot 20"},"C21":{"x":1062.9,"y":693.8,"label":"Cooling Area, slot 21"},"C22":{"x":1111.5,"y":693.8,"label":"Cooling Area, slot 22"},"C23":{"x":1160.1,"y":693.8,"label":"Cooling Area, slot 23"},"C24":{"x":1208.7,"y":693.8,"label":"Cooling Area, slot 24"},"C25":{"x":1257.2,"y":693.8,"label":"Cooling Area, slot 25"},"C26":{"x":1305.8,"y":693.8,"label":"Cooling Area, slot 26"},"C27":{"x":1354.4,"y":693.8,"label":"Cooling Area, slot 27"},"C28":{"x":1403,"y":693.8,"label":"Cooling Area, slot 28"},"C29":{"x":1451.5,"y":693.8,"label":"Cooling Area, slot 29"},"C30":{"x":1500.1,"y":693.8,"label":"Cooling Area, slot 30"},"C31":{"x":1548.7,"y":693.8,"label":"Cooling Area, slot 31"},"R01":{"x":1598.1,"y":693.8,"label":"Area kanan bawah, slot 1"},"R02":{"x":1647.5,"y":693.8,"label":"Area kanan bawah, slot 2"},"R03":{"x":1693.7,"y":693.8,"label":"Area kanan bawah, slot 3"},"R04":{"x":1746.3,"y":693.8,"label":"Stasiun 70 (penukaran NG)"},"R05":{"x":1792.5,"y":693.8,"label":"Area kanan bawah, slot 5"},"R06":{"x":1841.9,"y":693.8,"label":"Area kanan bawah, slot 6"},"K01":{"x":1841.9,"y":643.8,"label":"Barashi, slot 1"},"K02":{"x":1841.9,"y":593.8,"label":"Barashi, slot 2"},"K03":{"x":1841.9,"y":543.8,"label":"Barashi, slot 3"},"K04":{"x":1841.9,"y":493.79999999999995,"label":"Barashi, slot 4"},"K05":{"x":1888.8,"y":518.8,"label":"Barashi · posisi 43"},"F01":{"x":1644,"y":786.2,"label":"Full out, slot 1"},"F02":{"x":1693.7,"y":786.2,"label":"Full out, slot 2"},"F03":{"x":1795.7,"y":786.2,"label":"Full out, slot 3"},"T01":{"x":878.6,"y":301.2,"x2":928.5,"label":"Line atas (cope + drag) · F/Closing, posisi 1"},"T02":{"x":978.4,"y":301.2,"x2":1028.3,"label":"Line atas (cope + drag) · C/S Jig, posisi 2"},"T03":{"x":1078.2,"y":301.2,"x2":1128,"label":"Line atas (cope + drag) · V/Check, posisi 3"},"T04":{"x":1177.9,"y":301.2,"x2":1227.8,"label":"Line atas (cope + drag) · S/Cutter, posisi 4"},"T05":{"x":1277.7,"y":301.2,"x2":1327.6,"label":"Line atas (cope + drag) · Drill, posisi 5"},"T06":{"x":1377.5,"y":301.2,"x2":1427.4,"label":"Line atas (cope + drag) · Pouring cup, posisi 6"},"T07":{"x":1477.3,"y":301.2,"x2":1527.2,"label":"Line atas (cope + drag), posisi 7"},"T08":{"x":1577.1,"y":301.2,"x2":1627,"label":"Line atas (cope + drag) · Mould M/C, posisi 8"},"T09":{"x":1676.8,"y":301.2,"x2":1726.7,"label":"Line atas (cope + drag), posisi 9"},"T10":{"x":1776.6,"y":301.2,"x2":1826.5,"label":"Line atas (cope + drag), posisi 10"},"T11":{"x":1876.4,"y":301.2,"label":"Line atas · titik pisah cope/drag"}},"cars":{"left":{"x":41.1,"y0":17,"y1":751},"mid":{"x":817.2,"y0":29,"y1":495,"rest":301.2},"st":{"x":1747,"y0":640,"y1":912,"rest":693.8,"track":781,"bottom":878}},"rows":{"A":149.2,"B":453.2,"T":301.2,"C":693.8},"outline":{"x0":1000,"y0":756,"x1":1588,"y1":934},"iso":{"m":[0.80128,0.21964,-0.35675,0.49331,360.23213,43.64674],"zk":0.69117,"v":[0.40674,0.91355],"h":16}};
 const ICON = {"pause":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>","play":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>","settings":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg>","close":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","top":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/></svg>","iso":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>"};
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
@@ -601,8 +610,32 @@ const FULL_OUT = ["F01", "F02", "F03"];
 function initialState(layout) {
   const slots = {};
   for (const s of layout.slots) slots[s.id] = s.no ?? null;
-  return { v: 2, slots, outline: [...layout.outline], cond: {}, active: "A", count: 0 };
+  return { v: 2, slots, outline: [...layout.outline], cond: structuredClone(layout.cond ?? {}), active: "A", count: 0 };
 }
+
+// n langkah penuh (step + penukaran NG di stasiun 70). Murni, jadi semua perangkat yang mulai dari
+// dokumen yang sama dan waktu yang sama mendapat posisi yang sama tanpa saling kirim data.
+function advance(state, n) {
+  let s = state;
+  for (let i = 0; i < n; i++) { s = step(s).state; s = exchange(s)?.state ?? s; }
+  return s;
+}
+
+// Validasi data (dipakai di browser dan di server /api/state).
+const SLOT_RE = /^[ABCRKTF]\d\d$/;
+const okCond = (c) => c === "NG" || (c && typeof c === "object" && Object.keys(c).length > 0 && Object.entries(c).every(([k, v]) => (k === "drag" || k === "cope") && v === "NG"));
+function validState(s, slotIds) {
+  if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || !s.cond || typeof s.cond !== "object") return false;
+  const ids = Object.keys(s.slots);
+  if (slotIds ? !slotIds.every((id) => id in s.slots) : ids.length !== 86 || !ids.every((id) => SLOT_RE.test(id))) return false;
+  if (!["A", "B"].includes(s.active) || !Number.isInteger(s.count) || s.count < 0 || s.count >= PER_LINE) return false;
+  if (!Object.entries(s.cond).every(([no, c]) => +no >= 1 && +no <= TOTAL && okCond(c))) return false;
+  const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
+  return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
+}
+// Dokumen bersama: posisi dasar + waktu mulai + cycle time + jalan/jeda + shift.
+const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) && Number.isFinite(d.epoch) &&
+  Number.isInteger(d.cycle) && d.cycle >= 5 && d.cycle <= 600 && typeof d.running === "boolean" && (d.shift === "red" || d.shift === "white");
 
 // Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
 // Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.
@@ -709,12 +742,8 @@ function applyEdit(state, { no, status, slot, cond, drag = cond, cope = cond }) 
 
 // Tampilan + animasi Control Flask. Engine (initialState, step, exchange, ...) di-inline sebelum file ini.
 const KEY = "controlFlask.v1";
-// cycle time line: flask maju satu langkah setiap prefs.cycle detik (default 48); animasi geraknya tetap singkat
+// cycle time line: flask maju satu langkah setiap doc.cycle detik (default 48); animasi geraknya tetap singkat
 const CYCLE = { def: 48, min: 5, max: 600 };
-const cycleMs = () => prefs.cycle * 1000;
-const moveMs = () => Math.min(3000, cycleMs() * 0.4);
-const swapMs = () => Math.min(4000, cycleMs() * 0.5);
-let lastStep = performance.now(); // awal hitung mundur: saat halaman dibuka atau langkah terakhir dimulai
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -722,25 +751,32 @@ const STATUS = { inline: "Inline", fullout: "Full out", outline: "Out line", non
 const SLOT_IDS = LAYOUT.slots.map((s) => s.id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-function validState(s) {
-  if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || typeof s.cond !== "object") return false;
-  if (!SLOT_IDS.every((id) => id in s.slots) || !["A", "B"].includes(s.active) || !Number.isInteger(s.count)) return false;
-  const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
-  return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
-}
-function load() {
+// ---------- data bersama
+// Dokumen { base, epoch, cycle, running, shift } disimpan di Neon lewat /api/state (tanpa server: localStorage).
+// Posisi saat ini = advance(base, langkah sejak epoch), dihitung sama di setiap perangkat, jadi layar yang
+// hanya menonton tidak pernah menulis; hanya edit, jeda/jalan, cycle time, shift dan reset yang mengirim data.
+const DOC_KEY = KEY + ".doc";
+const prefs = Object.assign({ view: "top" }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}")); // hanya pilihan tampilan per perangkat
+const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
+function migrateLocal() {
+  // data lama browser ini (v1/v2) jadi dokumen; kondisi diganti hasil lembar cek terbaru
+  let base = initialState(LAYOUT);
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (validState(s)) return s.v === 2 ? s : fillGaps(s); // data v1: tutup celah dari bug Pengaturan lama
+    if (validState(s, SLOT_IDS)) base = { ...(s.v === 2 ? s : fillGaps(s)), v: 2, cond: structuredClone(LAYOUT.cond ?? {}) };
   } catch {}
-  return initialState(LAYOUT);
+  const p = prefs;
+  return { base, epoch: Date.now(), cycle: p.cycle >= CYCLE.min && p.cycle <= CYCLE.max ? Math.round(p.cycle) : CYCLE.def, running: p.running !== false, shift: p.shift === "white" ? "white" : "red" };
 }
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-let state = load();
-save(); // simpan hasil perbaikan data lama
-const prefs = Object.assign({ running: true, cycle: 48 }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}"));
-if (!(prefs.cycle >= CYCLE.min && prefs.cycle <= CYCLE.max)) prefs.cycle = CYCLE.def;
-const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
+function localDoc() { try { const d = JSON.parse(localStorage.getItem(DOC_KEY)); if (validDoc(d, SLOT_IDS)) return d; } catch {} return migrateLocal(); }
+let doc = localDoc(), version = 0, remote = false, clockOff = 0, applied = 0;
+const now = () => Date.now() + clockOff; // jam server, supaya semua perangkat menghitung langkah yang sama
+const cycleMs = () => doc.cycle * 1000;
+const moveMs = () => Math.min(3000, cycleMs() * 0.4);
+const swapMs = () => Math.min(4000, cycleMs() * 0.5);
+const due = () => (doc.running ? Math.max(0, Math.floor((now() - doc.epoch) / cycleMs())) : 0);
+let state = advance(doc.base, (applied = due()));
+localStorage.setItem(DOC_KEY, JSON.stringify(doc));
 
 // ---------- elemen SVG
 const el = (tag, attrs = {}, html = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
@@ -871,12 +907,13 @@ function place(no, pose, st) {
   g._b3.toggleAttribute("data-ng", c.drag === "NG");
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${ng ? `, ${ngParts(c)}` : ""}`);
 }
-// animasi dijeda selama Pengaturan terbuka, supaya slot di form tidak basi saat flask terus berjalan
-function canRun() { return prefs.running && !document.hidden && !reduce.matches && !$("#dlg-settings").open; }
+// langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
+function canRun() { return doc.running && !$("#dlg-settings").open; }
+const canAnimate = () => !document.hidden && !reduce.matches;
 function renderTools() {
   const run = canRun();
-  const btn = $("[data-play]"), label = reduce.matches ? "Animasi mati (reduced motion)" : prefs.running ? "Jeda animasi" : "Jalankan animasi";
-  if (btn.dataset.state !== String(prefs.running)) { btn.innerHTML = prefs.running ? ICON.pause : ICON.play; btn.dataset.state = prefs.running; }
+  const btn = $("[data-play]"), label = doc.running ? "Jeda line (semua perangkat)" : "Jalankan line (semua perangkat)";
+  if (btn.dataset.state !== String(doc.running)) { btn.innerHTML = doc.running ? ICON.pause : ICON.play; btn.dataset.state = doc.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
   renderLive(run);
   drawHero();
@@ -898,7 +935,7 @@ ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/>
 function tickCountdown() {
   const t = $("#live-badge [data-cd]");
   if (!t) return;
-  const left = Math.max(0, Math.ceil((cycleMs() - (performance.now() - lastStep)) / 1000));
+  const left = Math.max(0, Math.ceil((doc.epoch + (applied + 1) * cycleMs() - now()) / 1000));
   const text = anim ? "jalan" : `${left} dtk`;
   if (t.textContent !== text) t.textContent = text;
 }
@@ -913,9 +950,8 @@ const tickClock = () => {
 };
 tickClock(); setInterval(tickClock, 15000);
 const shiftSel = $("[data-shift]");
-const renderShift = () => { shiftSel.value = prefs.shift; shiftSel.dataset.shift = prefs.shift; $("[data-pic]").textContent = PIC[prefs.shift]; };
-if (!(prefs.shift in PIC)) prefs.shift = "red";
-shiftSel.addEventListener("change", () => { prefs.shift = shiftSel.value; savePrefs(); renderShift(); });
+const renderShift = () => { shiftSel.value = doc.shift; shiftSel.dataset.shift = doc.shift; $("[data-pic]").textContent = PIC[doc.shift]; };
+shiftSel.addEventListener("change", () => { doc = { ...doc, shift: shiftSel.value }; persist(); renderShift(); refreshDialogs(); });
 renderShift();
 
 // ---------- animasi
@@ -973,23 +1009,94 @@ function exchangeAnim(x) {
     cars: [{ name: "st", kf: [{ t: 0, y: A.y }, { t: 0.35, y: st.bottom }, { t: 0.55, y: st.bottom }, { t: 0.66, y: st.track }, { t: 0.78, y: st.track }, { t: 1, y: A.y }] }],
   };
 }
-function schedule() { clearTimeout(timer); renderTools(); if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, cycleMs() - (performance.now() - lastStep))); }
+function schedule() {
+  clearTimeout(timer); renderTools();
+  if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, doc.epoch + (applied + 1) * cycleMs() - now()));
+}
+// kejar langkah yang terlewat tanpa animasi (tab tersembunyi, Pengaturan terbuka, halaman baru dibuka)
+function catchUp(keep = 0) {
+  const t = due() - keep;
+  if (anim || t <= applied) return false;
+  state = advance(state, t - applied); applied = t; return true;
+}
 function tick() {
   if (anim || !canRun()) return;
-  lastStep = performance.now();
+  if (due() <= applied) return schedule();
+  if (!canAnimate()) { catchUp(); render(); return schedule(); }
+  if (catchUp(1)) render(); // tertinggal banyak: lompat, lalu animasikan langkah terakhir saja
   const prev = state, r = step(state);
-  state = r.state; save();
+  state = r.state; applied++;
   play({ ...stepAnim(prev, r.moves, r.state), dur: moveMs(), done: afterStep });
 }
 function afterStep() {
   const x = exchange(state);
   if (!x) { render(); return schedule(); }
-  state = x.state; save();
+  state = x.state;
   play({ ...exchangeAnim(x), dur: swapMs(), done: () => { render(); schedule(); } });
 }
-document.addEventListener("visibilitychange", schedule);
+document.addEventListener("visibilitychange", () => { schedule(); pull(); });
 reduce.addEventListener("change", schedule);
-$("[data-play]").addEventListener("click", () => { prefs.running = !prefs.running; savePrefs(); schedule(); });
+$("[data-play]").addEventListener("click", () => { catchUp(); commit(state, { running: !doc.running }); render(); schedule(); });
+
+// ---------- simpan & sinkron
+// perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, fase cycle dipertahankan
+function commit(newState, patch = {}) {
+  const epoch = doc.running ? doc.epoch + applied * cycleMs() : now();
+  doc = { ...doc, base: newState, epoch, ...patch };
+  applied = 0; state = newState;
+  persist();
+}
+let saving = Promise.resolve();
+function persist() {
+  localStorage.setItem(DOC_KEY, JSON.stringify(doc));
+  if (!remote) return;
+  saving = saving.then(async () => {
+    try {
+      const r = await fetch("/api/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ doc, version }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { version = j.version; return setSync("ok"); }
+      if (r.status === 409 && validDoc(j.doc, SLOT_IDS)) { adopt(j); return setSync("ok", "Perubahan tertimpa data dari perangkat lain, ulangi bila perlu"); }
+      setSync("err");
+    } catch { setSync("err"); }
+  });
+}
+// pakai dokumen dari server: posisi dihitung ulang dari waktu sekarang (tanpa animasi)
+function adopt(j) {
+  doc = j.doc; version = j.version;
+  if (j.now) clockOff = j.now - Date.now();
+  localStorage.setItem(DOC_KEY, JSON.stringify(doc));
+  anim = null;
+  state = advance(doc.base, (applied = due()));
+  render(); renderShift(); schedule();
+}
+async function pull() {
+  if (!remote || document.hidden) return;
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    clockOff = j.now - Date.now();
+    if (j.version !== version && validDoc(j.doc, SLOT_IDS)) adopt(j);
+    setSync("ok");
+  } catch { setSync("err"); }
+}
+async function connect() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error("tanpa server");
+    const j = await r.json();
+    remote = true; clockOff = j.now - Date.now();
+    if (validDoc(j.doc, SLOT_IDS)) adopt(j); else { version = j.version; persist(); } // server kosong: isi dari perangkat ini
+    setSync("ok");
+    setInterval(pull, 5000);
+  } catch { remote = false; setSync("local"); }
+}
+function setSync(kind, note = "") {
+  const el = $("[data-sync]");
+  el.dataset.kind = kind;
+  el.textContent = note || { ok: "Tersinkron", err: "Gagal sinkron", local: "Mode lokal" }[kind];
+  el.title = kind === "local" ? "Tanpa server: data hanya di browser ini" : kind === "err" ? "Server/database tidak bisa dihubungi, dicoba lagi tiap 5 detik" : "Data bersama di database";
+}
 
 // ---------- popup
 const dlgList = $("#dlg-list"), dlgFlask = $("#dlg-flask"), dlgSet = $("#dlg-settings");
@@ -1027,7 +1134,7 @@ function sheetHtml(nos) {
   }
   const ng = nos.filter((no) => isNG(state, no)).length;
   const date = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${prefs.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[prefs.shift]}</span></div>
+  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${doc.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[doc.shift]}</span></div>
 <div class="sheet-body">${tables.join("")}</div>
 <div class="sheet-foot"><span>Keterangan: O = OK · X = NG</span><span class="tot ok">OK <b>${nos.length - ng}</b></span><span class="tot ng">NG <b>${ng}</b></span></div></div>`;
 }
@@ -1064,7 +1171,7 @@ const form = $("form", dlgSet), f = form.elements;
 f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
 function openSettings(no = 1) {
-  f.no.value = no; f.cycle.value = prefs.cycle; msg("");
+  f.no.value = no; f.cycle.value = doc.cycle; msg("");
   loadFlaskIntoForm();
   dlgSet.showModal();
   schedule();
@@ -1093,19 +1200,20 @@ f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
 form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
 $("[data-save]").addEventListener("click", () => {
   const no = +f.no.value;
+  if (catchUp()) render(); // posisi terkini dulu, baru diedit
   let slot = f.slot.disabled ? null : f.slot.value;
   // slot tidak diubah = tetap di posisi flask saat ini, meski flask sudah berpindah sejak form dibuka
   if (slot && slot === form.dataset.loaded) slot = whereIs(state, no).slot || slot;
   const r = applyEdit(state, { no, status: f.status.value, slot, drag: f.drag.value, cope: f.cope.value });
   if (r.error) return msg(r.error);
-  state = r.state; save(); render();
+  commit(r.state); render();
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 });
 f.cycle.addEventListener("change", () => {
   const v = Math.round(+f.cycle.value);
-  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = prefs.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
-  prefs.cycle = v; savePrefs(); schedule(); msg(`Cycle time ${v} detik.`, true);
+  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = doc.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
+  catchUp(); commit(state, { cycle: v }); schedule(); msg(`Cycle time ${v} detik.`, true);
 });
 $("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));
 $("[data-export]").addEventListener("click", () => {
@@ -1119,13 +1227,13 @@ $("[data-import]").addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const s = JSON.parse(await file.text());
-    if (!validState(s)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
-    state = s; save(); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
+    if (!validState(s, SLOT_IDS)) return msg("File tidak valid: harus berisi 88 flask unik dan semua slot.");
+    commit(s); render(); loadFlaskIntoForm(); msg("Data diimpor.", true);
   } catch { msg("File bukan JSON yang valid."); }
 });
 $("[data-reset]").addEventListener("click", () => {
-  if (!confirm("Reset ke data awal (layout Excel)? Semua perubahan status akan hilang.")) return;
-  state = initialState(LAYOUT); save(); render(); loadFlaskIntoForm(); msg("Data direset.", true);
+  if (!confirm("Reset ke data awal (layout Excel + kondisi lembar cek)? Berlaku untuk semua perangkat.")) return;
+  commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true);
 });
 
 // ---------- konsol di kanvas: angka utama, grafik, skema 2D, isolasi subsistem, kamera, callout.
@@ -1139,9 +1247,9 @@ function drawHero() {
   $("[data-c-line]").textContent = `Line ${state.active}`;
   $("[data-c-count]").textContent = pad2(state.count);
   $("[data-c-per]").textContent = `/${PER_LINE}`;
-  const left = PER_LINE - state.count, sec = left * prefs.cycle;
+  const left = PER_LINE - state.count, sec = left * doc.cycle;
   $("[data-c-sub]").textContent = `${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(sec % 60)}), lalu Line ${other(state.active)}`;
-  $("[data-c-rate]").textContent = `CT ${prefs.cycle} s${canRun() ? "" : " · dijeda"}`;
+  $("[data-c-rate]").textContent = `CT ${doc.cycle} s${canRun() ? "" : " · dijeda"}`;
 }
 
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)
@@ -1342,6 +1450,7 @@ const mainEl = $("main"), overlayEl = $(".overlay");
 new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();
+connect();
 
 </script>
 </body></html>

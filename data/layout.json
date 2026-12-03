@@ -703,5 +703,148 @@
   41,
   59,
   72
- ]
+ ],
+ "condSource": "Sheet Pengecekan Bibir Flask, Red Shift 05 November 2026 (X dan segitiga = NG; nomor ganda NG bila salah satu NG)",
+ "cond": {
+  "4": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "6": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "8": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "11": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "14": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "15": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "17": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "20": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "23": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "26": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "28": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "37": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "39": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "40": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "42": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "45": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "47": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "48": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "50": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "53": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "54": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "55": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "56": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "60": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "64": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "67": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "70": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "72": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "76": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "77": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "79": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "81": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "82": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "83": {
+   "drag": "NG",
+   "cope": "NG"
+  },
+  "84": {
+   "drag": "NG",
+   "cope": "NG"
+  }
+ }
 }

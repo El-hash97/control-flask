@@ -1,3 +1,10 @@
-# Vercel cukup menyajikan index.html (satu file, data di localStorage browser)
+# Vercel: halaman (index.html) + API /api/state; source lain, Excel dan foto tidak ikut
 *
 !index.html
+!package.json
+!package-lock.json
+!api/
+!api/**
+!src/
+src/*
+!src/engine.mjs

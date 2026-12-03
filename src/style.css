@@ -233,3 +233,11 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .sheet-foot .tot.ok { background: #dcfce7; color: #14532d; }
 .sheet-foot .tot.ng { background: #fecaca; color: #7f1d1d; }
 .settings .lbl { width: 44px; font-weight: 600; }
+
+/* status sinkron data bersama */
+.sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card);
+  font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a1a1aa; }
+.sync[data-kind="ok"]::before { background: #16a34a; }
+.sync[data-kind="err"] { color: #b91c1c; } .sync[data-kind="err"]::before { background: #dc2626; }
+.sync:empty { display: none; }

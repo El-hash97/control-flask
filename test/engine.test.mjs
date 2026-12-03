@@ -1,14 +1,16 @@
 // node test/engine.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, TOTAL } from "../src/engine.mjs";
+import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, advance, validState, validDoc, TOTAL } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
 const ALL = Array.from({ length: TOTAL }, (_, i) => i + 1);
 
 let s = initialState(layout);
-assert.deepEqual(counts(s), { inline: 83, fullout: 0, outline: 5, ng: 0 });
+assert.deepEqual(counts(s), { inline: 83, fullout: 0, outline: 5, ng: 35 }, "kondisi awal dari lembar cek 5 Nov");
+assert.deepEqual(condOf(s, 39), { drag: "NG", cope: "NG" }, "segitiga = NG");
+assert.deepEqual(condOf(s, 32), { drag: "OK", cope: "OK" });
 assert.deepEqual(all(s), ALL, "88 flask unik");
 assert.equal(loopOrder("A").length, 68);
 
@@ -26,8 +28,8 @@ assert.equal(s.active, "B");
 for (let i = 0; i < 200; i++) s = step(s).state;
 assert.deepEqual(all(s), ALL, "tidak ada flask hilang/ganda");
 
-// Aturan edit.
-s = initialState(layout);
+// Aturan edit (mulai dari semua OK).
+s = { ...initialState(layout), cond: {} };
 assert.ok(applyEdit(s, { no: 32, status: "fullout", slot: "F01", cond: "NG" }).error, "NG dilarang ke Full out");
 s = applyEdit(s, { no: 32, status: "fullout", slot: "F01", cond: "OK" }).state;
 assert.deepEqual(whereIs(s, 32), { status: "fullout", slot: "F01" });
@@ -44,7 +46,7 @@ assert.equal(x.state.slots.F01, null);
 assert.ok(x.state.outline.includes(at70));
 assert.equal(exchange(x.state), null, "tanpa NG di stasiun, tidak ada penukaran");
 assert.deepEqual(all(x.state), ALL);
-s = applyEdit(initialState(layout), { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
+s = applyEdit({ ...initialState(layout), cond: {} }, { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
 assert.equal(exchange(s), null, "Full out kosong → NG tetap di line");
 
 // Data rusak dari bug lama: 2 celah di line, 2 flask OK terdorong ke Out line → diisi kembali.
@@ -58,7 +60,7 @@ assert.ok(fixed.outline.includes(34), "flask NG tetap di Out line");
 assert.deepEqual(all(fixed), ALL);
 
 // Drag dan Cope terpisah: satu bagian NG sudah membuat flask NG; data lama "NG" = keduanya NG.
-s = initialState(layout);
+s = { ...initialState(layout), cond: {} };
 s = applyEdit(s, { no: 50, status: "inline", slot: whereIs(s, 50).slot, drag: "OK", cope: "NG" }).state;
 assert.deepEqual(condOf(s, 50), { drag: "OK", cope: "NG" });
 assert.ok(isNG(s, 50));
@@ -67,5 +69,16 @@ assert.ok(applyEdit(s, { no: 50, status: "fullout", slot: "F01", drag: "OK", cop
 s = applyEdit(s, { no: 50, status: "inline", slot: whereIs(s, 50).slot, drag: "OK", cope: "OK" }).state;
 assert.equal(s.cond[50], undefined, "OK keduanya = tidak disimpan");
 assert.deepEqual(condOf({ cond: { 7: "NG" } }, 7), { drag: "NG", cope: "NG" });
+
+// advance = step + penukaran, deterministik; validasi data bersama.
+s = initialState(layout);
+let manual = s;
+for (let i = 0; i < 40; i++) { manual = step(manual).state; manual = exchange(manual)?.state ?? manual; }
+assert.deepEqual(advance(s, 40), manual);
+assert.ok(validState(s) && validState(s, layout.slots.map((x) => x.id)));
+assert.ok(!validState({ ...s, outline: [...s.outline, 1] }), "flask ganda ditolak");
+assert.ok(!validState({ ...s, cond: { 5: "rusak" } }), "kondisi aneh ditolak");
+assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red" }));
+assert.ok(!validDoc({ base: s, epoch: 1, cycle: 2, running: true, shift: "red" }), "cycle < 5 ditolak");
 
 console.log("engine ok");

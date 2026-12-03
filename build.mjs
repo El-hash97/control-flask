@@ -269,6 +269,7 @@ ${read("./src/style.css")}</style></head>
     </button>`).join("\n    ")}
   </nav>
   <div class="tools">
+    <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>

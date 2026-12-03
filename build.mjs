@@ -277,7 +277,7 @@ ${read("./src/style.css")}</style></head>
     </section>
     <section class="panel control" aria-label="Skema dan isolasi subsistem">
       <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></figure>
-      <div class="subsys"><span class="eyebrow">Isolasi subsistem</span>
+      <div class="subsys"><div class="subsys-head"><span class="eyebrow">Isolasi subsistem</span><button type="button" class="schem-toggle" data-schem-toggle aria-pressed="true">Skema 2D</button></div>
         <div class="sub-grid">${[["A", "Line A"], ["B", "Line B"], ["T", "Line atas"], ["C", "Cooling"], ["K", "Barashi"], ["car", "Transfer car"], ["F", "Full out"], ["O", "Out line"]].map(([a, t]) => `<button type="button" data-sub-area="${a}" aria-pressed="false">${t}</button>`).join("")}</div>
       </div>
     </section>

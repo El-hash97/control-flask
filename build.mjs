@@ -312,7 +312,7 @@ ${read("./src/style.css")}</style></head>
 
 <dialog id="dlg-flask"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header>
   <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
-  <footer><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
+  <footer><div class="swap" data-swap></div><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>

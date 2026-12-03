@@ -31,7 +31,7 @@ Sumber: `Maping Flask.xls` (layout) dan `asset/` (foto referensi flask). Disepak
 2. Flask NG diubah ke Out line, lalu slotnya diisi flask dari Full out (yang berubah menjadi Inline).
 3. Setelah diperbaiki, flask diubah menjadi OK dan dimasukkan ke slot Full out yang kosong.
 
-Penukaran juga terjadi otomatis saat animasi berjalan, lihat bagian 6.
+Penukaran dilakukan manual dari popup flask NG, lihat bagian 6.
 
 ## 2. Layout (dari Excel)
 
@@ -110,11 +110,11 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 3. **Transfer car kiri** mengambil flask yang terdorong keluar di ujung kiri line yang sedang diisi, lalu mendorongnya ke **Cooling Area**, yang bergerak ke kanan.
 4. Cooling Area → kotak kanan bawah (64 → 17 → **70** → 60 → 81) → naik ke Barashi, kolom kanan (67 → 84 → 14 → 39). Di **43**, flask dipisah lagi menjadi cope dan drag (*asumsi, belum dikonfirmasi*), lalu kembali ke Mould M/C.
 
-### Penukaran NG otomatis di stasiun 70
+### Penukaran NG manual (tidak otomatis)
 
-- Flask NG tetap ikut berputar sambil berkedip merah sampai tiba di **stasiun 70**.
-- Di stasiun 70, flask NG turun ke bawah, lalu ke kiri masuk area **Out line** (status otomatis menjadi Out line, kondisi tetap NG). Transfer car stasiun 70 lalu menaikkan **standby pertama dari Full out** ke line (status otomatis menjadi Inline).
-- Kalau **Full out kosong**, flask NG tetap berputar dan muncul peringatan **"Full out kosong"**.
+- Flask NG tetap ikut berputar sambil berkedip merah; tidak ada penukaran otomatis di stasiun 70.
+- Operator membuka popup flask NG yang sedang Inline, lalu menekan **"Ganti dengan NN (F1)"** untuk salah satu standby OK di Full out. Standby masuk ke posisi flask NG (jadi Inline), flask NG pindah ke **Out line** (kondisi tetap NG).
+- Kalau **Full out kosong**, tombol diganti keterangan "Full out kosong" dan muncul peringatan. Full out minimal 2 standby.
 - Flask di Out line yang sudah diubah menjadi OK dimasukkan ke Full out lewat Pengaturan.
 
 ### Kontrol

@@ -356,3 +356,10 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sync[data-kind="ok"]::before { background: #16a34a; }
 .sync[data-kind="err"] { color: #b91c1c; } .sync[data-kind="err"]::before { background: #dc2626; }
 .sync:empty { display: none; }
+
+/* tukar manual Full out → line, di footer popup flask NG */
+#dlg-flask footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.swap { display: flex; gap: 8px; margin-right: auto; }
+.swap-btn { height: 36px; padding: 0 14px; border: 1px solid var(--green); border-radius: 8px; background: var(--green-bg); color: #14532d; font-weight: 600; }
+.swap-btn:hover { filter: brightness(.96); }
+.swap-none { color: #b91c1c; font-size: 13px; font-weight: 500; }

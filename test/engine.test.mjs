@@ -1,7 +1,7 @@
 // node test/engine.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initialState, step, exchange, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, advance, validState, validDoc, TOTAL } from "../src/engine.mjs";
+import { initialState, step, swapIn, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, advance, validState, validDoc, TOTAL } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
@@ -38,17 +38,18 @@ const old = s.slots.A03;
 s = applyEdit(s, { no: 34, status: "inline", slot: "A03", cond: "OK" }).state;
 assert.equal(whereIs(s, old).status, "outline", "penghuni lama pindah ke Out line");
 
-// Penukaran NG di stasiun 70.
+// Tukar manual standby ↔ flask NG (tidak otomatis).
 const at70 = s.slots.R04;
 s = applyEdit(s, { no: at70, status: "inline", slot: "R04", cond: "NG" }).state;
-const x = exchange(s);
+assert.deepEqual(step(s).state.slots.R05, at70, "NG tetap berjalan, tidak ditukar otomatis");
+const x = swapIn(s, at70, "F01");
 assert.equal(x.state.slots.R04, 32);
 assert.equal(x.state.slots.F01, null);
 assert.ok(x.state.outline.includes(at70));
-assert.equal(exchange(x.state), null, "tanpa NG di stasiun, tidak ada penukaran");
 assert.deepEqual(all(x.state), ALL);
-s = applyEdit({ ...initialState(layout), cond: {}, slots: { ...initialState(layout).slots, F01: null, F02: null }, outline: [34, 59, 72, 32, 41] }, { no: 70, status: "inline", slot: "R04", cond: "NG" }).state;
-assert.equal(exchange(s), null, "Full out kosong → NG tetap di line");
+assert.ok(swapIn(x.state, at70, "F02").error, "flask di Out line tidak bisa diganti lagi");
+assert.ok(swapIn(x.state, 32, "F02").error, "flask OK tidak diganti");
+assert.ok(swapIn(s, at70, "F03").error, "slot Full out kosong ditolak");
 
 // Data rusak dari bug lama: 2 celah di line, 2 flask OK terdorong ke Out line → diisi kembali.
 s = initialState(layout);
@@ -74,7 +75,7 @@ assert.deepEqual(condOf({ cond: { 7: "NG" } }, 7), { drag: "NG", cope: "NG" });
 // advance = step + penukaran, deterministik; validasi data bersama.
 s = initialState(layout);
 let manual = s;
-for (let i = 0; i < 40; i++) { manual = step(manual).state; manual = exchange(manual)?.state ?? manual; }
+for (let i = 0; i < 40; i++) manual = step(manual).state;
 assert.deepEqual(advance(s, 40), manual);
 assert.ok(validState(s) && validState(s, layout.slots.map((x) => x.id)));
 assert.ok(!validState({ ...s, outline: [...s.outline, 1] }), "flask ganda ditolak");

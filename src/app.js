@@ -1,4 +1,4 @@
-// Tampilan + animasi Control Flask. Engine (initialState, step, exchange, ...) di-inline sebelum file ini.
+// Tampilan + animasi Control Flask. Engine (initialState, step, swapIn, ...) di-inline sebelum file ini.
 const KEY = "controlFlask.v1";
 // cycle time line: flask maju satu langkah setiap doc.cycle detik (default 48); animasi geraknya tetap singkat
 const CYCLE = { def: 48, min: 5, max: 600 };
@@ -259,16 +259,26 @@ function stepAnim(prev, moves, next) {
   const cars = [car("mid", G.rows.T, ly, G.cars.mid.rest), car("left", ly, G.rows.C, G.rows[next.active])]; // kiri standby di line yang bergerak berikutnya
   return { tracks, cars, line };
 }
-function exchangeAnim(x) {
-  const st = G.cars.st, A = poseOf(STATION), F = poseOf(x.from);
+// animasi tukar manual: flask NG keluar ke Out line, standby dari Full out masuk ke posisinya
+function swapAnim(x) {
+  const A = poseOf(x.slot), F = poseOf(x.from);
   const O = outlinePose(x.state.outline.length - 1, x.state.outline.length);
   return {
     tracks: [
-      { el: flaskEls.get(x.ng), kf: [at(A, 0), { t: 0.35, x: st.x, y: st.bottom, s: 0, k: 1 }, at(O, 0.55), at(O, 1)] },
-      { el: flaskEls.get(x.standby), kf: [at(F, 0), at(F, 0.62), { t: 0.78, x: st.x, y: st.track, s: 0, k: 1 }, at(A, 1)] },
+      { el: flaskEls.get(x.ng), kf: [at(A, 0), at({ ...O, s: 0 }, 0.5), at(O, 1)] },
+      { el: flaskEls.get(x.standby), kf: [at(F, 0), at(F, 0.4), at(A, 1)] },
     ],
-    cars: [{ name: "st", kf: [{ t: 0, y: A.y }, { t: 0.35, y: st.bottom }, { t: 0.55, y: st.bottom }, { t: 0.66, y: st.track }, { t: 0.78, y: st.track }, { t: 1, y: A.y }] }],
+    cars: [],
   };
+}
+function doSwap(ng, from) {
+  catchUp();
+  const x = swapIn(state, ng, from);
+  if (x.error) return alert(x.error);
+  const a = swapAnim(x);
+  commit(x.state);
+  const fin = () => { render(); schedule(); };
+  if (canAnimate()) play({ ...a, dur: swapMs(), done: fin }); else { anim = null; fin(); }
 }
 function schedule() {
   clearTimeout(timer); renderTools();
@@ -289,12 +299,7 @@ function tick() {
   state = r.state; applied++;
   play({ ...stepAnim(prev, r.moves, r.state), dur: moveMs(), done: afterStep });
 }
-function afterStep() {
-  const x = exchange(state);
-  if (!x) { render(); return schedule(); }
-  state = x.state;
-  play({ ...exchangeAnim(x), dur: swapMs(), done: () => { render(); schedule(); } });
-}
+function afterStep() { render(); schedule(); }
 document.addEventListener("visibilitychange", () => { schedule(); pull(); });
 reduce.addEventListener("change", schedule);
 $("[data-play]").addEventListener("click", () => { catchUp(); commit(state, { running: !doc.running }); render(); schedule(); });
@@ -421,7 +426,21 @@ function fillFlask() {
   fig.dataset.st = w.status;
   fig.toggleAttribute("data-ng-drag", c.drag === "NG");
   fig.toggleAttribute("data-ng-cope", c.cope === "NG");
+  // tombol tukar manual: hanya untuk flask NG di line, satu tombol per standby OK di Full out
+  const box = $("[data-swap]", dlgFlask), ng = isNG(state, no) && w.status === "inline";
+  const standby = ["F01", "F02", "F03"].filter((id) => state.slots[id] != null && !isNG(state, state.slots[id]));
+  box.innerHTML = !ng ? "" : standby.length
+    ? standby.map((id) => `<button type="button" class="swap-btn" data-from="${id}">Ganti dengan ${pad2(state.slots[id])} (${id.replace("0", "")})</button>`).join("")
+    : `<span class="swap-none">Full out kosong, belum ada pengganti</span>`;
 }
+$("[data-swap]", dlgFlask).addEventListener("click", (e) => {
+  const b = e.target.closest("[data-from]");
+  if (!b) return;
+  const standby = state.slots[b.dataset.from];
+  if (!confirm(`Ganti flask ${pad2(flaskNo)} (NG) dengan standby ${pad2(standby)}? Flask ${pad2(flaskNo)} pindah ke Out line.`)) return;
+  dlgFlask.close();
+  doSwap(flaskNo, b.dataset.from);
+});
 layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g) openFlask(+g.dataset.no); });
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
@@ -593,7 +612,7 @@ function moveSchem() {
 // callout: label di ruang kosong (beda untuk top view dan 3D), garis tipis ke bagian yang disebut
 const CALLOUTS = [
   { at: () => [G.slots[STATION].x, G.slots[STATION].y], lift: 18, pos: { top: [1180, 724], iso: [1700, 688] }, elbow: { top: true },
-    text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun 70 · kosong" : `Stasiun 70 · flask ${pad2(no)} ${isNG(state, no) ? "NG, ditukar" : "OK"}`; },
+    text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun 70 · kosong" : `Stasiun 70 · flask ${pad2(no)} ${isNG(state, no) ? "NG" : "OK"}`; },
     alert: () => state.slots[STATION] != null && isNG(state, state.slots[STATION]) },
   { at: () => [G.slots.F02.x, G.slots.F02.y + 21], lift: 0, pos: { top: [1560, 922], iso: [1160, 904] },
     text: () => `Full out · ${["F01", "F02", "F03"].filter((id) => state.slots[id] != null).length} dari 3 standby` },

@@ -12,11 +12,11 @@ export function initialState(layout) {
   return { v: 2, slots, outline: [...layout.outline], cond: structuredClone(layout.cond ?? {}), active: "A", count: 0 };
 }
 
-// n langkah penuh (step + penukaran NG di stasiun 70). Murni, jadi semua perangkat yang mulai dari
-// dokumen yang sama dan waktu yang sama mendapat posisi yang sama tanpa saling kirim data.
+// n langkah. Murni, jadi semua perangkat yang mulai dari dokumen dan waktu yang sama mendapat posisi
+// yang sama tanpa saling kirim data. Penukaran NG tidak otomatis: lewat swapIn (tombol di popup flask).
 export function advance(state, n) {
   let s = state;
-  for (let i = 0; i < n; i++) { s = step(s).state; s = exchange(s)?.state ?? s; }
+  for (let i = 0; i < n; i++) s = step(s).state;
   return s;
 }
 
@@ -88,16 +88,18 @@ export function step(state) {
   return { state: { ...state, slots, active, count }, moves };
 }
 
-// Flask NG di stasiun 70 ditukar dengan standby pertama. null kalau tidak ada penukaran.
-export function exchange(state) {
-  const ng = state.slots[STATION];
-  if (ng == null || !isNG(state, ng)) return null;
-  const from = FULL_OUT.find((id) => state.slots[id] != null);
-  if (!from) return null;
+// Tukar manual: flask standby dari slot Full out `from` masuk ke posisi flask NG `ng` di line,
+// flask NG keluar ke Out line. Dipicu operator dari popup flask, tidak otomatis.
+export function swapIn(state, ng, from) {
+  const slot = Object.keys(state.slots).find((id) => state.slots[id] === ng);
+  if (!slot || slot.startsWith("F")) return { error: "Flask ini tidak sedang di line." };
+  if (!isNG(state, ng)) return { error: "Hanya flask NG yang bisa diganti." };
+  if (!FULL_OUT.includes(from) || state.slots[from] == null) return { error: "Slot Full out itu kosong." };
   const standby = state.slots[from];
+  if (isNG(state, standby)) return { error: "Flask standby itu NG." };
   return {
-    state: { ...state, slots: { ...state.slots, [STATION]: standby, [from]: null }, outline: [...state.outline, ng] },
-    ng, standby, from,
+    state: { ...state, slots: { ...state.slots, [slot]: standby, [from]: null }, outline: [...state.outline, ng] },
+    ng, standby, from, slot,
   };
 }
 

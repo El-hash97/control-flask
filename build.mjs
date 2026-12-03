@@ -284,7 +284,7 @@ ${read("./src/style.css")}</style></head>
   </div>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
-    ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
+    ${[["inline", "Inline"], ["ok", "OK"], ["ng", "NG"], ["fullout", "Full out"], ["outline", "Out line"]].map(([key, label]) =>
       `<button class="kpi" data-kpi="${key}" aria-describedby="sub-${key}">
       <span class="kpi-label">${SWATCH(key)}${label}</span>
       <b data-count="${key}">0</b>

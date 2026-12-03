@@ -174,7 +174,7 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 .overlay { position: absolute; top: 12px; right: 20px; display: grid; justify-items: end; gap: 8px; transform-origin: top right; scale: var(--ui, 1); }
 
 /* KPI: panel forest bersegmen, angka oatmilk, bar kapasitas berwarna status */
-.kpis { display: grid; grid-template-columns: repeat(4, 176px); border-radius: 16px;
+.kpis { display: grid; grid-template-columns: repeat(5, 164px); border-radius: 16px;
   background: var(--forest); color: var(--oat-2); box-shadow: 0 2px 4px rgba(20,53,38,.16), 0 12px 28px rgba(20,53,38,.18); overflow: hidden; }
 .kpi { position: relative; display: grid; grid-template-rows: auto auto auto; gap: 4px; padding: 12px 18px 16px; border: 0; background: none;
   text-align: left; transition: background-color 150ms var(--ease); }
@@ -492,6 +492,10 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .fl.drop-hover .frame, .fl.drop-hover .frame3d > .iso-edge { stroke-width: 5; stroke-dasharray: none; }
 .fl.drop-hover { filter: drop-shadow(0 0 8px rgba(47,122,82,.8)); }
 .swap-hint { align-self: center; color: var(--muted); font-size: 12px; }
+
+/* KPI OK */
+.sw[data-st="ok"] .sw-frame { fill: var(--steel); stroke: var(--green); stroke-width: 2.5; }
+.kpi-bar [data-bar="ok"] { background: var(--green); }
 </style></head>
 <body class="iso" data-theme="light">
 <header>
@@ -540,6 +544,18 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
       <span class="kpi-sub" id="sub-inline" data-sub="inline"></span>
       <span class="kpi-bar" aria-hidden="true"><i data-bar="inline"></i></span>
     </button>
+    <button class="kpi" data-kpi="ok" aria-describedby="sub-ok">
+      <span class="kpi-label"><svg class="sw" data-st="ok" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>OK</span>
+      <b data-count="ok">0</b>
+      <span class="kpi-sub" id="sub-ok" data-sub="ok"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="ok"></i></span>
+    </button>
+    <button class="kpi" data-kpi="ng" aria-describedby="sub-ng">
+      <span class="kpi-label"><svg class="sw" data-st="ng" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>NG</span>
+      <b data-count="ng">0</b>
+      <span class="kpi-sub" id="sub-ng" data-sub="ng"></span>
+      <span class="kpi-bar" aria-hidden="true"><i data-bar="ng"></i></span>
+    </button>
     <button class="kpi" data-kpi="fullout" aria-describedby="sub-fullout">
       <span class="kpi-label"><svg class="sw" data-st="fullout" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>Full out</span>
       <b data-count="fullout">0</b>
@@ -551,12 +567,6 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
       <b data-count="outline">0</b>
       <span class="kpi-sub" id="sub-outline" data-sub="outline"></span>
       <span class="kpi-bar" aria-hidden="true"><i data-bar="outline"></i></span>
-    </button>
-    <button class="kpi" data-kpi="ng" aria-describedby="sub-ng">
-      <span class="kpi-label"><svg class="sw" data-st="ng" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>NG</span>
-      <b data-count="ng">0</b>
-      <span class="kpi-sub" id="sub-ng" data-sub="ng"></span>
-      <span class="kpi-bar" aria-hidden="true"><i data-bar="ng"></i></span>
     </button>
   </nav>
   <div class="tools">
@@ -906,11 +916,13 @@ function render() {
   sortDepth();
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
+  c.ok = TOTAL - c.ng; // flask yang Drag dan Cope-nya OK, di mana pun posisinya
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
   // konteks + bar kapasitas tiap KPI: terhadap posisi line, slot standby, atau total flask
   const POS = SLOT_IDS.length - 3;
   const kpi = {
     inline: [c.inline / POS, `${c.inline} dari ${POS} posisi terisi`],
+    ok: [c.ok / TOTAL, `${c.ok} dari ${TOTAL} flask`],
     fullout: [c.fullout / 3, `${3 - c.fullout} dari 3 slot standby kosong`],
     outline: [c.outline / TOTAL, c.outline ? `${c.outline} flask sedang perbaikan` : "Tidak ada perbaikan"],
     ng: [c.ng / TOTAL, c.ng ? `${c.ng} flask perlu diganti` : "Semua flask OK"],
@@ -1161,9 +1173,9 @@ function fillList() {
   const nos = [];
   for (let no = 1; no <= TOTAL; no++) {
     const w = whereIs(state, no);
-    if (listKind === "ng" ? isNG(state, no) : w.status === listKind) nos.push(no);
+    if (listKind === "ng" ? isNG(state, no) : listKind === "ok" ? !isNG(state, no) : w.status === listKind) nos.push(no);
   }
-  $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
+  $("h2", dlgList).textContent = `${{ ng: "NG", ok: "OK" }[listKind] ?? STATUS[listKind]} · ${nos.length} flask`;
   dlgList.classList.toggle("is-sheet", listKind === "inline");
   if (listKind === "inline") { $(".list", dlgList).innerHTML = sheetHtml(nos); return; }
   // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)

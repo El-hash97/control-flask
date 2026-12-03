@@ -132,11 +132,13 @@ function render() {
   sortDepth();
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
+  c.ok = TOTAL - c.ng; // flask yang Drag dan Cope-nya OK, di mana pun posisinya
   for (const key in c) $(`[data-count="${key}"]`).textContent = c[key];
   // konteks + bar kapasitas tiap KPI: terhadap posisi line, slot standby, atau total flask
   const POS = SLOT_IDS.length - 3;
   const kpi = {
     inline: [c.inline / POS, `${c.inline} dari ${POS} posisi terisi`],
+    ok: [c.ok / TOTAL, `${c.ok} dari ${TOTAL} flask`],
     fullout: [c.fullout / 3, `${3 - c.fullout} dari 3 slot standby kosong`],
     outline: [c.outline / TOTAL, c.outline ? `${c.outline} flask sedang perbaikan` : "Tidak ada perbaikan"],
     ng: [c.ng / TOTAL, c.ng ? `${c.ng} flask perlu diganti` : "Semua flask OK"],
@@ -387,9 +389,9 @@ function fillList() {
   const nos = [];
   for (let no = 1; no <= TOTAL; no++) {
     const w = whereIs(state, no);
-    if (listKind === "ng" ? isNG(state, no) : w.status === listKind) nos.push(no);
+    if (listKind === "ng" ? isNG(state, no) : listKind === "ok" ? !isNG(state, no) : w.status === listKind) nos.push(no);
   }
-  $("h2", dlgList).textContent = `${listKind === "ng" ? "NG" : STATUS[listKind]} · ${nos.length} flask`;
+  $("h2", dlgList).textContent = `${{ ng: "NG", ok: "OK" }[listKind] ?? STATUS[listKind]} · ${nos.length} flask`;
   dlgList.classList.toggle("is-sheet", listKind === "inline");
   if (listKind === "inline") { $(".list", dlgList).innerHTML = sheetHtml(nos); return; }
   // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)

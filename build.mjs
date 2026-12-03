@@ -318,8 +318,8 @@ ${read("./src/style.css")}</style></head>
     <p class="err" role="alert"></p>
     <button type="button" class="primary" data-save>Simpan</button>
   </fieldset>
-  <fieldset><legend>Animasi</legend>
-    <label>Cycle time <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"> detik per langkah</label>
+  <fieldset><legend>Takt time</legend>
+    <label>Cycle time <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"> detik</label>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">

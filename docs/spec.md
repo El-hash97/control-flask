@@ -120,7 +120,7 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 
 ### Kontrol
 
-- **Label lot** di atas setiap flask di line (contoh `2TR·7`, warna produk dari Shikake): flask mendapat lot yang sedang berjalan saat dicetak di Mould M/C (slot T11), 5 flask per lot, dan label menempel sampai flask dicetak lagi setelah Barashi. Flask di Full out/Out line tidak berlabel. Label flask yang dicetak sebelum edit/tutup buku disimpan di dokumen (`lots`).
+- **Label lot** di atas setiap flask di line (contoh `2TR·7`, warna produk dari Shikake): lot yang sedang berjalan di Shikake masuk ke flask yang keluar dari F/Closing ke awal pouring (5 flask per lot, label hanya di flask pertama), dan label menempel sampai flask selesai Barashi dan kembali ke Mould M/C. Flask di Full out/Out line tidak berlabel. Label flask yang dicetak sebelum edit/tutup buku disimpan di dokumen (`lots`).
 - **Takt dari Shikake** (default 48 detik), ditampilkan di Pengaturan tanpa bisa diubah. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
 - **Badge status** di bar atas: Lot yang berjalan / Line stop / Istirahat / Di luar shift / Belum ada plan / Plan selesai / Shikake offline. Tidak ada tombol Jalan/Jeda.
 - Saat Shikake tidak bisa dihubungi, flask diam di posisi terakhir lalu mengejar setelah tersambung lagi.

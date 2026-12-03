@@ -180,17 +180,19 @@ function place(no, pose, st) {
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}`);
   showLot(g, lot);
 }
-// ---------- label lot Shikake: flask mendapat lot saat dicetak di Mould M/C (T11), menempel sampai dicetak lagi
-const MOULD = "T11";
+// ---------- label lot Shikake: lot yang sedang berjalan di Shikake masuk ke flask yang baru keluar dari F/Closing (T01)
+// ke awal pouring; label menempel sampai flask selesai Barashi dan kembali ke Mould M/C (T11)
+const CLOSING = "T01", MOULD = "T11";
 let labels = {};
 // hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
-// label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk Mould M/C di langkah shift d.stepsAt+1 … +n
+// label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk pouring di langkah shift d.stepsAt+1 … +n
 function lotLabelsFor(d, b, n) {
   const out = { ...(d.lots ?? {}) };
   let s = d.base;
   for (let i = 1; i <= n; i++) {
-    s = step(s).state;
-    const no = s.slots[MOULD], l = lotForStep(b, d.stepsAt + i);
+    const r = step(s); s = r.state;
+    for (const m of r.moves) if (m.to === MOULD) delete out[m.no]; // selesai Barashi: label dilepas
+    const no = r.moves.find((m) => m.from === CLOSING)?.no, l = lotForStep(b, d.stepsAt + i);
     if (no == null) continue;
     if (l && (d.stepsAt + i - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
   }

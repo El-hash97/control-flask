@@ -1178,8 +1178,10 @@ function fillList() {
     if (listKind === "ng" ? isNG(state, no) : listKind === "ok" ? !isNG(state, no) : w.status === listKind) nos.push(no);
   }
   $("h2", dlgList).textContent = `${{ ng: "NG", ok: "OK" }[listKind] ?? STATUS[listKind]} · ${nos.length} flask`;
-  dlgList.classList.toggle("is-sheet", listKind === "inline");
-  if (listKind === "inline") { $(".list", dlgList).innerHTML = sheetHtml(nos); return; }
+  // Inline, OK dan NG tampil sebagai tabel lembar cek; Full out dan Out line tetap kartu
+  const sheet = { inline: "Inline", ok: "OK", ng: "NG" }[listKind];
+  dlgList.classList.toggle("is-sheet", !!sheet);
+  if (sheet) { $(".list", dlgList).innerHTML = sheetHtml(nos, sheet); return; }
   // kartu per flask: swatch status, nomor, status · kondisi (tanpa keterangan posisi)
   $(".list", dlgList).innerHTML = nos.map((no) => {
     const st = whereIs(state, no).status, ng = isNG(state, no);
@@ -1188,7 +1190,7 @@ function fillList() {
 }
 const ngParts = (c) => `NG ${["Drag", "Cope"].filter((k) => c[k.toLowerCase()] === "NG").join(" + ")}`;
 // list Inline bergaya lembar cek: No | No Flask | Drag | Cope, O = OK, X = NG, baris NG gelap
-function sheetHtml(nos) {
+function sheetHtml(nos, title = "Inline") {
   const cols = 3, per = Math.ceil(nos.length / cols), mark = (v) => (v === "NG" ? "X" : "O");
   const tables = [];
   for (let k = 0; k < cols; k++) {
@@ -1201,7 +1203,7 @@ function sheetHtml(nos) {
   }
   const ng = nos.filter((no) => isNG(state, no)).length;
   const date = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask Inline</b><span>${doc.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[doc.shift]}</span></div>
+  return `<div class="sheet"><div class="sheet-head"><b>Sheet Pengecekan Flask ${title}</b><span>${doc.shift === "red" ? "Red" : "White"} Shift · ${date} · PIC ${PIC[doc.shift]}</span></div>
 <div class="sheet-body">${tables.join("")}</div>
 <div class="sheet-foot"><span>Keterangan: O = OK · X = NG</span><span class="tot ok">OK <b>${nos.length - ng}</b></span><span class="tot ng">NG <b>${ng}</b></span></div></div>`;
 }

@@ -71,6 +71,8 @@ main { position: relative; }
 .live-badge circle { fill: #fff; }
 .live-badge text { font: 600 14px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: #fff; dominant-baseline: central; }
 .live-badge .live-count { font-family: var(--mono); text-anchor: end; font-variant-numeric: tabular-nums; }
+.live-badge .live-cd-bg { fill: rgba(255,255,255,.2); }
+.live-badge .live-cd { font-family: var(--mono); font-size: 13px; text-anchor: middle; font-variant-numeric: tabular-nums; }
 .live-badge.paused rect { fill: #71717a; }
 .live-badge:not(.paused) circle { animation: blink 1.2s ease-in-out infinite alternate; }
 @keyframes blink { from { opacity: 1; } to { opacity: .35; } }

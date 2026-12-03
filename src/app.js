@@ -173,9 +173,20 @@ function renderLive(run) {
   // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
   let [bx, by] = toScreen(x, y);
   by -= view === "iso" ? G.iso.zk * G.iso.h * 2 + 40 : 34;
-  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="190" height="28" rx="14"/>
-<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${PER_LINE}</text></g>`;
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
+<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${PER_LINE}</text>
+${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
+  tickCountdown();
 }
+// hitung mundur ke langkah berikutnya (cycle time), diperbarui 4× per detik
+function tickCountdown() {
+  const t = $("#live-badge [data-cd]");
+  if (!t) return;
+  const left = Math.max(0, Math.ceil((cycleMs() - (performance.now() - lastStep)) / 1000));
+  const text = anim ? "jalan" : `${left} dtk`;
+  if (t.textContent !== text) t.textContent = text;
+}
+setInterval(tickCountdown, 250);
 // tanggal, jam, shift, dan PIC di navbar
 const PIC = { red: "Bernad", white: "Sigit" };
 const tickClock = () => {

@@ -1332,6 +1332,15 @@ function fillSlots(current) {
 f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
 form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
 $("[data-save]").addEventListener("click", () => {
+  const no = +f.no.value, c = condOf(state, no);
+  // flask yang tercatat NG tidak boleh jadi OK diam-diam saat dimasukkan ke Full out: minta konfirmasi perbaikan
+  if (f.status.value === "fullout" && isNG(state, no) && f.drag.value === "OK" && f.cope.value === "OK") {
+    return ask({ title: `Flask ${pad2(no)} sudah diperbaiki?`, text: `Flask ${pad2(no)} tercatat NG (${ngParts(c).replace("NG ", "")}). Memasukkan ke Full out mengubah kondisinya jadi OK. Lanjutkan hanya kalau flask ini sudah diperbaiki dan dicek.`, yes: "Ya, sudah OK", tone: "go" })
+      .then((ok) => (ok ? saveFlask() : msg("Batal: flask tetap NG.")));
+  }
+  saveFlask();
+});
+function saveFlask() {
   const no = +f.no.value;
   if (catchUp()) render(); // posisi terkini dulu, baru diedit
   let slot = f.slot.disabled ? null : f.slot.value;
@@ -1342,7 +1351,7 @@ $("[data-save]").addEventListener("click", () => {
   commit(r.state); render();
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
-});
+}
 f.cycle.addEventListener("change", () => {
   const v = Math.round(+f.cycle.value);
   if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = doc.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }

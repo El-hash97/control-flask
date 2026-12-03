@@ -365,5 +365,8 @@ $("[data-reset]").addEventListener("click", () => {
 });
 
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+// panel KPI & kontrol ikut skala peta (viewBox meet): di layar 100% laptop panel mengecil bersama kanvas
+const mainEl = $("main"), overlayEl = $(".overlay");
+new ResizeObserver(() => overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3))).observe(mainEl);
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();

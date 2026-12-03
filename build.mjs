@@ -308,6 +308,12 @@ ${read("./src/style.css")}</style></head>
   </div>
 </main>
 
+<dialog id="dlg-confirm" class="confirm" aria-labelledby="confirm-title"><form method="dialog">
+  <header><h2 id="confirm-title"></h2></header>
+  <p class="confirm-msg"></p>
+  <footer><button value="no" class="secondary" data-confirm-no>Batal</button><button value="yes" class="primary" data-confirm-yes>Ya</button></footer>
+</form></dialog>
+
 <dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header><div class="list"></div></form></dialog>
 
 <dialog id="dlg-flask"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header>

@@ -363,3 +363,12 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .swap-btn { height: 36px; padding: 0 14px; border: 1px solid var(--green); border-radius: 8px; background: var(--green-bg); color: #14532d; font-weight: 600; }
 .swap-btn:hover { filter: brightness(.96); }
 .swap-none { color: #b91c1c; font-size: 13px; font-weight: 500; }
+
+/* dialog konfirmasi bertema */
+#dlg-confirm { width: min(440px, 92vw); }
+.confirm-msg { margin: 0; padding: 16px 20px 20px; color: var(--text-2); font-size: 14px; line-height: 22px; }
+#dlg-confirm footer { display: flex; justify-content: flex-end; gap: 8px; }
+.secondary { height: 36px; padding: 0 16px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); color: var(--text); font-weight: 500; }
+.secondary:hover { background: var(--raised); }
+[data-confirm-yes][data-tone="danger"] { background: var(--tomato); color: #fff; }
+[data-confirm-yes][data-tone="danger"]:hover { background: var(--tomato-deep); }

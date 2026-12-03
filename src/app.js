@@ -274,7 +274,7 @@ function swapAnim(x) {
 function doSwap(ng, from) {
   catchUp();
   const x = swapIn(state, ng, from);
-  if (x.error) return alert(x.error);
+  if (x.error) return ask({ title: "Tidak bisa ditukar", text: x.error, yes: "Tutup", cancel: false });
   const a = swapAnim(x);
   commit(x.state);
   const fin = () => { render(); schedule(); };
@@ -364,6 +364,18 @@ function setSync(kind, note = "") {
   el.title = kind === "local" ? "Tanpa server: data hanya di browser ini" : kind === "err" ? "Server/database tidak bisa dihubungi, dicoba lagi tiap 5 detik" : "Data bersama di database";
 }
 
+// ---------- dialog konfirmasi bertema (pengganti confirm/alert bawaan browser)
+const dlgConfirm = $("#dlg-confirm");
+function ask({ title, text, yes = "Ya", cancel = true, tone = "go" }) {
+  $("#confirm-title").textContent = title;
+  $(".confirm-msg", dlgConfirm).textContent = text;
+  const y = $("[data-confirm-yes]", dlgConfirm), n = $("[data-confirm-no]", dlgConfirm);
+  y.textContent = yes; y.dataset.tone = tone; n.hidden = !cancel;
+  dlgConfirm.returnValue = "";
+  dlgConfirm.showModal(); (cancel ? n : y).focus(); // fokus ke pilihan aman
+  return new Promise((done) => dlgConfirm.addEventListener("close", () => done(dlgConfirm.returnValue === "yes"), { once: true }));
+}
+
 // ---------- popup
 const dlgList = $("#dlg-list"), dlgFlask = $("#dlg-flask"), dlgSet = $("#dlg-settings");
 const locOf = (no) => { const w = whereIs(state, no); return w.slot ? G.slots[w.slot].label : w.status === "outline" ? "Area Out line" : "—"; };
@@ -436,10 +448,9 @@ function fillFlask() {
 $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
   const b = e.target.closest("[data-from]");
   if (!b) return;
-  const standby = state.slots[b.dataset.from];
-  if (!confirm(`Ganti flask ${pad2(flaskNo)} (NG) dengan standby ${pad2(standby)}? Flask ${pad2(flaskNo)} pindah ke Out line.`)) return;
-  dlgFlask.close();
-  doSwap(flaskNo, b.dataset.from);
+  const standby = state.slots[b.dataset.from], no = flaskNo;
+  ask({ title: `Ganti flask ${pad2(no)}?`, text: `Flask ${pad2(no)} (NG) diganti standby ${pad2(standby)} dari Full out ${b.dataset.from.replace("0", "")}. Flask ${pad2(no)} pindah ke Out line.`, yes: `Ganti dengan ${pad2(standby)}`, tone: "go" })
+    .then((ok) => { if (!ok) return; dlgFlask.close(); doSwap(no, b.dataset.from); });
 });
 layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g) openFlask(+g.dataset.no); });
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
@@ -512,8 +523,8 @@ $("[data-import]").addEventListener("change", async (e) => {
   } catch { msg("File bukan JSON yang valid."); }
 });
 $("[data-reset]").addEventListener("click", () => {
-  if (!confirm("Reset ke data awal (layout Excel + kondisi lembar cek)? Berlaku untuk semua perangkat.")) return;
-  commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true);
+  ask({ title: "Reset ke data awal?", text: "Posisi kembali ke layout Excel dan kondisi ke lembar cek. Berlaku untuk semua perangkat.", yes: "Reset", tone: "danger" })
+    .then((ok) => { if (!ok) return; commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true); });
 });
 
 // ---------- konsol di kanvas: angka utama, grafik, skema 2D, isolasi subsistem, kamera, callout.

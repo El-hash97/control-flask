@@ -1,7 +1,5 @@
 // Tampilan + animasi Control Flask. Engine (initialState, step, swapIn, ...) di-inline sebelum file ini.
 const KEY = "controlFlask.v1";
-// cycle time line: flask maju satu langkah setiap doc.cycle detik (default 48); animasi geraknya tetap singkat
-const CYCLE = { def: 48, min: 5, max: 600 };
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, r = document) => r.querySelector(s);
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -10,9 +8,10 @@ const SLOT_IDS = LAYOUT.slots.map((s) => s.id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- data bersama
-// Dokumen { base, epoch, cycle, running, shift, ui } disimpan di Neon lewat /api/state (tanpa server: localStorage).
-// Posisi saat ini = advance(base, langkah sejak epoch), dihitung sama di setiap perangkat, jadi layar yang
-// hanya menonton tidak pernah menulis; hanya edit, jeda/jalan, cycle time, shift dan reset yang mengirim data.
+// Dokumen { base, shiftKey, stepsAt, missed, shift, ui } disimpan di Neon lewat /api/state (tanpa server: localStorage).
+// Jam induk = papan Shikake (ikut terkirim di GET /api/state): posisi = advance(base, langkah Shikake − stepsAt),
+// dihitung sama di setiap perangkat, jadi layar yang hanya menonton tidak menulis. Yang menulis: edit, shift,
+// import, reset, dan tutup buku di pergantian shift (reconcile, hasilnya sama di semua perangkat).
 const DOC_KEY = KEY + ".doc";
 const prefs = Object.assign({ view: "top" }, JSON.parse(localStorage.getItem(KEY + ".prefs") || "{}")); // hanya pilihan tampilan per perangkat
 const savePrefs = () => localStorage.setItem(KEY + ".prefs", JSON.stringify(prefs));
@@ -23,16 +22,17 @@ function migrateLocal() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (validState(s, SLOT_IDS)) base = { ...(s.v === 2 ? s : fillGaps(s)), v: 2, cond: structuredClone(LAYOUT.cond ?? {}) };
   } catch {}
-  const p = prefs;
-  return { base, epoch: Date.now(), cycle: p.cycle >= CYCLE.min && p.cycle <= CYCLE.max ? Math.round(p.cycle) : CYCLE.def, running: p.running !== false, shift: p.shift === "white" ? "white" : "red" };
+  return { base, shiftKey: null, stepsAt: 0, shift: prefs.shift === "white" ? "white" : "red" };
 }
-function localDoc() { try { const d = JSON.parse(localStorage.getItem(DOC_KEY)); if (validDoc(d, SLOT_IDS)) return d; } catch {} return migrateLocal(); }
+function localDoc() { try { const d = migrateDoc(JSON.parse(localStorage.getItem(DOC_KEY)), Date.now()); if (validDoc(d, SLOT_IDS)) return d; } catch {} return migrateLocal(); }
 let doc = localDoc(), version = 0, remote = false, clockOff = 0, applied = 0;
+let board = null; // papan Shikake terakhir; null = tidak tersedia (flask diam di posisi terakhir)
 const now = () => Date.now() + clockOff; // jam server, supaya semua perangkat menghitung langkah yang sama
-const cycleMs = () => doc.cycle * 1000;
-const moveMs = () => Math.min(3000, cycleMs() * 0.4);
-const swapMs = () => Math.min(4000, cycleMs() * 0.5);
-const due = () => (doc.running ? Math.max(0, Math.floor((now() - doc.epoch) / cycleMs())) : 0);
+const taktSec = () => board?.shiftConfig.tTimeSec ?? 48;
+const moveMs = () => Math.min(3000, taktSec() * 400);
+const swapMs = () => Math.min(4000, taktSec() * 500);
+// langkah sejak doc ditulis; Shikake tidak tersedia → tahan di langkah yang sudah tampil
+const due = () => dueSteps(doc, board, now()) ?? applied;
 let state = advance(doc.base, (applied = due()));
 localStorage.setItem(DOC_KEY, JSON.stringify(doc));
 
@@ -156,8 +156,9 @@ function render() {
   const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan`
     : c.fullout === 0 ? (ngInline ? "Full out kosong, flask NG belum bisa ditukar" : "Full out kosong, minimal 2 standby")
     : c.fullout < 2 ? `Full out tinggal ${c.fullout}, minimal 2 standby` : "";
-  $(".warn span").textContent = warn;
-  $(".warn").hidden = !warn;
+  const warnAll = [doc.missed && "Tutup buku shift terlewat, cek posisi flask manual", warn].filter(Boolean).join(" · ");
+  $(".warn span").textContent = warnAll;
+  $(".warn").hidden = !warnAll;
   renderTools();
   refreshDialogs();
   drawConsole();
@@ -174,13 +175,14 @@ function place(no, pose, st) {
 }
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
 let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
-function canRun() { return doc.running && !$("#dlg-settings").open && !dragging; }
+function canRun() { return !$("#dlg-settings").open && !dragging; }
+const status = () => (board ? lineStatus(board, now()) : { kind: "offline", text: remote ? "Shikake offline" : "Tanpa Shikake (mode lokal)" });
+const moving = () => canRun() && status().kind === "run";
 const canAnimate = () => !document.hidden && !reduce.matches;
 function renderTools() {
-  const run = canRun();
-  const btn = $("[data-play]"), label = doc.running ? "Jeda line (semua perangkat)" : "Jalankan line (semua perangkat)";
-  if (btn.dataset.state !== String(doc.running)) { btn.innerHTML = doc.running ? ICON.pause : ICON.play; btn.dataset.state = doc.running; }
-  btn.title = label; btn.setAttribute("aria-label", label);
+  const run = moving(), st = status(), badge = $("[data-line]");
+  badge.dataset.kind = st.kind; badge.textContent = st.text;
+  badge.title = `Status line dari Shikake · takt ${taktSec()} detik`;
   renderLive(run);
   drawHero();
 }
@@ -201,8 +203,8 @@ ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/>
 function tickCountdown() {
   const t = $("#live-badge [data-cd]");
   if (!t) return;
-  const left = Math.max(0, Math.ceil((doc.epoch + (applied + 1) * cycleMs() - now()) / 1000));
-  const text = anim ? "jalan" : `${left} dtk`;
+  const c = board && shiftClock(board, now()), left = c?.matches ? nextStepIn(board, c.t) : null;
+  const text = anim ? "jalan" : left == null ? "—" : `${Math.ceil(left)} dtk`;
   if (t.textContent !== text) t.textContent = text;
 }
 setInterval(tickCountdown, 250);
@@ -287,17 +289,21 @@ function doSwap(ng, from) {
 }
 function schedule() {
   clearTimeout(timer); renderTools();
-  if (canRun() && !anim) timer = setTimeout(tick, Math.max(0, doc.epoch + (applied + 1) * cycleMs() - now()));
+  if (canRun() && !anim) timer = setTimeout(tick, 1000);
 }
 // kejar langkah yang terlewat tanpa animasi (tab tersembunyi, Pengaturan terbuka, halaman baru dibuka)
 function catchUp(keep = 0) {
-  const t = due() - keep;
-  if (anim || t <= applied) return false;
+  const d = due();
+  if (anim) return false;
+  // Shikake dikoreksi mundur (line stop diinput belakangan, plan direset): hitung ulang dari base
+  if (d < applied) { state = advance(doc.base, (applied = d)); return true; }
+  const t = d - keep;
+  if (t <= applied) return false;
   state = advance(state, t - applied); applied = t; return true;
 }
 function tick() {
   if (anim || !canRun()) return;
-  if (due() <= applied) return schedule();
+  if (due() <= applied) { if (catchUp()) render(); return schedule(); }
   if (!canAnimate()) { catchUp(); render(); return schedule(); }
   if (catchUp(1)) render(); // tertinggal banyak: lompat, lalu animasikan langkah terakhir saja
   const prev = state, r = step(state);
@@ -307,13 +313,12 @@ function tick() {
 function afterStep() { render(); schedule(); }
 document.addEventListener("visibilitychange", () => { schedule(); pull(); });
 reduce.addEventListener("change", schedule);
-$("[data-play]").addEventListener("click", () => { catchUp(); commit(state, { running: !doc.running }); render(); schedule(); });
 
 // ---------- simpan & sinkron
-// perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, fase cycle dipertahankan
+// perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, langkah Shikake saat ini sebagai stepsAt.
+// Edit manual berarti operator sudah memegang posisi, jadi peringatan tutup buku terlewat dihapus.
 function commit(newState, patch = {}) {
-  const epoch = doc.running ? doc.epoch + applied * cycleMs() : now();
-  doc = { ...doc, base: newState, epoch, ...patch };
+  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, ...patch };
   applied = 0; state = newState;
   persist();
 }
@@ -333,12 +338,20 @@ function persist() {
 }
 // pakai dokumen dari server: posisi dihitung ulang dari waktu sekarang (tanpa animasi)
 function adopt(j) {
-  doc = j.doc; version = j.version;
+  doc = migrateDoc(j.doc, now()); version = j.version;
   if (j.now) clockOff = j.now - Date.now();
   localStorage.setItem(DOC_KEY, JSON.stringify(doc));
   anim = null;
   state = advance(doc.base, (applied = due()));
   render(); renderShift(); schedule(); applyParts();
+}
+// papan Shikake baru: tutup buku bila shift sudah berganti, lalu kejar/mundur ke langkah yang benar
+function useBoard(b) {
+  board = b;
+  const r = board && reconcile(doc, board, now(), advance);
+  if (r) { anim = null; doc = r; state = advance(doc.base, (applied = due())); persist(); render(); }
+  else if (!anim && catchUp()) render();
+  schedule();
 }
 async function pull() {
   if (!remote || document.hidden) return;
@@ -347,7 +360,8 @@ async function pull() {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     clockOff = j.now - Date.now();
-    if (j.version !== version && validDoc(j.doc, SLOT_IDS)) adopt(j);
+    if (j.version !== version && validDoc(migrateDoc(j.doc, now()), SLOT_IDS)) adopt(j);
+    useBoard(j.shikake ?? null);
     setSync("ok");
   } catch { setSync("err"); }
 }
@@ -357,7 +371,10 @@ async function connect() {
     if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error("tanpa server");
     const j = await r.json();
     remote = true; clockOff = j.now - Date.now();
-    if (validDoc(j.doc, SLOT_IDS)) adopt(j); else { version = j.version; persist(); } // server kosong: isi dari perangkat ini
+    const d = migrateDoc(j.doc, now());
+    if (validDoc(d, SLOT_IDS)) { adopt(j); if (d !== j.doc) persist(); } // dokumen versi timer: tulis versi baru
+    else { version = j.version; persist(); } // server kosong: isi dari perangkat ini
+    useBoard(j.shikake ?? null);
     setSync("ok");
     setInterval(pull, 5000);
   } catch { remote = false; setSync("local"); }
@@ -544,7 +561,7 @@ const form = $("form", dlgSet), f = form.elements;
 f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
 function openSettings(no = 1) {
-  f.no.value = no; f.cycle.value = doc.cycle; msg("");
+  f.no.value = no; $("[data-takt]").textContent = board ? `${taktSec()} detik (dari Shikake)` : "— (Shikake tidak tersedia)"; msg("");
   loadFlaskIntoForm();
   dlgSet.showModal();
   schedule();
@@ -592,11 +609,6 @@ function saveFlask() {
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 }
-f.cycle.addEventListener("change", () => {
-  const v = Math.round(+f.cycle.value);
-  if (!(v >= CYCLE.min && v <= CYCLE.max)) { f.cycle.value = doc.cycle; return msg(`Cycle time harus ${CYCLE.min}–${CYCLE.max} detik.`); }
-  catchUp(); commit(state, { cycle: v }); schedule(); msg(`Cycle time ${v} detik.`, true);
-});
 $("[data-settings]").addEventListener("click", () => openSettings(+f.no.value || 1));
 $("[data-export]").addEventListener("click", () => {
   const a = document.createElement("a");
@@ -629,9 +641,9 @@ function drawHero() {
   $("[data-c-line]").textContent = `Line ${state.active}`;
   $("[data-c-count]").textContent = pad2(state.count);
   $("[data-c-per]").textContent = `/${PER_LINE}`;
-  const left = PER_LINE - state.count, sec = left * doc.cycle;
+  const left = PER_LINE - state.count, sec = left * taktSec();
   $("[data-c-sub]").textContent = `${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(sec % 60)}), lalu Line ${other(state.active)}`;
-  $("[data-c-rate]").textContent = `CT ${doc.cycle} s${canRun() ? "" : " · dijeda"}`;
+  $("[data-c-rate]").textContent = `Takt ${taktSec()} s${moving() ? "" : " · berhenti"}`;
 }
 
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)

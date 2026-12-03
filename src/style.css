@@ -355,6 +355,12 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sync[data-kind="ok"]::before { background: #16a34a; }
 .sync[data-kind="err"] { color: #b91c1c; } .sync[data-kind="err"]::before { background: #dc2626; }
 .sync:empty { display: none; }
+/* status line dari Shikake: jalan / line stop / istirahat / di luar shift / offline */
+.sync.line { font-weight: 600; color: var(--text); }
+.sync.line[data-kind="run"]::before { background: #16a34a; }
+.sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
+.sync.line[data-kind="break"]::before { background: #eab308; }
+.sync.line[data-kind="offline"] { color: #b45309; } .sync.line[data-kind="offline"]::before { background: #f59e0b; }
 
 /* tukar manual Full out → line, di footer popup flask NG */
 #dlg-flask footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }

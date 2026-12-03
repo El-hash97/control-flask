@@ -1,0 +1,115 @@
+// Jam induk dari Shikake (papan produksi): berapa langkah flask yang sudah terjadi di shift ini.
+// Murni, tanpa DOM dan tanpa import, supaya bisa dites di Node dan di-inline ke halaman.
+// board = data dari GET <Shikake>/api/board: { shiftConfig, activeDay, planLots, lineStops }.
+// Menit = menit sejak 00:00 hari mulai shift (shift 2 lewat tengah malam: > 1440), sama seperti Shikake.
+
+export const FLASK_PER_LOT = 5; // 1 lot kecil = 5 flask (pitch Shikake = takt × 5)
+const SHIFT_MIN = 720; // dua shift 12 jam yang bersambung
+
+const pad = (n) => String(n).padStart(2, "0");
+const minOfDay = (d) => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000;
+
+// Shift aktif menurut jam (bukan menurut Shikake): key "YYYY-MM-DD#n" dari tanggal mulai shift,
+// dan t = menit sekarang dalam koordinat menit Shikake. Jam mulai shift 1 diambil dari shiftConfig.
+export function shiftClock(board, nowMs) {
+  const sc = board.shiftConfig;
+  const s1 = (((sc.startMin - (sc.shiftNo === 2 ? SHIFT_MIN : 0)) % 1440) + 1440) % 1440;
+  const d = new Date(nowMs);
+  const rel = (minOfDay(d) - s1 + 1440) % 1440; // menit sejak shift 1 hari ini/kemarin mulai
+  const shiftNo = rel < SHIFT_MIN ? 1 : 2;
+  const start = new Date(nowMs - rel * 60000);
+  const key = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}#${shiftNo}`;
+  const t = s1 + rel; // shift 2 sesudah tengah malam otomatis > 1440
+  return { key, shiftNo, t, matches: sc.shiftNo === shiftNo };
+}
+export const prevShiftKey = (board, nowMs) => shiftClock(board, nowMs - SHIFT_MIN * 60000).key;
+
+// Istirahat (hari aktif) + line stop; line stop yang masih berjalan berakhir di `t`.
+function blocks(board, t) {
+  return [
+    ...board.shiftConfig.breaks.filter((b) => b.day === board.activeDay),
+    ...board.lineStops.map((s) => ({ startMin: s.startMin, endMin: s.endMin ?? Math.max(s.startMin, t) })),
+  ];
+}
+// Panjang [a, b] dikurangi bagian yang tertutup blok (blok boleh saling tumpuk).
+export function freeMinutes(a, b, bl) {
+  if (b <= a) return 0;
+  const cut = bl.map((x) => [Math.max(a, x.startMin), Math.min(b, x.endMin)]).filter(([s, e]) => e > s).sort((x, y) => x[0] - y[0]);
+  let covered = 0, end = a;
+  for (const [s, e] of cut) { if (e > end) { covered += e - Math.max(s, end); end = e; } }
+  return b - a - covered;
+}
+const runningStop = (board) => board.lineStops.find((s) => s.endMin == null);
+const lotsInShift = (board) => board.planLots.filter((l) => l.startMin >= board.shiftConfig.startMin && l.startMin < board.shiftConfig.endMin);
+// Waktu efektif: beku di awal line stop yang masih berjalan (STOP sudah ditekan, JALAN belum).
+const effT = (board, t) => { const s = runningStop(board); return s ? Math.min(t, s.startMin) : t; };
+
+// Jumlah langkah flask sampai menit t: tiap lot yang sudah mulai = 5 langkah, lot berjalan dihitung per takt
+// dari waktu bebasnya (istirahat/line stop di tengah lot tidak dihitung).
+export function stepsAt(board, t) {
+  t = effT(board, t);
+  const takt = board.shiftConfig.tTimeSec / 60, bl = blocks(board, t);
+  let n = 0;
+  for (const l of lotsInShift(board)) {
+    if (l.startMin > t) continue;
+    n += Math.min(FLASK_PER_LOT, Math.floor(freeMinutes(l.startMin, t, bl) / takt + 1e-9));
+  }
+  return n;
+}
+
+// Detik sampai langkah berikutnya, null bila tidak ada (line stop, istirahat, plan habis, di luar shift).
+export function nextStepIn(board, t) {
+  if (runningStop(board)) return null;
+  const takt = board.shiftConfig.tTimeSec / 60, bl = blocks(board, t);
+  if (bl.some((b) => b.startMin <= t && t < b.endMin)) return null;
+  for (const l of lotsInShift(board)) {
+    if (l.startMin > t) return (l.startMin - t) * 60;
+    const k = Math.floor(freeMinutes(l.startMin, t, bl) / takt + 1e-9);
+    if (k < FLASK_PER_LOT) return ((k + 1) * takt - freeMinutes(l.startMin, t, bl)) * 60;
+  }
+  return null;
+}
+
+// Status line untuk badge: kind = run | stop | break | off | noplan | done.
+export function lineStatus(board, nowMs) {
+  const c = shiftClock(board, nowMs), sc = board.shiftConfig;
+  if (!c.matches || c.t < sc.startMin || c.t >= sc.endMin) return { kind: "off", text: "Di luar shift" };
+  const lots = lotsInShift(board);
+  if (!lots.length) return { kind: "noplan", text: "Belum ada plan" };
+  const hhmm = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.floor(m % 60))}`;
+  const open = runningStop(board);
+  if (open) return { kind: "stop", text: `Line stop sejak ${hhmm(open.startMin)}` };
+  const stop = board.lineStops.find((s) => s.startMin <= c.t && c.t < s.endMin);
+  if (stop) return { kind: "stop", text: `Line stop ${hhmm(stop.startMin)}–${hhmm(stop.endMin)}${stop.keterangan ? `: ${stop.keterangan}` : ""}` };
+  const brk = sc.breaks.find((b) => b.day === board.activeDay && b.startMin <= c.t && c.t < b.endMin);
+  if (brk) return { kind: "break", text: `${brk.label} ${hhmm(brk.startMin)}–${hhmm(brk.endMin)}` };
+  const cur = lots.filter((l) => l.startMin <= c.t).at(-1);
+  if (!cur) return { kind: "break", text: `Menunggu lot pertama ${hhmm(lots[0].startMin)}` };
+  if (cur === lots.at(-1) && stepsAt(board, c.t) >= lots.length * FLASK_PER_LOT) return { kind: "done", text: "Plan selesai" };
+  return { kind: "run", text: `Lot ${cur.productCode} #${cur.lotNo}` };
+}
+
+// Langkah sejak dokumen flask ditulis (doc.stepsAt = langkah Shikake saat itu). null = Shikake tidak tersedia
+// (flask diam di posisi terakhir). Shift yang belum ditutup buku dihitung 0 sampai reconcile menulisnya.
+export function dueSteps(doc, board, nowMs) {
+  if (!board) return null;
+  const c = shiftClock(board, nowMs);
+  if (doc.shiftKey !== c.key || !c.matches) return 0;
+  return Math.max(0, stepsAt(board, Math.min(c.t, board.shiftConfig.endMin)) - doc.stepsAt);
+}
+
+// Tutup buku: kalau dokumen masih milik shift lain, kembalikan dokumen baru (atau null bila tidak perlu).
+// - shiftKey null (dokumen lama/baru): jangkar di posisi sekarang, tanpa lompatan.
+// - shift sebelumnya dan Shikake masih memegang plan shift itu: posisi akhir shift itu jadi base baru.
+// - selain itu (terlewat): base apa adanya, ditandai missed supaya operator cek manual.
+// Hasilnya sama di semua perangkat, jadi tabrakan tulis aman (versi + 409 di /api/state).
+export function reconcile(doc, board, nowMs, advance) {
+  const c = shiftClock(board, nowMs);
+  if (doc.shiftKey === c.key) return null;
+  if (doc.shiftKey == null) return { ...doc, shiftKey: c.key, stepsAt: c.matches ? stepsAt(board, c.t) : 0 };
+  if (doc.shiftKey === prevShiftKey(board, nowMs) && !c.matches) {
+    const end = stepsAt(board, board.shiftConfig.endMin);
+    return { ...doc, base: advance(doc.base, Math.max(0, end - doc.stepsAt)), shiftKey: c.key, stepsAt: 0, missed: false };
+  }
+  return { ...doc, shiftKey: c.key, stepsAt: 0, missed: true };
+}

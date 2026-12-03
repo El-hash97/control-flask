@@ -102,3 +102,8 @@ stepsAt:    langkah(t) saat base ditulis (0 di awal shift, > 0 setelah edit manu
 - Tutup buku butuh minimal satu layar flask menyala dalam masa shift berikutnya, sebelum Shikake direset.
 - Kalau nanti lebih dari 1 perangkat menginput Shikake, STOP bisa tertimpa. Solusinya endpoint atomik + cek versi di Shikake.
 - Latensi: flask tahu STOP paling lambat ±5 detik (polling flask) + ±1–4 detik (sinkronisasi Shikake). Langkah tetap dihitung dari `startMin` STOP, jadi posisi akhirnya tepat.
+
+## Catatan pelaksanaan (2026-12-03)
+
+- **Fase 1 selesai** (kanban-produksi `5169f5b`, sudah live). Beda dari rencana: pergeseran lot selama STOP hanya dihitung saat render (`useLivePlanLots`), tidak disimpan tiap menit. Kalau disimpan, layar penonton dengan data basi bisa menimpa JALAN dari PC input.
+- **Fase 2**: `SHIKAKE_URL` punya default `https://kanban-produksi.vercel.app`, jadi env Vercel hanya perlu diisi kalau URL-nya berubah. Logika ada di `src/shikake.mjs` (tes: `test/shikake.test.mjs`). Dokumen versi timer otomatis dimigrasi (`migrateDoc`) dan dijangkarkan ke shift aktif tanpa lompatan.

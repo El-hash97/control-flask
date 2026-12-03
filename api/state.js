@@ -1,17 +1,33 @@
-// GET  /api/state → { doc, version, now }   dokumen bersama dari Neon (baris tunggal id = 1)
+// GET  /api/state → { doc, version, now, shikake }   dokumen bersama dari Neon (baris tunggal id = 1)
+//      + papan produksi Shikake (jam induk gerakan flask), null bila Shikake tidak bisa dihubungi
 // PUT  /api/state { doc, version } → { version, now }; 409 + dokumen terbaru bila version sudah berubah
 import { neon } from "@neondatabase/serverless";
 import { validDoc } from "../src/engine.mjs";
 
 const sql = neon(process.env.DATABASE_URL);
 const current = async () => (await sql`select doc, version from flask_doc where id = 1`)[0] ?? { doc: null, version: 0 };
+const SHIKAKE_URL = process.env.SHIKAKE_URL || "https://kanban-produksi.vercel.app";
+
+// Ambil dari server (bukan browser): Shikake tidak perlu CORS, dan hanya bagian yang dipakai flask yang dikirim.
+async function shikake() {
+  try {
+    const r = await fetch(`${SHIKAKE_URL}/api/board`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const { data: d } = await r.json();
+    if (!d?.shiftConfig || !Array.isArray(d.planLots) || !Array.isArray(d.lineStops)) return null;
+    return { shiftConfig: d.shiftConfig, activeDay: d.activeDay ?? "DAY", planLots: d.planLots, lineStops: d.lineStops };
+  } catch (err) {
+    console.error("shikake:", err.message);
+    return null;
+  }
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     if (req.method === "GET") {
-      const { doc, version } = await current();
-      return res.status(200).json({ doc, version, now: Date.now() });
+      const [{ doc, version }, board] = await Promise.all([current(), shikake()]);
+      return res.status(200).json({ doc, version, now: Date.now(), shikake: board });
     }
     if (req.method === "PUT") {
       const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body ?? {};

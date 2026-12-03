@@ -272,6 +272,7 @@ ${read("./src/style.css")}</style></head>
     </button>`).join("\n    ")}
   </nav>
   <div class="tools">
+    <span class="sync line" data-line role="status" aria-live="polite"></span>
     <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
@@ -282,7 +283,6 @@ ${read("./src/style.css")}</style></head>
       ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D">${ICON.rotate}</button>
-    <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
   </div>
@@ -319,7 +319,7 @@ ${read("./src/style.css")}</style></head>
     <button type="button" class="primary" data-save>Simpan</button>
   </fieldset>
   <fieldset><legend>Takt time</legend>
-    <label>Cycle time <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"> detik</label>
+    <p>Takt <b data-takt></b>. Flask bergerak mengikuti plan dan line stop di Shikake: 1 lot = 5 flask.</p>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">
@@ -343,6 +343,7 @@ return { ${kitNames.join(", ")} };
 })();
 ${strip(read("./src/iso3d.mjs"))}
 ${strip(read("./src/engine.mjs"))}
+${strip(read("./src/shikake.mjs"))}
 ${read("./src/app.js")}
 </script>
 </body></html>`;

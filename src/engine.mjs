@@ -32,11 +32,23 @@ export function validState(s, slotIds) {
   const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
   return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
 }
-// Dokumen bersama: posisi dasar + waktu mulai + cycle time + jalan/jeda + shift.
-export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) && Number.isFinite(d.epoch) &&
-  Number.isInteger(d.cycle) && d.cycle >= 5 && d.cycle <= 600 && typeof d.running === "boolean" && (d.shift === "red" || d.shift === "white") &&
+// Dokumen bersama: posisi dasar + shift yang memilikinya + langkah Shikake saat ditulis (lihat shikake.mjs).
+// shiftKey null = belum dijangkarkan ke shift mana pun; missed = tutup buku terlewat (posisi perlu dicek manual).
+export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
+  (d.shiftKey === null || (typeof d.shiftKey === "string" && /^\d{4}-\d\d-\d\d#[12]$/.test(d.shiftKey))) &&
+  Number.isInteger(d.stepsAt) && d.stepsAt >= 0 && (d.missed === undefined || typeof d.missed === "boolean") &&
+  (d.shift === "red" || d.shift === "white") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));
+
+// Dokumen versi timer (epoch + cycle + running) → versi Shikake: posisi saat ini jadi base, lalu dijangkarkan
+// ke shift aktif begitu data Shikake tersedia (shiftKey null). Dokumen lain dikembalikan apa adanya.
+export function migrateDoc(d, nowMs) {
+  if (!d || !("epoch" in d) || !Number.isFinite(d.epoch) || !(d.cycle >= 5) || !validState(d.base)) return d;
+  const steps = d.running ? Math.max(0, Math.floor((nowMs - d.epoch) / (d.cycle * 1000))) : 0;
+  const { epoch, cycle, running, ...rest } = d;
+  return { ...rest, base: advance(d.base, steps), shiftKey: null, stepsAt: 0 };
+}
 
 // Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
 // Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.

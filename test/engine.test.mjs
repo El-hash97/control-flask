@@ -1,7 +1,7 @@
 // node test/engine.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initialState, step, swapIn, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, advance, validState, validDoc, TOTAL } from "../src/engine.mjs";
+import { initialState, step, swapIn, applyEdit, counts, whereIs, loopOrder, gaps, fillGaps, condOf, isNG, advance, validState, validDoc, migrateDoc, TOTAL } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const all = (s) => [...Object.values(s.slots).filter((n) => n != null), ...s.outline].sort((a, b) => a - b);
@@ -80,10 +80,20 @@ assert.deepEqual(advance(s, 40), manual);
 assert.ok(validState(s) && validState(s, layout.slots.map((x) => x.id)));
 assert.ok(!validState({ ...s, outline: [...s.outline, 1] }), "flask ganda ditolak");
 assert.ok(!validState({ ...s, cond: { 5: "rusak" } }), "kondisi aneh ditolak");
-assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red" }));
-assert.ok(!validDoc({ base: s, epoch: 1, cycle: 2, running: true, shift: "red" }), "cycle < 5 ditolak");
-assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: false, isol: true } }));
-assert.ok(!validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: "x" } }), "ui harus boolean");
+const D = { base: s, shiftKey: "2026-12-03#1", stepsAt: 12, shift: "red" };
+assert.ok(validDoc(D));
+assert.ok(validDoc({ ...D, shiftKey: null, stepsAt: 0, missed: true }));
+assert.ok(!validDoc({ ...D, shiftKey: "kemarin" }), "shiftKey harus tanggal#shift");
+assert.ok(!validDoc({ ...D, stepsAt: -1 }), "stepsAt tidak negatif");
+assert.ok(validDoc({ ...D, ui: { schem: false, isol: true } }));
+assert.ok(!validDoc({ ...D, ui: { schem: "x" } }), "ui harus boolean");
+// dokumen versi timer: posisi sekarang jadi base, menunggu dijangkarkan ke shift
+const legacy = { base: s, epoch: 0, cycle: 48, running: true, shift: "white", ui: { schem: true } };
+const m = migrateDoc(legacy, 48000 * 7 + 500);
+assert.deepEqual(m, { base: advance(s, 7), shiftKey: null, stepsAt: 0, shift: "white", ui: { schem: true } });
+assert.ok(validDoc(m));
+assert.equal(migrateDoc({ ...legacy, running: false }, 1e9).base, s, "dijeda: posisi tetap");
+assert.equal(migrateDoc(D, 1e9), D, "dokumen baru tidak diubah");
 
 // Full out hanya dari Out line, dan harus OK
 s = initialState(layout);

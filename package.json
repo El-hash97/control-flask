@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build:page": "node build.mjs",
-    "test": "node test/engine.test.mjs"
+    "test": "node test/engine.test.mjs && node test/shikake.test.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0"

@@ -92,14 +92,15 @@ Di layout juga ada dua transfer car (kiri dan tengah) beserta relnya, yang ikut 
 - File itu dihasilkan oleh `build.mjs` (Node) yang memakai kit dari skill *anatomy* (`iso-kit.mjs`) untuk gambar flask, rel, transfer car, dan flask 3D di popup.
 - Posisi slot diambil sekali dari Excel, lalu disimpan sebagai data di repo.
 - Data disimpan bersama di **Neon Postgres** (tabel `flask_doc`, satu baris dokumen JSON) lewat fungsi Vercel `/api/state` (GET + PUT dengan nomor versi). Semua perangkat melihat data yang sama; perangkat memeriksa perubahan tiap 5 detik.
-- Posisi flask dihitung dari waktu: `posisi = advance(base, langkah sejak epoch)`, jadi layar yang hanya menonton tidak menulis ke database. Yang menulis: edit flask, jalan/jeda, cycle time, shift, import, dan reset.
+- Posisi flask dihitung dari papan Shikake: `posisi = advance(base, langkah Shikake − stepsAt)`, jadi layar yang hanya menonton tidak menulis ke database. Yang menulis: edit flask, shift, import, reset, dan tutup buku di pergantian shift. Detail: `docs/plan-integrasi-shikake.md`.
+- `GET /api/state` ikut membawa papan Shikake (`SHIKAKE_URL`, default `https://kanban-produksi.vercel.app`), diambil di server.
 - Tanpa server (file dibuka langsung / server statis), aplikasi memakai **localStorage** di browser itu.
 - Kondisi awal Drag/Cope diambil dari lembar "Pengecekan Bibir Flask" Red Shift 5 November 2026 (X dan segitiga = NG).
 - Git lokal, **commit di setiap perubahan**.
 
 ## 6. Animasi
 
-**Mode: ilustrasi.** Loop berjalan otomatis dengan timer, sehingga posisi di layar tidak mengikuti line asli. Data posisi dipisah dari pemicu langkah, jadi nanti timer bisa diganti tombol cycle atau sinyal mesin (mode "mengikuti cycle nyata") tanpa membongkar tampilan.
+**Mode: mengikuti Shikake.** Pemicu langkah adalah plan dan line stop di Shikake (papan produksi): **1 lot kecil = 5 langkah flask**, lot yang sedang berjalan maju 1 langkah tiap takt. Istirahat, line stop, dan STOP yang masih berjalan menghentikan flask; koreksi di Shikake membuat posisi ikut terkoreksi (bisa mundur).
 
 ### Alur satu putaran
 
@@ -119,16 +120,17 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 
 ### Kontrol
 
-- **Cycle time 48 detik**: flask maju 1 langkah setiap 48 detik. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
-- Cycle time bisa diubah di Pengaturan (5–600 detik).
-- Tombol **⏯ Jalan/Jeda** di bar atas, di sebelah ⚙.
+- **Takt dari Shikake** (default 48 detik), ditampilkan di Pengaturan tanpa bisa diubah. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
+- **Badge status** di bar atas: Lot yang berjalan / Line stop / Istirahat / Di luar shift / Belum ada plan / Plan selesai / Shikake offline. Tidak ada tombol Jalan/Jeda.
+- Saat Shikake tidak bisa dihubungi, flask diam di posisi terakhir lalu mengejar setelah tersambung lagi.
+- **Tutup buku** otomatis di pergantian shift (07:00 / 19:00). Kalau terlewat (Shikake sudah direset sebelum ada layar yang menyala), muncul peringatan "cek posisi flask manual" sampai ada edit manual.
 - Posisi terakhir disimpan di localStorage, jadi setelah halaman dimuat ulang animasi melanjutkan dari posisi itu. **Reset** mengembalikan layout ke susunan Excel.
 - Popup flask yang sedang terbuka ikut memperbarui posisinya saat flask berpindah.
 - Animasi berhenti sendiri saat *reduced motion* aktif atau tab tidak terlihat.
 
 ## 7. Belum termasuk (tahap berikutnya)
 
-- Animasi yang mengikuti cycle nyata (tombol cycle, cycle time, atau sinyal PLC/sensor).
+- Sinyal langsung dari PLC/sensor (sekarang mengikuti plan + line stop di Shikake).
 - Riwayat atau log perubahan.
 - Pemakaian di banyak perangkat (perlu server + database).
 - PIN untuk Pengaturan.

@@ -118,7 +118,8 @@ function setView(v) {
   prefs.view = view; savePrefs();
   document.body.dataset.view = view;
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
-  document.body.style.setProperty("--iso-skew", `${G.iso.skew}deg`);
+  $("#callouts").setAttribute("transform", floorTf());
+  placeStage();
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   for (const name in carY) setCar(name, carY[name]);
@@ -189,9 +190,9 @@ function renderLive(run) {
   const x = first.x - 34, y = first.y - 31, w = last.x - first.x + 68, h = 62;
   $("#live").innerHTML = `<rect class="live-band${run ? "" : " paused"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`;
   // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
-  let [bx, by] = toScreen(x, y);
-  by -= view === "iso" ? G.iso.zk * G.iso.h * 2 + 40 : 34;
-  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})${view === "iso" ? ` skewY(${G.iso.skew})` : ""}"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
+  // lencana di koordinat denah; di 3D grup #live-badge dipetakan ke lantai (rebah, seperti label line)
+  $("#live-badge").setAttribute("transform", floorTf());
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${x} ${y - (view === "iso" ? 84 : 34)})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
 <circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${PER_LINE}</text>
 ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
   tickCountdown();
@@ -724,7 +725,8 @@ const calloutEls = CALLOUTS.map(() => {
 });
 function drawCallouts() {
   CALLOUTS.forEach((c, i) => {
-    const g = calloutEls[i], [lx, ly] = c.pos[view], t = $(".co-text", g);
+    // 3D: callout memakai koordinat denah (top view) dan grup #callouts dipetakan ke lantai, jadi rebah seperti label line
+    const g = calloutEls[i], [lx, ly] = c.pos.top, t = $(".co-text", g);
     const s = c.text();
     if (t.textContent !== s) t.textContent = s;
     const w = t.getComputedTextLength() + 34;
@@ -733,14 +735,11 @@ function drawCallouts() {
     t.setAttribute("x", lx + 24); t.setAttribute("y", ly + 13);
     $(".co-tick", g).setAttribute("cx", lx + 13); $(".co-tick", g).setAttribute("cy", ly + 13);
     // 3D: label jadi papan tegak yang miring searah line, berporos di sudut kiri atasnya
-    const board = view === "iso" ? `translate(${lx} ${ly}) skewY(${G.iso.skew}) translate(${-lx} ${-ly})` : "";
-    for (const el of [$(".co-box", g), t, $(".co-tick", g)]) el.setAttribute("transform", board);
-    let [tx, ty] = toScreen(...c.at());
-    if (view === "iso") ty -= G.iso.zk * c.lift;
+    const [tx, ty] = c.at();
     // garis keluar dari tepi label yang paling dekat ke target
     const sx = Math.min(Math.max(tx, lx + 13), lx + w - 13), sy = ty < ly ? ly : ty > ly + 26 ? ly + 26 : ly + 13;
     const ex = tx < lx ? lx : tx > lx + w ? lx + w : sx;
-    const d = c.elbow && c.elbow[view] ? `M${lx + w} ${ly + 13}H${tx.toFixed(1)}V${ty.toFixed(1)}` : `M${(sy === ly + 13 ? ex : sx).toFixed(1)} ${sy}L${tx.toFixed(1)} ${ty.toFixed(1)}`;
+    const d = c.elbow && c.elbow.top ? `M${lx + w} ${ly + 13}H${tx.toFixed(1)}V${ty.toFixed(1)}` : `M${(sy === ly + 13 ? ex : sx).toFixed(1)} ${sy}L${tx.toFixed(1)} ${ty.toFixed(1)}`;
     $(".co-line", g).setAttribute("d", d);
     $(".co-end", g).setAttribute("cx", tx.toFixed(1)); $(".co-end", g).setAttribute("cy", ty.toFixed(1));
   });
@@ -827,9 +826,13 @@ function drawConsole() {
 }
 function consoleFrame(u) { curU = u; carCursor(); cycleCursor(); moveSchem(); drawCallouts(); }
 // lapisan konsol memakai satuan peta (1920 × 950), diskalakan sama dengan SVG (viewBox meet)
+// matriks lantai iso (denah → layar), sama dengan grup .static
+function floorTf() { return view === "iso" ? `matrix(${G.iso.m.join(" ")})` : ""; }
 function placeStage() {
   const r = $(".map").getBoundingClientRect(), m = $("main").getBoundingClientRect(), s = Math.min(r.width / G.W, r.height / G.H);
-  $(".stage").style.transform = `translate(${(r.left - m.left + (r.width - G.W * s) / 2).toFixed(1)}px, ${(r.top - m.top + (r.height - G.H * s) / 2).toFixed(1)}px) scale(${s.toFixed(4)})`;
+  // 3D: seluruh konsol ikut matriks lantai, jadi panel rebah di posisi denahnya seperti line
+  const floor = view === "iso" ? ` matrix(${G.iso.m.join(",")})` : "";
+  $(".stage").style.transform = `translate(${(r.left - m.left + (r.width - G.W * s) / 2).toFixed(1)}px, ${(r.top - m.top + (r.height - G.H * s) / 2).toFixed(1)}px) scale(${s.toFixed(4)})${floor}`;
 }
 
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));

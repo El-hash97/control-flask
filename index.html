@@ -1204,13 +1204,7 @@ function moveSchem() {
 }
 
 // callout: label di ruang kosong (beda untuk top view dan 3D), garis tipis ke bagian yang disebut
-function carPhase() {
-  if (!anim || !anim.line) return "standby";
-  return curU < 0.25 ? "ambil di F/Closing" : curU < 0.55 ? `antar ke Line ${anim.line}` : curU < 0.8 ? `dorong ke Line ${anim.line}` : "kembali";
-}
 const CALLOUTS = [
-  { at: () => [G.cars.mid.x, carY.mid], lift: 10, pos: { top: [858, 40], iso: [780, 166] },
-    text: () => `Car tengah · ${carPhase()}` },
   { at: () => [G.slots[STATION].x, G.slots[STATION].y], lift: 18, pos: { top: [1180, 724], iso: [1700, 688] }, elbow: { top: true },
     text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun 70 · kosong" : `Stasiun 70 · flask ${pad2(no)} ${isNG(state, no) ? "NG, ditukar" : "OK"}`; },
     alert: () => state.slots[STATION] != null && isNG(state, state.slots[STATION]) },

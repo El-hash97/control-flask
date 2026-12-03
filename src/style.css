@@ -283,6 +283,17 @@ body[data-view="iso"] .console { left: 1080px; top: 172px; }
 .sc-car { fill: none; stroke: var(--tomato); stroke-width: 7; }
 /* tombol isolasi subsistem */
 .subsys { display: grid; align-content: start; gap: 10px; }
+.subsys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.schem-toggle { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 999px;
+  background: #FBF8F1; color: var(--text-2); font-size: 12px; font-weight: 600; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.schem-toggle::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+.schem-toggle[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: var(--oat-2); }
+.schem-toggle[aria-pressed="true"]::before { background: var(--tomato); border-color: var(--tomato); }
+.schem-toggle:hover { background: var(--raised); color: var(--forest-ink); } .schem-toggle[aria-pressed="true"]:hover { background: var(--forest-2); color: var(--oat-2); }
+/* skema disembunyikan: panel hanya berisi tombol isolasi */
+.control[data-schem="off"] { width: 470px; grid-template-columns: 1fr; }
+.control[data-schem="off"] .schem { display: none; }
+.control[data-schem="off"] .subsys { box-shadow: none; }
 .sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .sub-grid button { height: 44px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 10px; background: #FBF8F1; color: var(--text-2); font-weight: 500; font-size: 13px;
   transition: background-color 150ms var(--ease), color 150ms var(--ease); }

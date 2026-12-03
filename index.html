@@ -395,6 +395,17 @@ body[data-view="iso"] .console { left: 1080px; top: 172px; }
 .sc-car { fill: none; stroke: var(--tomato); stroke-width: 7; }
 /* tombol isolasi subsistem */
 .subsys { display: grid; align-content: start; gap: 10px; }
+.subsys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.schem-toggle { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 999px;
+  background: #FBF8F1; color: var(--text-2); font-size: 12px; font-weight: 600; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.schem-toggle::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+.schem-toggle[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: var(--oat-2); }
+.schem-toggle[aria-pressed="true"]::before { background: var(--tomato); border-color: var(--tomato); }
+.schem-toggle:hover { background: var(--raised); color: var(--forest-ink); } .schem-toggle[aria-pressed="true"]:hover { background: var(--forest-2); color: var(--oat-2); }
+/* skema disembunyikan: panel hanya berisi tombol isolasi */
+.control[data-schem="off"] { width: 470px; grid-template-columns: 1fr; }
+.control[data-schem="off"] .schem { display: none; }
+.control[data-schem="off"] .subsys { box-shadow: none; }
 .sub-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .sub-grid button { height: 44px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 10px; background: #FBF8F1; color: var(--text-2); font-weight: 500; font-size: 13px;
   transition: background-color 150ms var(--ease), color 150ms var(--ease); }
@@ -485,7 +496,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
     </section>
     <section class="panel control" aria-label="Skema dan isolasi subsistem">
       <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 1920 950" aria-hidden="true"></svg></figure>
-      <div class="subsys"><span class="eyebrow">Isolasi subsistem</span>
+      <div class="subsys"><div class="subsys-head"><span class="eyebrow">Isolasi subsistem</span><button type="button" class="schem-toggle" data-schem-toggle aria-pressed="true">Skema 2D</button></div>
         <div class="sub-grid"><button type="button" data-sub-area="A" aria-pressed="false">Line A</button><button type="button" data-sub-area="B" aria-pressed="false">Line B</button><button type="button" data-sub-area="T" aria-pressed="false">Line atas</button><button type="button" data-sub-area="C" aria-pressed="false">Cooling</button><button type="button" data-sub-area="K" aria-pressed="false">Barashi</button><button type="button" data-sub-area="car" aria-pressed="false">Transfer car</button><button type="button" data-sub-area="F" aria-pressed="false">Full out</button><button type="button" data-sub-area="O" aria-pressed="false">Out line</button></div>
       </div>
     </section>
@@ -1398,6 +1409,17 @@ function setCam(name, animate = true) {
   camAnim = requestAnimationFrame(go);
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
+
+// skema 2D bisa disembunyikan; pilihan disimpan di prefs
+const ctlPanel = $(".control"), schemBtn = $("[data-schem-toggle]");
+function setSchem(on) {
+  prefs.schem = on; savePrefs();
+  ctlPanel.dataset.schem = on ? "on" : "off";
+  schemBtn.setAttribute("aria-pressed", String(on));
+  schemBtn.title = on ? "Sembunyikan skema alur 2D" : "Tampilkan skema alur 2D";
+}
+schemBtn.addEventListener("click", () => setSchem(!prefs.schem));
+setSchem(prefs.schem !== false);
 
 function drawConsole() {
   if (!anim) curU = profile ? 1 : 0;

@@ -675,6 +675,17 @@ function setCam(name, animate = true) {
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
 
+// skema 2D bisa disembunyikan; pilihan disimpan di prefs
+const ctlPanel = $(".control"), schemBtn = $("[data-schem-toggle]");
+function setSchem(on) {
+  prefs.schem = on; savePrefs();
+  ctlPanel.dataset.schem = on ? "on" : "off";
+  schemBtn.setAttribute("aria-pressed", String(on));
+  schemBtn.title = on ? "Sembunyikan skema alur 2D" : "Tampilkan skema alur 2D";
+}
+schemBtn.addEventListener("click", () => setSchem(!prefs.schem));
+setSchem(prefs.schem !== false);
+
 function drawConsole() {
   if (!anim) curU = profile ? 1 : 0;
   drawHero(); drawCarChart(); drawCycle(); drawSchem(); drawCallouts(); applyFocus();

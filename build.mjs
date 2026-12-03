@@ -196,7 +196,9 @@ const ISO = k.fitProjection([[0, 0, 0], [W, 0, 0], [0, H, 0], [W, H, 0], [0, 0, 
 {
   const { sinA, cosA, sinE, cosE, k: K } = k.cameraOf(ISO);
   // matriks afine lantai (x,y,0) → layar; zk = layar px per satuan tinggi; v = arah ke penonton untuk urutan gambar
-  G.iso = { m: [sinA * K, cosA * sinE * K, -cosA * K, sinA * sinE * K, ...ISO.origin].map((n) => +n.toFixed(5)), zk: +(cosE * K).toFixed(5), v: [+cosA.toFixed(5), +sinA.toFixed(5)], h: 16 };
+  G.iso = { m: [sinA * K, cosA * sinE * K, -cosA * K, sinA * sinE * K, ...ISO.origin].map((n) => +n.toFixed(5)), zk: +(cosE * K).toFixed(5), v: [+cosA.toFixed(5), +sinA.toFixed(5)], h: 16,
+    // kemiringan papan tegak yang sejajar arah line (sumbu x lantai) di layar, untuk label/konsol 3D
+    skew: +(Math.atan2(cosA * sinE, sinA) * 180 / Math.PI).toFixed(2) };
 }
 const ISO0 = { ...ISO, origin: [0, 0] };
 function flaskSprite() {

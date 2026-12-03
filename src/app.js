@@ -118,6 +118,7 @@ function setView(v) {
   prefs.view = view; savePrefs();
   document.body.dataset.view = view;
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
+  document.body.style.setProperty("--iso-skew", `${G.iso.skew}deg`);
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   for (const name in carY) setCar(name, carY[name]);
@@ -190,7 +191,7 @@ function renderLive(run) {
   // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
   let [bx, by] = toScreen(x, y);
   by -= view === "iso" ? G.iso.zk * G.iso.h * 2 + 40 : 34;
-  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})${view === "iso" ? ` skewY(${G.iso.skew})` : ""}"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
 <circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${PER_LINE}</text>
 ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
   tickCountdown();
@@ -731,6 +732,9 @@ function drawCallouts() {
     $(".co-box", g).setAttribute("x", lx); $(".co-box", g).setAttribute("y", ly); $(".co-box", g).setAttribute("width", w.toFixed(0));
     t.setAttribute("x", lx + 24); t.setAttribute("y", ly + 13);
     $(".co-tick", g).setAttribute("cx", lx + 13); $(".co-tick", g).setAttribute("cy", ly + 13);
+    // 3D: label jadi papan tegak yang miring searah line, berporos di sudut kiri atasnya
+    const board = view === "iso" ? `translate(${lx} ${ly}) skewY(${G.iso.skew}) translate(${-lx} ${-ly})` : "";
+    for (const el of [$(".co-box", g), t, $(".co-tick", g)]) el.setAttribute("transform", board);
     let [tx, ty] = toScreen(...c.at());
     if (view === "iso") ty -= G.iso.zk * c.lift;
     // garis keluar dari tepi label yang paling dekat ke target

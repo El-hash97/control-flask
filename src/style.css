@@ -384,3 +384,12 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 /* KPI OK */
 .sw[data-st="ok"] .sw-frame { fill: var(--steel); stroke: var(--green); stroke-width: 2.5; }
 .kpi-bar [data-bar="ok"] { background: var(--green); }
+
+/* mode 3D: konsol dan panel skema/isolasi jadi papan tegak yang miring searah line, dengan tebal di sisinya */
+body[data-view="iso"] .console, body[data-view="iso"] .control {
+  transform: skewY(var(--iso-skew, 15deg));
+  box-shadow: 6px 6px 0 -1px #B9AE95, 10px 10px 0 -2px #A39878, 0 18px 30px rgba(20,53,38,.18); }
+/* konsol di jalur kosong antara KPI dan line atas: diperkecil supaya tidak menutupi flask */
+body[data-view="iso"] .console { left: 1090px; top: 196px; transform-origin: 0 0; transform: skewY(var(--iso-skew, 15deg)) scale(.8); }
+body[data-view="iso"] .control { transform-origin: 100% 100%; }
+body[data-view="iso"] #callouts .co-box { filter: drop-shadow(4px 4px 0 #A39878); }

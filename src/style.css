@@ -372,3 +372,11 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .secondary:hover { background: var(--raised); }
 [data-confirm-yes][data-tone="danger"] { background: var(--tomato); color: #fff; }
 [data-confirm-yes][data-tone="danger"]:hover { background: var(--tomato-deep); }
+
+/* drag & drop tukar flask */
+.map { touch-action: none; }
+.fl.dragging { pointer-events: none; filter: drop-shadow(0 10px 14px rgba(20,53,38,.35)); cursor: grabbing; }
+.fl.drop-target .frame, .fl.drop-target .frame3d > .iso-edge { stroke: var(--green); stroke-width: 3; stroke-dasharray: 5 3; }
+.fl.drop-hover .frame, .fl.drop-hover .frame3d > .iso-edge { stroke-width: 5; stroke-dasharray: none; }
+.fl.drop-hover { filter: drop-shadow(0 0 8px rgba(47,122,82,.8)); }
+.swap-hint { align-self: center; color: var(--muted); font-size: 12px; }

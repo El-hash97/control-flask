@@ -169,7 +169,8 @@ function place(no, pose, st) {
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${ng ? `, ${ngParts(c)}` : ""}`);
 }
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
-function canRun() { return doc.running && !$("#dlg-settings").open; }
+let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
+function canRun() { return doc.running && !$("#dlg-settings").open && !dragging; }
 const canAnimate = () => !document.hidden && !reduce.matches;
 function renderTools() {
   const run = canRun();
@@ -444,6 +445,7 @@ function fillFlask() {
   box.innerHTML = !ng ? "" : standby.length
     ? standby.map((id) => `<button type="button" class="swap-btn" data-from="${id}">Ganti dengan ${pad2(state.slots[id])} (${id.replace("0", "")})</button>`).join("")
     : `<span class="swap-none">Full out kosong, belum ada pengganti</span>`;
+  if (ng && standby.length) box.insertAdjacentHTML("beforeend", `<span class="swap-hint">atau seret standby ke flask ini di peta</span>`);
 }
 $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
   const b = e.target.closest("[data-from]");
@@ -452,7 +454,57 @@ $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
   ask({ title: `Ganti flask ${pad2(no)}?`, text: `Flask ${pad2(no)} (NG) diganti standby ${pad2(standby)} dari Full out ${b.dataset.from.replace("0", "")}. Flask ${pad2(no)} pindah ke Out line.`, yes: `Ganti dengan ${pad2(standby)}`, tone: "go" })
     .then((ok) => { if (!ok) return; dlgFlask.close(); doSwap(no, b.dataset.from); });
 });
-layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g) openFlask(+g.dataset.no); });
+layer.addEventListener("click", (e) => { const g = e.target.closest(".fl"); if (g && !dropped) openFlask(+g.dataset.no); dropped = false; });
+
+// ---------- tukar lewat drag & drop: seret standby (Full out) ke flask NG di line, atau sebaliknya
+let dropped = false;
+const svgMap = $(".map");
+const toSvg = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgMap.getScreenCTM().inverse()); return [p.x, p.y]; };
+const standbyOK = (no) => whereIs(state, no).status === "fullout" && !isNG(state, no);
+const ngInline = (no) => whereIs(state, no).status === "inline" && isNG(state, no);
+// pasangan sah: [flask NG di line, slot Full out]
+function pairOf(a, b) {
+  if (standbyOK(a) && ngInline(b)) return [b, whereIs(state, a).slot];
+  if (ngInline(a) && standbyOK(b)) return [a, whereIs(state, b).slot];
+  return null;
+}
+layer.addEventListener("pointerdown", (e) => {
+  const g = e.target.closest(".fl"), no = g && +g.dataset.no;
+  if (!g || e.button !== 0 || anim || !(standbyOK(no) || ngInline(no))) return;
+  dragging = { g, no, start: toSvg(e), base: g.getAttribute("transform"), moved: false, over: null, id: e.pointerId };
+});
+layer.addEventListener("pointermove", (e) => {
+  const d = dragging;
+  if (!d || e.pointerId !== d.id) return;
+  const [x, y] = toSvg(e), dx = x - d.start[0], dy = y - d.start[1];
+  if (!d.moved) {
+    if (Math.hypot(dx, dy) < 6) return; // di bawah 6 px masih dianggap klik
+    d.moved = true;
+    layer.setPointerCapture(e.pointerId);
+    d.g.classList.add("dragging"); layer.append(d.g); // di atas flask lain
+    for (const [no, el] of flaskEls) el.classList.toggle("drop-target", no !== d.no && !!pairOf(d.no, no));
+    clearTimeout(timer); renderTools();
+  }
+  d.g.setAttribute("transform", `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) ${d.base}`);
+  const hit = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest?.(".fl")).find((el) => el && el !== d.g && el.classList.contains("drop-target"));
+  if (hit !== d.over) { d.over?.classList.remove("drop-hover"); hit?.classList.add("drop-hover"); d.over = hit; }
+});
+function endDrag(e) {
+  const d = dragging;
+  if (!d || (e && e.pointerId !== d.id)) return;
+  dragging = null;
+  flaskEls.forEach((el) => el.classList.remove("drop-target", "drop-hover", "dragging"));
+  if (!d.moved) return schedule();
+  dropped = true; // jangan buka popup dari klik setelah seret
+  render(); // flask kembali ke tempatnya dulu
+  const pair = d.over && pairOf(d.no, +d.over.dataset.no);
+  if (!pair) return schedule();
+  const [ng, from] = pair, standby = state.slots[from];
+  ask({ title: `Ganti flask ${pad2(ng)}?`, text: `Flask ${pad2(ng)} (NG) diganti standby ${pad2(standby)} dari Full out ${from.replace("0", "")}. Flask ${pad2(ng)} pindah ke Out line.`, yes: `Ganti dengan ${pad2(standby)}`, tone: "go" })
+    .then((ok) => (ok ? doSwap(ng, from) : schedule()));
+}
+layer.addEventListener("pointerup", endDrag);
+layer.addEventListener("pointercancel", endDrag);
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
 function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) fillNow(); }

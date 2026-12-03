@@ -149,29 +149,29 @@ main { position: relative; }
 .overlay { position: absolute; top: 12px; right: 20px; display: grid; justify-items: end; gap: 8px; transform-origin: top right; scale: var(--ui, 1); }
 
 /* KPI: satu panel bersegmen, tiap segmen angka + konteks + bar kapasitas */
-.kpis { display: grid; grid-template-columns: repeat(4, 160px); border: 1px solid var(--hair); border-radius: 16px;
+.kpis { display: grid; grid-template-columns: repeat(4, 176px); border: 1px solid var(--hair); border-radius: 16px;
   background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); overflow: hidden; }
-.kpi { position: relative; display: grid; grid-template-rows: auto auto auto; gap: 2px; padding: 10px 16px 14px; border: 0; background: none;
+.kpi { position: relative; display: grid; grid-template-rows: auto auto auto; gap: 4px; padding: 12px 18px 16px; border: 0; background: none;
   text-align: left; transition: background-color 150ms var(--ease); }
 .kpi + .kpi { box-shadow: inset 1px 0 0 var(--hair); }
 .kpi:hover { background: var(--raised); }
 .kpi:focus-visible { outline-offset: -2px; }
 .kpi-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-2); }
 .kpi-label .sw { width: 20px; height: 18px; }
-.kpi b { font-size: 30px; line-height: 34px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.kpi-sub { font-size: 11px; line-height: 16px; color: var(--muted); white-space: nowrap; }
-.kpi-bar { position: absolute; left: 16px; right: 16px; bottom: 7px; height: 3px; border-radius: 2px; background: #f0f0f1; overflow: hidden; }
+.kpi b { font-size: 34px; line-height: 38px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+.kpi-bar { position: absolute; left: 18px; right: 18px; bottom: 8px; height: 3px; border-radius: 2px; background: #f0f0f1; overflow: hidden; }
 .kpi-bar i { display: block; height: 100%; background: var(--edge); transform-origin: left; transform: scaleX(0); transition: transform 300ms var(--ease); }
 .kpi-bar [data-bar="fullout"] { background: var(--green); } .kpi-bar [data-bar="outline"] { background: var(--orange); } .kpi-bar [data-bar="ng"] { background: var(--red); }
 .kpi[data-alert] { background: #fef2f2; }
 .kpi[data-alert] b { color: #b91c1c; }
 .kpi[data-alert] .kpi-sub { color: #b91c1c; }
 
-.warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; height: 40px; border: 1px solid #fecaca; border-radius: 12px; white-space: nowrap;
+.warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; height: 44px; border: 1px solid #fecaca; border-radius: 12px; white-space: nowrap;
   background: #fef2f2; color: #b91c1c; font-weight: 500; }
 .warn[hidden] { display: none; }
 .tools { display: flex; align-items: center; gap: 8px; }
-.tool { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--text-2);
+.tool { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--text-2);
   box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .tool:hover { background: var(--raised); color: var(--text); }
 .tool:active { transform: scale(.97); }
@@ -309,7 +309,7 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 
 /* tombol segmen Top view / 3D isometrik */
 .seg { display: flex; padding: 4px; gap: 4px; border: 1px solid var(--hair); border-radius: 12px; background: var(--bg); }
-.seg button { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+.seg button { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
   color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--hair); }

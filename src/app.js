@@ -133,7 +133,7 @@ function setView(v) {
 
 // ---------- render
 function render() {
-  labels = lotLabels();
+  labels = lotLabels(); shots = shotsNow();
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) { place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); flaskEls.get(no).dataset.area = id[0] === "R" ? "C" : id[0]; } }
   state.outline.forEach((no, i) => { place(no, outlinePose(i, state.outline.length), "outline"); flaskEls.get(no).dataset.area = "O"; });
   sortDepth();
@@ -161,7 +161,9 @@ function render() {
   const warn = empty ? `${empty} posisi line kosong, isi lewat Pengaturan`
     : c.fullout === 0 ? (ngInline ? "Full out kosong, flask NG belum bisa ditukar" : "Full out kosong, minimal 2 standby")
     : c.fullout < 2 ? `Full out tinggal ${c.fullout}, minimal 2 standby` : "";
-  const warnAll = [doc.missed && "Tutup buku shift terlewat, cek posisi flask manual", warn].filter(Boolean).join(" · ");
+  const lv = Object.values(shots).map(shotLevel), nMax = lv.filter((l) => l === "max").length, nWarn = lv.filter((l) => l === "warn").length;
+  const shotWarn = [nMax && `${nMax} flask capai ${SHOT_MAX} shoot`, nWarn && `${nWarn} flask ≥ ${SHOT_WARN} shoot`].filter(Boolean).join(", ");
+  const warnAll = [doc.missed && "Tutup buku shift terlewat, cek posisi flask manual", warn, shotWarn].filter(Boolean).join(" · ");
   $(".warn span").textContent = warnAll;
   $(".warn").hidden = !warnAll;
   renderTools();
@@ -177,12 +179,14 @@ function place(no, pose, st) {
   g._a3.toggleAttribute("data-ng", c.cope === "NG"); // 3D: hanya bagian yang NG (cope di atas, drag di bawah)
   g._b3.toggleAttribute("data-ng", c.drag === "NG");
   const lot = st === "inline" ? labels[no] : null;
-  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}`);
+  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}, ${shots[no] ?? 0} shoot`);
   showLot(g, lot);
+  const sl = shotLevel(shots[no] ?? 0);
+  if (sl) g.dataset.shot = sl; else delete g.dataset.shot;
 }
 // ---------- label lot Shikake: lot yang sedang berjalan di Shikake masuk ke flask yang baru keluar dari F/Closing (T01)
 // ke awal pouring; label menempel sampai flask selesai Barashi dan kembali ke Mould M/C (T11)
-const CLOSING = "T01", MOULD = "T11";
+const MOULD = "T11";
 let labels = {};
 // hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
 // label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk pouring di langkah shift d.stepsAt+1 … +n
@@ -192,7 +196,7 @@ function lotLabelsFor(d, b, n) {
   for (let i = 1; i <= n; i++) {
     const r = step(s); s = r.state;
     for (const m of r.moves) if (m.to === MOULD) delete out[m.no]; // selesai Barashi: label dilepas
-    const no = r.moves.find((m) => m.from === CLOSING)?.no, l = lotForStep(b, d.stepsAt + i);
+    const no = r.moves.find((m) => m.from === POUR_IN)?.no, l = lotForStep(b, d.stepsAt + i);
     if (no == null) continue;
     if (l && (d.stepsAt + i - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
   }
@@ -200,6 +204,9 @@ function lotLabelsFor(d, b, n) {
 }
 const lotLabels = () => (board && doc.shiftKey === shiftClock(board, now()).key ? lotLabelsFor(doc, board, applied) : { ...(doc.lots ?? {}) });
 // disimpan ke dokumen hanya untuk flask yang masih di line (yang ke Out line/Full out kehilangan labelnya)
+// shoot per flask saat ini: catatan dokumen + flask yang masuk pouring sejak dokumen ditulis
+let shots = {};
+const shotsNow = () => shotsAfter(doc.base, doc.shots, applied);
 const keepInline = (lots, s) => Object.fromEntries(Object.entries(lots).filter(([no]) => whereIs(s, +no).status === "inline"));
 const lotColor = (code) => board?.products?.find((p) => p.code === code)?.color ?? "#64748b";
 function showLot(g, lot) {
@@ -357,7 +364,7 @@ reduce.addEventListener("change", schedule);
 // perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, langkah Shikake saat ini sebagai stepsAt.
 // Edit manual berarti operator sudah memegang posisi, jadi peringatan tutup buku terlewat dihapus.
 function commit(newState, patch = {}) {
-  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), ...patch };
+  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), shots: shotsNow(), ...patch };
   applied = 0; state = newState;
   persist();
 }
@@ -390,7 +397,11 @@ function useBoard(b) {
   const r = board && reconcile(doc, board, now(), advance);
   if (r) {
     // tutup buku: flask yang dicetak di shift lama tetap membawa lotnya (masih di pouring/cooling)
-    if (r.base !== doc.base) r.lots = keepInline(lotLabelsFor(doc, board, Math.max(0, stepsAt(board, board.shiftConfig.endMin) - doc.stepsAt)), r.base);
+    if (r.base !== doc.base) {
+      const n = Math.max(0, stepsAt(board, board.shiftConfig.endMin) - doc.stepsAt);
+      r.lots = keepInline(lotLabelsFor(doc, board, n), r.base);
+      r.shots = shotsAfter(doc.base, doc.shots, n);
+    }
     anim = null; doc = r; state = advance(doc.base, (applied = due())); persist(); render();
   }
   else if (!anim && catchUp()) render();
@@ -499,7 +510,8 @@ function fillFlask() {
 <dt>Status</dt><dd><span class="badge ${w.status}">${STATUS[w.status]}</span></dd>
 <dt>Drag</dt><dd><span class="badge ${c.drag}">${c.drag}</span></dd>
 <dt>Cope</dt><dd><span class="badge ${c.cope}">${c.cope}</span></dd>
-<dt>Posisi</dt><dd>${locOf(no)}</dd>`;
+<dt>Posisi</dt><dd>${locOf(no)}</dd>
+<dt>Shoot</dt><dd>${shotText(no)}</dd>`;
   const fig = $(".flask3d", dlgFlask);
   fig.querySelectorAll("[data-no]").forEach((t) => (t.textContent = pad2(no)));
   fig.dataset.st = w.status;
@@ -597,7 +609,17 @@ layer.addEventListener("pointerup", endDrag);
 layer.addEventListener("pointercancel", endDrag);
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
-function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) fillNow(); }
+function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) { fillNow(); fillShots(); } }
+const shotText = (no) => { const n = shots[no] ?? 0, l = shotLevel(n); return `${n} / ${SHOT_MAX}${l ? ` <span class="badge shot-${l}">${l === "max" ? "Batas tercapai" : "Mendekati batas"}</span>` : ""}`; };
+
+// rekap shoot semua flask, terbanyak dulu; klik baris = isi form Ubah flask
+function fillShots() {
+  const rows = Array.from({ length: TOTAL }, (_, i) => i + 1).sort((a, b) => (shots[b] ?? 0) - (shots[a] ?? 0) || a - b);
+  $("[data-shots]").innerHTML = rows.map((no) => {
+    const n = shots[no] ?? 0, l = shotLevel(n);
+    return `<tr data-no="${no}"${l ? ` class="shot-${l}"` : ""}><td>${pad2(no)}</td><td>${n}</td><td><i style="width:${Math.min(100, n / SHOT_MAX * 100).toFixed(1)}%"></i></td></tr>`;
+  }).join("");
+}
 
 // ---------- pengaturan
 const form = $("form", dlgSet), f = form.elements;
@@ -605,7 +627,7 @@ f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
 function openSettings(no = 1) {
   f.no.value = no; $("[data-takt]").textContent = board ? `${taktSec()} detik (dari Shikake)` : "— (Shikake tidak tersedia)"; msg("");
-  loadFlaskIntoForm();
+  loadFlaskIntoForm(); fillShots();
   dlgSet.showModal();
   schedule();
 }
@@ -613,7 +635,7 @@ dlgSet.addEventListener("close", schedule);
 function loadFlaskIntoForm() {
   const no = +f.no.value, w = whereIs(state, no);
   const c = condOf(state, no);
-  f.status.value = w.status; f.drag.value = c.drag; f.cope.value = c.cope;
+  f.status.value = w.status; f.drag.value = c.drag; f.cope.value = c.cope; f.shots.value = shots[no] ?? 0;
   form.dataset.loaded = w.slot || "";
   fillSlots(w.slot); fillNow();
 }
@@ -630,6 +652,7 @@ function fillSlots(current) {
   else { const empty = ids.find((id) => state.slots[id] == null); if (empty) f.slot.value = empty; }
 }
 f.no.addEventListener("change", () => { msg(""); loadFlaskIntoForm(); });
+$("[data-shots]").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-no]"); if (!tr) return; f.no.value = tr.dataset.no; msg(""); loadFlaskIntoForm(); f.shots.focus(); });
 form.addEventListener("change", (e) => { if (e.target.name === "status") fillSlots(whereIs(state, +f.no.value).slot); });
 $("[data-save]").addEventListener("click", () => {
   const no = +f.no.value, c = condOf(state, no);
@@ -648,7 +671,9 @@ function saveFlask() {
   if (slot && slot === form.dataset.loaded) slot = whereIs(state, no).slot || slot;
   const r = applyEdit(state, { no, status: f.status.value, slot, drag: f.drag.value, cope: f.cope.value });
   if (r.error) return msg(r.error);
-  commit(r.state); render();
+  const shot = f.shots.valueAsNumber;
+  if (!Number.isInteger(shot) || shot < 0 || shot > 99999) return msg("Shoot aktual harus bilangan bulat 0–99999.");
+  commit(r.state, { shots: { ...shotsNow(), [no]: shot } }); render();
   form.dataset.loaded = whereIs(state, no).slot || "";
   fillSlots(form.dataset.loaded); msg("Tersimpan.", true);
 }

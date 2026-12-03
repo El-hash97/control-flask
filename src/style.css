@@ -154,6 +154,19 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 .fl[data-ng] .plate { stroke: var(--tomato); stroke-width: 1.6; }
 @keyframes ng { from { fill: var(--tomato); stroke: var(--tomato-ink); } to { fill: var(--tomato-bg); stroke: var(--tomato); } }
 .fl:hover .frame, .fl:focus-visible .frame { stroke-width: 2.6; }
+/* shoot: plat nomor kuning mulai 900, merah di batas 1000 */
+.fl[data-shot="warn"] .plate, .fl[data-shot="warn"] .plate3d > .iso-top { fill: #FCD34D; }
+.fl[data-shot="max"] .plate, .fl[data-shot="max"] .plate3d > .iso-top { fill: #F87171; }
+.badge.shot-warn { background: #FEF3C7; color: #92400E; } .badge.shot-max { background: #FEE2E2; color: #B91C1C; }
+.settings input[name="shots"] { width: 120px; }
+.shots-box { max-height: 260px; overflow: auto; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); }
+.shots-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+.shots-t th { position: sticky; top: 0; background: var(--card); text-align: left; padding: 6px 10px; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--hair); }
+.shots-t td { padding: 4px 10px; border-bottom: 1px solid var(--hair); }
+.shots-t td:last-child { width: 50%; } .shots-t td i { display: block; height: 6px; border-radius: 3px; background: var(--forest); }
+.shots-t tbody tr { cursor: pointer; } .shots-t tbody tr:hover { background: var(--oat-3, #eee); }
+.shots-t tr.shot-warn { background: #FEF3C7; } .shots-t tr.shot-warn td i { background: #D97706; }
+.shots-t tr.shot-max { background: #FEE2E2; } .shots-t tr.shot-max td i { background: #DC2626; }
 
 /* ---- dialog: kepala forest bergaris tomat, badan oatmilk */
 dialog { border: 1px solid var(--hair); border-radius: 16px; padding: 0; background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgba(20,53,38,.18); max-height: 88vh; }

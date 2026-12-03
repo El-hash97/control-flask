@@ -20,6 +20,20 @@ export function advance(state, n) {
   return s;
 }
 
+// Shoot: tiap flask yang keluar dari F/Closing (T01) masuk pouring = 1 shoot. Batas pakai 1000, peringatan mulai 900.
+export const POUR_IN = "T01", SHOT_MAX = 1000, SHOT_WARN = 900;
+export function shotsAfter(state, shots, n) {
+  const out = { ...(shots ?? {}) };
+  let s = state;
+  for (let i = 0; i < n; i++) {
+    const r = step(s); s = r.state;
+    const m = r.moves.find((x) => x.from === POUR_IN);
+    if (m) out[m.no] = (out[m.no] ?? 0) + 1;
+  }
+  return out;
+}
+export const shotLevel = (n) => (n >= SHOT_MAX ? "max" : n >= SHOT_WARN ? "warn" : null);
+
 // Validasi data (dipakai di browser dan di server /api/state).
 const SLOT_RE = /^[ABCRKTF]\d\d$/;
 const okCond = (c) => c === "NG" || (c && typeof c === "object" && Object.keys(c).length > 0 && Object.entries(c).every(([k, v]) => (k === "drag" || k === "cope") && v === "NG"));
@@ -40,6 +54,9 @@ export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
   // lots: label lot Shikake per flask yang dicetak sebelum base ditulis, { "37": "2TR#7" }, opsional
   (d.lots === undefined || (!!d.lots && typeof d.lots === "object" && Object.keys(d.lots).length <= TOTAL &&
     Object.entries(d.lots).every(([no, l]) => +no >= 1 && +no <= TOTAL && typeof l === "string" && /^[A-Za-z0-9]{1,8}#\d{1,4}$/.test(l)))) &&
+  // shots: jumlah shoot per flask { "37": 912 }, opsional (flask tanpa catatan = 0)
+  (d.shots === undefined || (!!d.shots && typeof d.shots === "object" && Object.keys(d.shots).length <= TOTAL &&
+    Object.entries(d.shots).every(([no, v]) => +no >= 1 && +no <= TOTAL && Number.isInteger(v) && v >= 0 && v <= 99999))) &&
   (d.shift === "red" || d.shift === "white") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));

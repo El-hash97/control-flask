@@ -107,3 +107,21 @@ s = applyEdit(s, { no: 34, status: "fullout", slot: "F03", drag: "OK", cope: "OK
 assert.deepEqual(whereIs(s, 34), { status: "fullout", slot: "F03" });
 
 console.log("engine ok");
+
+// shoot: flask yang keluar dari T01 ke pouring dapat +1, flask lain tetap
+{
+  const { shotsAfter, shotLevel, POUR_IN } = await import("../src/engine.mjs");
+  const s0 = initialState(layout);
+  const first = s0.slots[POUR_IN];
+  const one = shotsAfter(s0, { [first]: 899 }, 1);
+  assert.equal(one[first], 900, "flask di F/Closing masuk pouring: +1");
+  assert.equal(Object.values(one).reduce((a, b) => a + b, 0), 900, "hanya satu flask per langkah");
+  assert.equal(Object.values(shotsAfter(s0, {}, 20)).reduce((a, b) => a + b, 0), 20, "20 langkah = 20 shoot");
+  assert.deepEqual([shotLevel(899), shotLevel(900), shotLevel(1000)], [null, "warn", "max"]);
+  const d = { base: s0, shiftKey: null, stepsAt: 0, shift: "red" };
+  assert.ok(validDoc({ ...d, shots: { 1: 0, 88: 1000 } }));
+  assert.ok(!validDoc({ ...d, shots: { 89: 1 } }));
+  assert.ok(!validDoc({ ...d, shots: { 1: -1 } }));
+  assert.ok(!validDoc({ ...d, shots: { 1: 1.5 } }));
+  console.log("shots ok");
+}

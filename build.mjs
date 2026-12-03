@@ -316,8 +316,13 @@ ${read("./src/style.css")}</style></head>
       <label><input type="radio" name="${k}" value="OK"> OK</label>
       <label><input type="radio" name="${k}" value="NG"> NG</label>
     </div>`).join("\n    ")}
+    <label>Shoot aktual <input type="number" name="shots" min="0" max="99999" step="1" inputmode="numeric"></label>
     <p class="err" role="alert"></p>
     <button type="button" class="primary" data-save>Simpan</button>
+  </fieldset>
+  <fieldset><legend>Shoot flask</legend>
+    <p>1 shoot dihitung tiap flask keluar dari F/Closing masuk pouring. Batas 1000 shoot, peringatan mulai 900. Klik baris untuk mengisi shoot aktual di form di atas.</p>
+    <div class="shots-box"><table class="shots-t"><thead><tr><th>Flask</th><th>Shoot</th><th>dari 1000</th></tr></thead><tbody data-shots></tbody></table></div>
   </fieldset>
   <fieldset><legend>Takt time</legend>
     <p>Takt <b data-takt></b>. Flask bergerak mengikuti plan dan line stop di Shikake: 1 lot = 5 flask.</p>

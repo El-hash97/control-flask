@@ -196,6 +196,7 @@ const tickClock = () => {
   const now = new Date(), t = $("[data-clock]");
   t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString();
   $("[data-date]").textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("[data-date-short]").textContent = now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 tickClock(); setInterval(tickClock, 15000);
 const shiftSel = $("[data-shift]");

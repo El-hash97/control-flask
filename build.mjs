@@ -243,7 +243,7 @@ ${read("./src/style.css")}</style></head>
   <span></span>
   <h1>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
   <div class="meta">
-    <span class="date" data-date></span>
+    <span class="date"><span class="date-long" data-date></span><span class="date-short" data-date-short></span></span>
     <time class="clock" data-clock></time>
     <label class="shift">Shift
       <select data-shift><option value="red">Red</option><option value="white">White</option></select>

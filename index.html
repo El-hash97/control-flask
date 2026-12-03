@@ -129,11 +129,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .icon { display: block; flex: none; }
 
 /* ---- navbar: judul di tengah, tanggal/jam/shift/PIC di kanan */
-body > header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px; height: 64px; padding: 0 24px;
+/* kolom kanan minimal selebar isinya: judul bergeser ke kiri bila sempit, tidak pernah tertimpa tanggal */
+body > header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 24px; height: 64px; padding: 0 24px;
   background: var(--card); border-bottom: 1px solid var(--hair); box-shadow: 0 1px 2px rgba(0,0,0,.03); position: relative; z-index: 1; }
 h1 { margin: 0; font-size: clamp(16px, 1.2vw, 22px); line-height: 28px; white-space: nowrap; font-weight: 600; letter-spacing: -.01em; text-align: center; }
 .meta { display: flex; align-items: center; justify-content: flex-end; gap: 16px; white-space: nowrap; color: var(--text-2); }
 .date { font-size: 14px; }
+.date-short { display: none; }
+@media (max-width: 1400px) { .date-long { display: none; } .date-short { display: inline; } .meta { gap: 12px; } }
 .clock { font: 500 16px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
 .shift { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .shift select { height: 32px; padding: 0 28px 0 12px; border: 1px solid var(--hair-strong); border-radius: 8px; font: 500 14px/1 inherit; color: var(--text);
@@ -348,7 +351,7 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
   <span></span>
   <h1>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
   <div class="meta">
-    <span class="date" data-date></span>
+    <span class="date"><span class="date-long" data-date></span><span class="date-short" data-date-short></span></span>
     <time class="clock" data-clock></time>
     <label class="shift">Shift
       <select data-shift><option value="red">Red</option><option value="white">White</option></select>
@@ -765,6 +768,7 @@ const tickClock = () => {
   const now = new Date(), t = $("[data-clock]");
   t.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); t.dateTime = now.toISOString();
   $("[data-date]").textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("[data-date-short]").textContent = now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 tickClock(); setInterval(tickClock, 15000);
 const shiftSel = $("[data-shift]");

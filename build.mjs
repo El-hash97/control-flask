@@ -11,7 +11,7 @@ const X = (x) => +((x - OX) * SX).toFixed(1);
 const Y = (y) => +((y - OY) * SY).toFixed(1);
 const BOX = { w: 50, h: 42 };
 
-const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Kolom kanan", T: "Line atas", F: "Full out" };
+const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Barashi", T: "Line atas", F: "Full out" };
 const stations = layout.labels.filter((l) => Math.abs(l.y - 209) < 2);
 const slots = {};
 for (const s of layout.slots) {
@@ -23,13 +23,13 @@ for (const s of layout.slots) {
     if (s.id === "T11") label = "Line atas · titik pisah cope/drag";
   }
   if (s.id === "R04") label = "Stasiun 70 (penukaran NG)";
-  if (s.id === "K05") label = "Kolom kanan · posisi 43";
+  if (s.id === "K05") label = "Barashi · posisi 43";
   // baris lurus: teks Excel ada yang 1 pt lebih tinggi, jadi Y diambil dari slot pertama barisnya
   const row = { A: "A01", B: "B01", C: "C01", R: "R02" }[s.area];
   const y = row && row !== s.id ? layout.slots.find((t) => t.id === row).y : s.y;
   slots[s.id] = { x: X(s.x), y: Y(y), ...(s.x2 ? { x2: X(s.x2) } : {}), label };
 }
-// kolom kanan dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
+// Barashi (kolom kanan) dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
 const PITCH = 50;
 ["K01", "K02", "K03", "K04"].forEach((id, i) => Object.assign(slots[id], { x: slots.R06.x, y: slots.R06.y - PITCH * (i + 1) }));
 Object.assign(slots.K05, { y: (slots.K03.y + slots.K04.y) / 2 });
@@ -97,6 +97,9 @@ out.push(conveyor("C", S.C01.x - pad, S.R06.x + pad, R.C));
 out.push(conveyor("K", S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
 out.push(conveyor("K", S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
 for (const car of Object.values(G.cars)) out.push(track(car.x, car.y0, car.y1));
+// label Barashi: tegak di sisi kiri kolom kanan, di celah antara alas conveyor dan panel konsol
+{ const bx = S.K01.x - 46, by = (S.K01.y + S.K04.y) / 2;
+  out.push(`<text class="area-label" data-area="K" x="${bx}" y="${by}" text-anchor="middle" transform="rotate(-90 ${bx} ${by})">Barashi</text>`); }
 // lintasan Full out (dua rel horizontal dari Excel)
 const ft = layout.fullOutTrack;
 const fo = []; // subsistem Full out: rel, kotak putus-putus, slot standby, label
@@ -275,7 +278,7 @@ ${read("./src/style.css")}</style></head>
     <section class="panel control" aria-label="Skema dan isolasi subsistem">
       <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></figure>
       <div class="subsys"><span class="eyebrow">Isolasi subsistem</span>
-        <div class="sub-grid">${[["A", "Line A"], ["B", "Line B"], ["T", "Line atas"], ["C", "Cooling"], ["K", "Kolom kanan"], ["car", "Transfer car"], ["F", "Full out"], ["O", "Out line"]].map(([a, t]) => `<button type="button" data-sub-area="${a}" aria-pressed="false">${t}</button>`).join("")}</div>
+        <div class="sub-grid">${[["A", "Line A"], ["B", "Line B"], ["T", "Line atas"], ["C", "Cooling"], ["K", "Barashi"], ["car", "Transfer car"], ["F", "Full out"], ["O", "Out line"]].map(([a, t]) => `<button type="button" data-sub-area="${a}" aria-pressed="false">${t}</button>`).join("")}</div>
       </div>
     </section>
   </div>

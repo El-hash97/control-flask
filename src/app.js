@@ -171,8 +171,8 @@ function renderLive(run) {
   // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
   let [bx, by] = toScreen(x, y);
   by -= view === "iso" ? G.iso.zk * G.iso.h * 2 + 40 : 34;
-  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="152" height="28" rx="14"/>
-<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="140" y="14">${state.count}/${PER_LINE}</text></g>`;
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><rect width="172" height="28" rx="14"/>
+<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="160" y="14">${state.count}/${PER_LINE}</text></g>`;
 }
 // tanggal, jam, shift, dan PIC di navbar
 const PIC = { red: "Bernad", white: "Sigit" };

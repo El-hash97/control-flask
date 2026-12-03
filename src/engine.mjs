@@ -3,7 +3,7 @@
 
 export const TOTAL = 88;
 export const PER_LINE = 15;
-export const STATION = "R04"; // stasiun penukaran (posisi 70 di Excel)
+export const STATION = "R04"; // Stasiun Full out (posisi 70 di Excel)
 const FULL_OUT = ["F01", "F02", "F03"];
 
 export function initialState(layout) {
@@ -34,7 +34,9 @@ export function validState(s, slotIds) {
 }
 // Dokumen bersama: posisi dasar + waktu mulai + cycle time + jalan/jeda + shift.
 export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) && Number.isFinite(d.epoch) &&
-  Number.isInteger(d.cycle) && d.cycle >= 5 && d.cycle <= 600 && typeof d.running === "boolean" && (d.shift === "red" || d.shift === "white");
+  Number.isInteger(d.cycle) && d.cycle >= 5 && d.cycle <= 600 && typeof d.running === "boolean" && (d.shift === "red" || d.shift === "white") &&
+  // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
+  (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));
 
 // Kondisi per bagian flask: cond[no] = { drag: "NG", cope: "NG" } (bagian yang OK tidak disimpan).
 // Data lama menyimpan cond[no] = "NG" untuk satu flask: dibaca sebagai drag dan cope sama-sama NG.

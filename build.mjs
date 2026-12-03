@@ -22,7 +22,7 @@ for (const s of layout.slots) {
     label = `Line atas (cope + drag)${near ? " · " + near.text.replace("/ ", "/") : ""}, posisi ${n}`;
     if (s.id === "T11") label = "Line atas · titik pisah cope/drag";
   }
-  if (s.id === "R04") label = "Stasiun 70 (penukaran NG)";
+  if (s.id === "R04") label = "Stasiun Full out (penukaran NG)";
   if (s.id === "K05") label = "Barashi · posisi 43";
   // baris lurus: teks Excel ada yang 1 pt lebih tinggi, jadi Y diambil dari slot pertama barisnya
   const row = { A: "A01", B: "B01", C: "C01", R: "R02" }[s.area];
@@ -300,7 +300,7 @@ ${read("./src/style.css")}</style></head>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
     </div>
     <div class="seg cam" role="group" aria-label="Kamera">
-      ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. 70"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
+      ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>

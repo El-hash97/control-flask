@@ -82,5 +82,7 @@ assert.ok(!validState({ ...s, outline: [...s.outline, 1] }), "flask ganda ditola
 assert.ok(!validState({ ...s, cond: { 5: "rusak" } }), "kondisi aneh ditolak");
 assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red" }));
 assert.ok(!validDoc({ base: s, epoch: 1, cycle: 2, running: true, shift: "red" }), "cycle < 5 ditolak");
+assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: false, isol: true } }));
+assert.ok(!validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: "x" } }), "ui harus boolean");
 
 console.log("engine ok");

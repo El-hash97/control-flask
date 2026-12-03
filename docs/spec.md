@@ -112,7 +112,7 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 
 ### Penukaran NG manual (tidak otomatis)
 
-- Flask NG tetap ikut berputar sambil berkedip merah; tidak ada penukaran otomatis di stasiun 70.
+- Flask NG tetap ikut berputar sambil berkedip merah; tidak ada penukaran otomatis di Stasiun Full out (posisi 70).
 - Operator membuka popup flask NG yang sedang Inline, lalu menekan **"Ganti dengan NN (F1)"** untuk salah satu standby OK di Full out. Standby masuk ke posisi flask NG (jadi Inline), flask NG pindah ke **Out line** (kondisi tetap NG).
 - Kalau **Full out kosong**, tombol diganti keterangan "Full out kosong" dan muncul peringatan. Full out minimal 2 standby.
 - Flask di Out line yang sudah diubah menjadi OK dimasukkan ke Full out lewat Pengaturan.

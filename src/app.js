@@ -10,7 +10,7 @@ const SLOT_IDS = LAYOUT.slots.map((s) => s.id);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- data bersama
-// Dokumen { base, epoch, cycle, running, shift } disimpan di Neon lewat /api/state (tanpa server: localStorage).
+// Dokumen { base, epoch, cycle, running, shift, ui } disimpan di Neon lewat /api/state (tanpa server: localStorage).
 // Posisi saat ini = advance(base, langkah sejak epoch), dihitung sama di setiap perangkat, jadi layar yang
 // hanya menonton tidak pernah menulis; hanya edit, jeda/jalan, cycle time, shift dan reset yang mengirim data.
 const DOC_KEY = KEY + ".doc";
@@ -336,7 +336,7 @@ function adopt(j) {
   localStorage.setItem(DOC_KEY, JSON.stringify(doc));
   anim = null;
   state = advance(doc.base, (applied = due()));
-  render(); renderShift(); schedule();
+  render(); renderShift(); schedule(); applyParts();
 }
 async function pull() {
   if (!remote || document.hidden) return;
@@ -600,7 +600,7 @@ function drawHero() {
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)
 const CX0 = 30, CX1 = 236, CY0 = 10, CY1 = 132;
 const gx = (u) => CX0 + (CX1 - CX0) * u, gy = (y) => CY0 + (CY1 - CY0) * (y / G.H);
-const CAR_LABEL = { left: "kiri", mid: "tengah", st: "St. 70" };
+const CAR_LABEL = { left: "kiri", mid: "tengah", st: "St. Full out" };
 let chartCars = null;
 function drawCarChart() {
   const cars = profile || stepAnim(state, [], step(state).state).cars;
@@ -677,7 +677,7 @@ function moveSchem() {
 // callout: label di ruang kosong (beda untuk top view dan 3D), garis tipis ke bagian yang disebut
 const CALLOUTS = [
   { at: () => [G.slots[STATION].x, G.slots[STATION].y], lift: 18, pos: { top: [1180, 724], iso: [1700, 688] }, elbow: { top: true },
-    text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun 70 · kosong" : `Stasiun 70 · flask ${pad2(no)} ${isNG(state, no) ? "NG" : "OK"}`; },
+    text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun Full out · kosong" : `Stasiun Full out · flask ${pad2(no)} ${isNG(state, no) ? "NG" : "OK"}`; },
     alert: () => state.slots[STATION] != null && isNG(state, state.slots[STATION]) },
   { at: () => [G.slots.F02.x, G.slots.F02.y + 21], lift: 0, pos: { top: [1560, 922], iso: [1160, 904] },
     text: () => `Full out · ${["F01", "F02", "F03"].filter((id) => state.slots[id] != null).length} dari 3 standby` },
@@ -762,21 +762,25 @@ function setCam(name, animate = true) {
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
 
-// skema 2D dan isolasi subsistem bisa disembunyikan; pilihan disimpan di prefs
+// skema 2D dan isolasi subsistem bisa disembunyikan; pilihan ada di dokumen bersama (doc.ui),
+// jadi disembunyikan di satu perangkat = tersembunyi di semua perangkat
 const ctlPanel = $(".control");
+const partOn = (key) => doc.ui?.[key] !== false;
 function setPart(b, on) {
   const key = b.dataset.toggle;
-  prefs[key] = on; savePrefs();
   ctlPanel.dataset[key] = on ? "on" : "off";
   b.setAttribute("aria-pressed", String(on));
   b.title = `${on ? "Sembunyikan" : "Tampilkan"} ${b.dataset.label}`;
   // isolasi disembunyikan: jangan tinggalkan kanvas dalam keadaan redup
   if (key === "isol" && !on && focus) { focus = null; applyFocus(); moveSchem(); }
 }
-document.querySelectorAll("[data-toggle]").forEach((b) => {
-  b.addEventListener("click", () => setPart(b, !prefs[b.dataset.toggle]));
-  setPart(b, prefs[b.dataset.toggle] !== false);
-});
+function applyParts() { document.querySelectorAll("[data-toggle]").forEach((b) => setPart(b, partOn(b.dataset.toggle))); }
+document.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", () => {
+  const key = b.dataset.toggle, on = !partOn(key);
+  doc = { ...doc, ui: { ...doc.ui, [key]: on } }; persist();
+  setPart(b, on);
+}));
+applyParts();
 
 function drawConsole() {
   if (!anim) curU = profile ? 1 : 0;

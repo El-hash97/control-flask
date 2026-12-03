@@ -49,6 +49,7 @@ ${[[-22.5, -18.5], [22.5, -18.5], [-22.5, 18.5], [22.5, 18.5]].map(([x, y]) => `
 // tiap flask punya dua gambar: tampak atas (rep-top) dan 3D isometrik (rep-iso); CSS menampilkan salah satunya
 const ISO_HALF = (no) => FLASK3D.replace(">00<", `>${pad2(no)}<`);
 const flaskEls = new Map();
+const LOT_LIFT = 46; // label lot melayang di atas flask, disambung garis
 const layer = $("#flasks");
 for (let no = 1; no <= TOTAL; no++) {
   const g = el("g", { class: "fl", "data-no": no, tabindex: 0, role: "button", "aria-label": `Flask ${pad2(no)}` });
@@ -56,7 +57,7 @@ for (let no = 1; no <= TOTAL; no++) {
   const b = el("g", { class: "half" }, HALF(no)), a = el("g", { class: "half" }, HALF(no));
   const b3 = el("g", { class: "half" }, ISO_HALF(no)), a3 = el("g", { class: "half" }, ISO_HALF(no));
   top.append(b, a); iso.append(b3, a3);
-  const lot = el("g", { class: "lot", "aria-hidden": "true" }, `<rect x="-24" y="-9" width="48" height="18" rx="9"/><text y="0.5"></text>`);
+  const lot = el("g", { class: "lot", "aria-hidden": "true" }, `<line y2="-${LOT_LIFT}"/><circle r="2.5"/><rect x="-24" y="${-LOT_LIFT - 18}" width="48" height="18" rx="9"/><text y="${-LOT_LIFT - 8.5}"></text>`);
   g.append(top, iso, lot);
   Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso, _lot: lot });
   layer.append(g); flaskEls.set(no, g);
@@ -102,9 +103,9 @@ function setPose(g, p) {
     g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
     const coneFirst = f > 0.5 && G.iso.v[0] >= 0; // terpisah: yang lebih jauh dari kamera digambar dulu; tertumpuk: drag dulu
     if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
-    g._lot.setAttribute("transform", `translate(${(ma * p.s / 2).toFixed(1)} ${(-G.iso.zk * G.iso.h * 2 - 14).toFixed(1)})`);
+    g._lot.setAttribute("transform", `translate(${(ma * p.s / 2).toFixed(1)} ${(-G.iso.zk * G.iso.h * 2).toFixed(1)})`);
   } else {
-    g._lot.setAttribute("transform", `translate(${(p.s / 2).toFixed(1)} -38)`);
+    g._lot.setAttribute("transform", `translate(${(p.s / 2).toFixed(1)} -22)`);
     const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
     g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
   }
@@ -182,6 +183,7 @@ function place(no, pose, st) {
 // ---------- label lot Shikake: flask mendapat lot saat dicetak di Mould M/C (T11), menempel sampai dicetak lagi
 const MOULD = "T11";
 let labels = {};
+// hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
 // label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk Mould M/C di langkah shift d.stepsAt+1 … +n
 function lotLabelsFor(d, b, n) {
   const out = { ...(d.lots ?? {}) };
@@ -190,7 +192,7 @@ function lotLabelsFor(d, b, n) {
     s = step(s).state;
     const no = s.slots[MOULD], l = lotForStep(b, d.stepsAt + i);
     if (no == null) continue;
-    if (l) out[no] = l; else delete out[no];
+    if (l && (d.stepsAt + i - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
   }
   return out;
 }

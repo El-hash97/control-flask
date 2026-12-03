@@ -402,6 +402,8 @@ body[data-view="iso"] .map { cursor: grab; }
 .map { user-select: none; -webkit-user-select: none; } /* drag kamera/flask tidak menyeleksi teks */
 
 /* label lot Shikake di atas flask (warna produk dari Shikake, diisi app.js) */
+.fl .lot line { stroke: var(--forest); stroke-width: 1.5; }
+.fl .lot circle { fill: var(--forest); }
 .fl .lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
 .fl .lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
 .fl .lot[hidden] { display: none; }

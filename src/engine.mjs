@@ -125,6 +125,9 @@ export function applyEdit(state, { no, status, slot, cond, drag = cond, cope = c
   if (!(no >= 1 && no <= TOTAL)) return { error: "Nomor flask tidak valid." };
   if (![drag, cope].every((c) => c === "OK" || c === "NG")) return { error: "Kondisi Drag dan Cope harus OK atau NG." };
   if (status === "fullout" && (drag === "NG" || cope === "NG")) return { error: "Flask NG tidak boleh masuk Full out." };
+  // Full out hanya diisi dari Out line (flask yang sudah diperbaiki), atau pindah antar slot Full out
+  const from = whereIs(state, no).status;
+  if (status === "fullout" && from !== "outline" && from !== "fullout") return { error: "Full out hanya bisa diisi dari Out line." };
   if (status !== "outline") {
     if (!slot || !(slot in state.slots)) return { error: "Pilih slot tujuan." };
     if (slot.startsWith("F") !== (status === "fullout")) return { error: "Slot tidak cocok dengan status." };

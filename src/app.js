@@ -450,8 +450,32 @@ function fillFlask() {
     ? standby.map((id) => `<button type="button" class="swap-btn" data-from="${id}">Ganti dengan ${pad2(state.slots[id])} (${id.replace("0", "")})</button>`).join("")
     : `<span class="swap-none">Full out kosong, belum ada pengganti</span>`;
   if (ng && standby.length) box.insertAdjacentHTML("beforeend", `<span class="swap-hint">atau seret standby ke flask ini di peta</span>`);
+  // Out line: perbaiki dulu (OK), baru boleh masuk Full out
+  if (w.status === "outline") {
+    const empty = ["F01", "F02", "F03"].filter((id) => state.slots[id] == null);
+    box.innerHTML = isNG(state, no)
+      ? `<button type="button" class="swap-btn" data-act="repair">Selesai diperbaiki → OK</button><span class="swap-hint">harus OK dulu sebelum masuk Full out</span>`
+      : empty.length
+        ? empty.map((id) => `<button type="button" class="swap-btn" data-to="${id}">Masukkan ke Full out ${id.replace("0", "")}</button>`).join("")
+        : `<span class="swap-none">Full out penuh</span>`;
+  }
 }
 $("[data-swap]", dlgFlask).addEventListener("click", (e) => {
+  const no0 = flaskNo, act = e.target.closest("[data-act=repair], [data-to]");
+  if (act) {
+    const to = act.dataset.to;
+    const edit = to ? { no: no0, status: "fullout", slot: to, drag: "OK", cope: "OK" } : { no: no0, status: "outline", slot: null, drag: "OK", cope: "OK" };
+    return ask(to
+      ? { title: `Masukkan flask ${pad2(no0)} ke Full out?`, text: `Flask ${pad2(no0)} (OK) jadi standby di Full out ${to.replace("0", "")}.`, yes: "Masukkan", tone: "go" }
+      : { title: `Flask ${pad2(no0)} selesai diperbaiki?`, text: `Kondisi Drag dan Cope flask ${pad2(no0)} diubah jadi OK. Flask tetap di Out line sampai dimasukkan ke Full out.`, yes: "Ya, sudah OK", tone: "go" })
+      .then((ok) => {
+        if (!ok) return;
+        catchUp();
+        const r = applyEdit(state, edit);
+        if (r.error) return ask({ title: "Tidak bisa disimpan", text: r.error, yes: "Tutup", cancel: false });
+        commit(r.state); render(); // tabel OK/NG dan KPI ikut terbarui lewat render
+      });
+  }
   const b = e.target.closest("[data-from]");
   if (!b) return;
   const standby = state.slots[b.dataset.from], no = flaskNo;

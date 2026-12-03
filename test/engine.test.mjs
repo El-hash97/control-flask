@@ -85,4 +85,12 @@ assert.ok(!validDoc({ base: s, epoch: 1, cycle: 2, running: true, shift: "red" }
 assert.ok(validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: false, isol: true } }));
 assert.ok(!validDoc({ base: s, epoch: 1, cycle: 48, running: true, shift: "red", ui: { schem: "x" } }), "ui harus boolean");
 
+// Full out hanya dari Out line, dan harus OK
+s = initialState(layout);
+assert.ok(applyEdit(s, { no: s.slots.A01, status: "fullout", slot: "F03", drag: "OK", cope: "OK" }).error, "dari line ditolak");
+assert.ok(applyEdit(s, { no: 34, status: "fullout", slot: "F03", drag: "NG", cope: "NG" }).error, "Out line NG ditolak");
+s = applyEdit(s, { no: 34, status: "outline", drag: "OK", cope: "OK" }).state; // selesai diperbaiki
+s = applyEdit(s, { no: 34, status: "fullout", slot: "F03", drag: "OK", cope: "OK" }).state;
+assert.deepEqual(whereIs(s, 34), { status: "fullout", slot: "F03" });
+
 console.log("engine ok");

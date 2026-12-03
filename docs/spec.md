@@ -42,7 +42,7 @@ Di line atas, **1 nomor = 1 flask yang tampil di 2 kotak (cope + drag)**, karena
 | Pouring Line A | 02 66 19 05 83 76 44 77 27 10 75 15 28 54 55 | 15 |
 | Pouring Line B | 24 79 18 21 12 31 42 01 07 48 06 52 61 23 49 | 15 |
 | Line atas (F/Closing → C/S Jig → V/Check → S/Cutter → Drill → Pouring cup → Mould M/C) | 13 13 · 04 04 · 25 25 · 26 26 · 29 29 · 40 40 · 56 56 · 74 74 · 16 16 · 20 20 · 37 | 11 (21 kotak) |
-| Kolom kanan | 39, 14, 43 (di kanan 39/14), 84, 67 | 5 |
+| Barashi (kolom kanan) | 39, 14, 43 (di kanan 39/14), 84, 67 | 5 |
 | Cooling Area (baris bawah) | 50 53 11 08 33 63 80 65 47 09 36 45 82 58 62 30 78 35 46 73 85 68 57 38 71 88 22 86 87 03 51 | 31 |
 | Area kanan bawah | 69, 64, 17, 70, 60, 81 | 6 |
 | **Total Inline** | | **83** |
@@ -108,7 +108,7 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 1. **Line atas, bergerak ke kiri:** Mould M/C → Pouring cup → Drill → S/Cutter → V/Check → C/S Jig → F/Closing. Cope dan drag berjalan terpisah (2 kotak per nomor). Di **F/Closing, cope diangkat dan ditumpuk di atas drag**, sehingga menjadi 1 flask tertutup.
 2. **Transfer car tengah** mengambil flask tertutup dari F/Closing, lalu mendorongnya ke **Line A** dari ujung kanan sebanyak **15 kali**. Setelah itu ia pindah ke **Line B** untuk 15 kali berikutnya, dan seterusnya bergantian. Siklus dimulai dari Line A. Line yang tidak sedang diisi tetap diam.
 3. **Transfer car kiri** mengambil flask yang terdorong keluar di ujung kiri line yang sedang diisi, lalu mendorongnya ke **Cooling Area**, yang bergerak ke kanan.
-4. Cooling Area → kotak kanan bawah (64 → 17 → **70** → 60 → 81) → naik ke kolom kanan (67 → 84 → 14 → 39). Di **43**, flask dipisah lagi menjadi cope dan drag (*asumsi, belum dikonfirmasi*), lalu kembali ke Mould M/C.
+4. Cooling Area → kotak kanan bawah (64 → 17 → **70** → 60 → 81) → naik ke Barashi, kolom kanan (67 → 84 → 14 → 39). Di **43**, flask dipisah lagi menjadi cope dan drag (*asumsi, belum dikonfirmasi*), lalu kembali ke Mould M/C.
 
 ### Penukaran NG otomatis di stasiun 70
 

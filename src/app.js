@@ -90,6 +90,7 @@ let view = "top";
 const [ma, mb, mc, md, me, mf] = G.iso.m;
 const toScreen = (x, y) => (view === "iso" ? [ma * x + mc * y + me, mb * x + md * y + mf] : [x, y]);
 function setPose(g, p) {
+  g._p = p; // pose terakhir, dibaca skema 2D konsol
   const f = Math.min(1, p.s / PAIR);
   const [sx, sy] = toScreen(p.x, p.y);
   g.setAttribute("transform", `translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${p.k.toFixed(3)})`);
@@ -121,12 +122,13 @@ function setView(v) {
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   for (const name in carY) setCar(name, carY[name]);
   render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
+  setCam(cam, false); // kotak kamera dihitung ulang di mode baru
 }
 
 // ---------- render
 function render() {
-  for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); }
-  state.outline.forEach((no, i) => place(no, outlinePose(i, state.outline.length), "outline"));
+  for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) { place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); flaskEls.get(no).dataset.area = id[0] === "R" ? "C" : id[0]; } }
+  state.outline.forEach((no, i) => { place(no, outlinePose(i, state.outline.length), "outline"); flaskEls.get(no).dataset.area = "O"; });
   sortDepth();
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
@@ -151,6 +153,7 @@ function render() {
   $(".warn").hidden = !warn;
   renderTools();
   refreshDialogs();
+  drawConsole();
 }
 function place(no, pose, st) {
   const g = flaskEls.get(no);
@@ -171,6 +174,7 @@ function renderTools() {
   if (btn.dataset.state !== String(doc.running)) { btn.innerHTML = doc.running ? ICON.pause : ICON.play; btn.dataset.state = doc.running; }
   btn.title = label; btn.setAttribute("aria-label", label);
   renderLive(run);
+  drawHero();
 }
 // pouring line yang sedang diisi: latar hijau di lantai + lencana "Live n/15" (di dalam grup lantai, jadi ikut mode 3D)
 function renderLive(run) {
@@ -224,13 +228,14 @@ function sample(kf, u) {
   }
   return kf[kf.length - 1];
 }
-function play(a) { anim = { ...a, start: performance.now() }; requestAnimationFrame(frame); }
+function play(a) { anim = { ...a, start: performance.now() }; profile = a.cars; curU = 0; drawConsole(); requestAnimationFrame(frame); }
 function frame(now) {
   if (!anim) return;
   const u = Math.min(1, (now - anim.start) / anim.dur);
   for (const t of anim.tracks) setPose(t.el, { k: 1, ...sample(t.kf, u) });
   sortDepth();
   for (const c of anim.cars) setCar(c.name, sample(c.kf, u).y);
+  consoleFrame(u);
   if (u < 1) requestAnimationFrame(frame);
   else { const done = anim.done; anim = null; done(); }
 }
@@ -249,7 +254,7 @@ function stepAnim(prev, moves, next) {
   });
   const car = (name, pick, drop, rest) => ({ name, kf: [{ t: 0, y: carY[name] }, { t: 0.25, y: pick }, { t: 0.55, y: drop }, { t: 0.8, y: drop }, { t: 1, y: rest }] });
   const cars = [car("mid", G.rows.T, ly, G.cars.mid.rest), car("left", ly, G.rows.C, G.rows[next.active])]; // kiri standby di line yang bergerak berikutnya
-  return { tracks, cars };
+  return { tracks, cars, line };
 }
 function exchangeAnim(x) {
   const st = G.cars.st, A = poseOf(STATION), F = poseOf(x.from);
@@ -489,10 +494,202 @@ $("[data-reset]").addEventListener("click", () => {
   commit(initialState(LAYOUT)); render(); loadFlaskIntoForm(); msg("Data direset.", true);
 });
 
+// ---------- konsol di kanvas: angka utama, grafik, skema 2D, isolasi subsistem, kamera, callout.
+// Semua digambar ulang dari state + frame animasi yang sama dengan peta; tidak ada angka yang diketik.
+let profile = null; // kurva transfer car dari animasi terakhir; null = pratinjau langkah berikutnya
+let focus = null, cam = "all", curU = 0;
+const other = (L) => (L === "A" ? "B" : "A");
+const lineIds = (L) => Array.from({ length: PER_LINE }, (_, i) => `${L}${pad2(i + 1)}`);
+
+function drawHero() {
+  $("[data-c-line]").textContent = `Line ${state.active}`;
+  $("[data-c-count]").textContent = pad2(state.count);
+  $("[data-c-per]").textContent = `/${PER_LINE}`;
+  const left = PER_LINE - state.count, sec = left * doc.cycle;
+  $("[data-c-sub]").textContent = `${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(sec % 60)}), lalu Line ${other(state.active)}`;
+  $("[data-c-rate]").textContent = `CT ${doc.cycle} s${canRun() ? "" : " · dijeda"}`;
+}
+
+// grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)
+const CX0 = 30, CX1 = 236, CY0 = 10, CY1 = 132;
+const gx = (u) => CX0 + (CX1 - CX0) * u, gy = (y) => CY0 + (CY1 - CY0) * (y / G.H);
+const CAR_LABEL = { left: "kiri", mid: "tengah", st: "St. 70" };
+let chartCars = null;
+function drawCarChart() {
+  const cars = profile || stepAnim(state, [], step(state).state).cars;
+  chartCars = cars;
+  const rows = [["A", G.rows.A], ["T", G.rows.T], ["B", G.rows.B], ["C", G.rows.C]];
+  let h = rows.map(([n, y]) => `<line class="ch-grid" x1="${CX0}" x2="${CX1}" y1="${gy(y).toFixed(1)}" y2="${gy(y).toFixed(1)}"/><text class="ch-tick" x="${CX0 - 6}" y="${gy(y).toFixed(1)}">${n}</text>`).join("");
+  h += `<line class="ch-axis" x1="${CX0}" x2="${CX1}" y1="${CY1 + 6}" y2="${CY1 + 6}"/>`;
+  h += [0, 0.25, 0.55, 0.8, 1].map((u) => `<line class="ch-axis" x1="${gx(u)}" x2="${gx(u)}" y1="${CY1 + 6}" y2="${CY1 + 10}"/>`).join("");
+  for (const c of cars) {
+    const pts = Array.from({ length: 49 }, (_, i) => `${gx(i / 48).toFixed(1)},${gy(sample(c.kf, i / 48).y).toFixed(1)}`).join(" ");
+    const end = sample(c.kf, 1).y;
+    h += `<polyline class="ch-car c-${c.name}" points="${pts}"/><text class="ch-name c-${c.name}" x="${CX1 + 6}" y="${gy(end).toFixed(1)}">${CAR_LABEL[c.name]}</text>`;
+  }
+  h += `<line class="ch-cur" y1="${CY0 - 4}" y2="${CY1 + 6}"/>` + cars.map((c) => `<circle class="ch-dot c-${c.name}" r="3.5"/>`).join("");
+  $("[data-chart-car]").innerHTML = h;
+  carCursor();
+}
+function carCursor() {
+  const svg = $("[data-chart-car]"), x = gx(curU).toFixed(1);
+  const cur = $(".ch-cur", svg); cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+  svg.querySelectorAll(".ch-dot").forEach((d, i) => { d.setAttribute("cx", x); d.setAttribute("cy", gy(sample(chartCars[i].kf, curU).y).toFixed(1)); });
+}
+
+// grafik 2: siklus pengisian A → B, satu batang per langkah; batang yang sedang diisi tumbuh bersama animasi
+function filling() { return anim && anim.line ? { L: anim.line, i: anim.line === state.active ? state.count - 1 : PER_LINE - 1 } : null; }
+function drawCycle() {
+  const f = filling();
+  let h = "";
+  for (const L of ["A", "B"]) {
+    const x0 = L === "A" ? 6 : 128, on = L === state.active;
+    for (let i = 0; i < PER_LINE; i++) {
+      const x = (x0 + i * 7.6).toFixed(1), cur = f && f.L === L && f.i === i;
+      h += `<rect class="cy-slot" x="${x}" y="34" width="6" height="80" rx="1.5"/>`;
+      if (!on || i < state.count || cur) h += `<rect class="cy-bar${on ? "" : " old"}${cur ? " cur" : ""}" x="${x}" y="34" width="6" height="80" rx="1.5"/>`;
+    }
+    h += `<text class="cy-name" x="${x0}" y="132">Line ${L}</text><text class="cy-val${on ? " on" : ""}" x="${x0}" y="24">${on ? `${pad2(state.count)}/${PER_LINE} masuk` : "penuh · menunggu"}</text>`;
+  }
+  $("[data-chart-cycle]").innerHTML = h;
+  cycleCursor();
+}
+function cycleCursor() {
+  const b = $("[data-chart-cycle] .cy-bar.cur");
+  if (!b) return;
+  const hh = 80 * curU; b.setAttribute("height", hh.toFixed(1)); b.setAttribute("y", (114 - hh).toFixed(1));
+}
+
+// skema 2D: denah yang sama (koordinat G), alur loop line aktif, titik flask di pose frame ini, transfer car
+const schem = $("[data-schem]"), dots = new Map(), carMarks = {};
+let schemLine = null;
+function drawSchem() {
+  if (schemLine !== state.active) {
+    schemLine = state.active;
+    const pts = (ids) => ids.map((id) => `${G.slots[id].x.toFixed(0)},${G.slots[id].y.toFixed(0)}`).join(" ");
+    const o = G.outline;
+    schem.innerHTML = `<polyline class="sc-idle" points="${pts(lineIds(other(schemLine)))}"/><polygon class="sc-flow" points="${pts(loopOrder(schemLine))}"/>
+<rect class="sc-box out" x="${o.x0}" y="${o.y0}" width="${o.x1 - o.x0}" height="${o.y1 - o.y0}" rx="12"/>`
+      + ["left", "mid", "st"].map((n) => `<line class="sc-track" x1="${G.cars[n].x}" x2="${G.cars[n].x}" y1="${G.cars[n].y0}" y2="${G.cars[n].y1}"/>`).join("");
+    dots.clear();
+    for (let no = 1; no <= TOTAL; no++) { const c = el("circle", { r: 17 }); schem.append(c); dots.set(no, c); }
+    for (const n of ["left", "mid", "st"]) { carMarks[n] = el("rect", { class: "sc-car", x: -26, y: -26, width: 52, height: 52, rx: 8 }); schem.append(carMarks[n]); }
+  }
+  moveSchem();
+}
+function moveSchem() {
+  for (const [no, c] of dots) {
+    const g = flaskEls.get(no), p = g._p;
+    if (!p) continue;
+    c.setAttribute("cx", p.x.toFixed(0)); c.setAttribute("cy", p.y.toFixed(0));
+    c.setAttribute("class", `sc-dot ${g.hasAttribute("data-ng") ? "ng" : g.dataset.st}${focus && g.dataset.area !== focus ? " dim" : ""}`);
+  }
+  for (const n in carMarks) carMarks[n].setAttribute("transform", `translate(${G.cars[n].x} ${carY[n].toFixed(0)})`);
+}
+
+// callout: label di ruang kosong (beda untuk top view dan 3D), garis tipis ke bagian yang disebut
+const CALLOUTS = [
+  { at: () => [G.slots[STATION].x, G.slots[STATION].y], lift: 18, pos: { top: [1180, 724], iso: [1700, 688] }, elbow: { top: true },
+    text: () => { const no = state.slots[STATION]; return no == null ? "Stasiun 70 · kosong" : `Stasiun 70 · flask ${pad2(no)} ${isNG(state, no) ? "NG, ditukar" : "OK"}`; },
+    alert: () => state.slots[STATION] != null && isNG(state, state.slots[STATION]) },
+  { at: () => [G.slots.F02.x, G.slots.F02.y + 21], lift: 0, pos: { top: [1560, 922], iso: [1160, 904] },
+    text: () => `Full out · ${["F01", "F02", "F03"].filter((id) => state.slots[id] != null).length} dari 3 standby` },
+];
+const calloutEls = CALLOUTS.map(() => {
+  const g = el("g", { class: "callout" }, `<path class="co-line"/><circle class="co-end" r="3.5"/><rect class="co-box" height="26" rx="13"/><circle class="co-tick" r="3"/><text class="co-text" y="13"></text>`);
+  $("#callouts").append(g); return g;
+});
+function drawCallouts() {
+  CALLOUTS.forEach((c, i) => {
+    const g = calloutEls[i], [lx, ly] = c.pos[view], t = $(".co-text", g);
+    const s = c.text();
+    if (t.textContent !== s) t.textContent = s;
+    const w = t.getComputedTextLength() + 34;
+    g.classList.toggle("alert", !!(c.alert && c.alert()));
+    $(".co-box", g).setAttribute("x", lx); $(".co-box", g).setAttribute("y", ly); $(".co-box", g).setAttribute("width", w.toFixed(0));
+    t.setAttribute("x", lx + 24); t.setAttribute("y", ly + 13);
+    $(".co-tick", g).setAttribute("cx", lx + 13); $(".co-tick", g).setAttribute("cy", ly + 13);
+    let [tx, ty] = toScreen(...c.at());
+    if (view === "iso") ty -= G.iso.zk * c.lift;
+    // garis keluar dari tepi label yang paling dekat ke target
+    const sx = Math.min(Math.max(tx, lx + 13), lx + w - 13), sy = ty < ly ? ly : ty > ly + 26 ? ly + 26 : ly + 13;
+    const ex = tx < lx ? lx : tx > lx + w ? lx + w : sx;
+    const d = c.elbow && c.elbow[view] ? `M${lx + w} ${ly + 13}H${tx.toFixed(1)}V${ty.toFixed(1)}` : `M${(sy === ly + 13 ? ex : sx).toFixed(1)} ${sy}L${tx.toFixed(1)} ${ty.toFixed(1)}`;
+    $(".co-line", g).setAttribute("d", d);
+    $(".co-end", g).setAttribute("cx", tx.toFixed(1)); $(".co-end", g).setAttribute("cy", ty.toFixed(1));
+  });
+}
+
+// isolasi subsistem: yang lain memudar, termasuk di skema
+function applyFocus() {
+  const on = (a) => !focus || a === focus;
+  document.querySelectorAll(".static [data-area]").forEach((e) => e.classList.toggle("dim", !on(e.dataset.area)));
+  $(".static").classList.toggle("focused", !!focus);
+  for (const g of flaskEls.values()) g.classList.toggle("dim", !on(g.dataset.area));
+  for (const n in carEls) carEls[n].classList.toggle("dim", !on("car"));
+  $("#live").classList.toggle("dim", !on(state.active)); $("#live-badge").classList.toggle("dim", !on(state.active));
+  document.querySelectorAll("[data-sub-area]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.subArea === focus)));
+}
+document.querySelectorAll("[data-sub-area]").forEach((b) => b.addEventListener("click", () => {
+  focus = focus === b.dataset.subArea ? null : b.dataset.subArea;
+  applyFocus(); moveSchem();
+}));
+
+// kamera: viewBox peta bergerak ke kotak subsistem (dihitung di mode tampilan saat ini); konsol hanya tampil di "Semua"
+const CAMS = {
+  pour: [...lineIds("A"), ...lineIds("B"), "T01"],
+  top: [...Array.from({ length: 11 }, (_, i) => `T${pad2(i + 1)}`), "K05"],
+  cool: [...Array.from({ length: 31 }, (_, i) => `C${pad2(i + 1)}`), "R06"],
+  st70: ["R02", "R06", "K02", "F01", "F03"],
+};
+function camBox(name) {
+  if (!CAMS[name]) return [0, 0, G.W, G.H];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of CAMS[name]) {
+    const s = G.slots[id];
+    for (const x of [s.x - 45, (s.x2 ?? s.x) + 45]) for (const y of [s.y - 45, s.y + 45]) {
+      const [px, py] = toScreen(x, y);
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py - (view === "iso" ? G.iso.zk * G.iso.h * 2 : 0)); y1 = Math.max(y1, py);
+    }
+  }
+  const pad = 60; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  let w = x1 - x0, h = y1 - y0;
+  if (w / h > G.W / G.H) { const nh = w * G.H / G.W; y0 -= (nh - h) / 2; h = nh; } else { const nw = h * G.W / G.H; x0 -= (nw - w) / 2; w = nw; }
+  return [x0, y0, w, h];
+}
+let camAnim = 0;
+function setCam(name, animate = true) {
+  cam = name in CAMS ? name : "all";
+  $("main").dataset.cam = cam;
+  document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === cam)));
+  const svg = $(".map"), to = camBox(cam), from = (svg.getAttribute("viewBox") || "").split(" ").map(Number);
+  cancelAnimationFrame(camAnim);
+  if (!animate || reduce.matches || from.length !== 4) { svg.setAttribute("viewBox", to.map((v) => v.toFixed(1)).join(" ")); return; }
+  const t0 = performance.now();
+  const go = (now) => {
+    const t = Math.min(1, (now - t0) / 600), e = ease(t);
+    svg.setAttribute("viewBox", from.map((v, i) => (v + (to[i] - v) * e).toFixed(1)).join(" "));
+    if (t < 1) camAnim = requestAnimationFrame(go);
+  };
+  camAnim = requestAnimationFrame(go);
+}
+document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
+
+function drawConsole() {
+  if (!anim) curU = profile ? 1 : 0;
+  drawHero(); drawCarChart(); drawCycle(); drawSchem(); drawCallouts(); applyFocus();
+}
+function consoleFrame(u) { curU = u; carCursor(); cycleCursor(); moveSchem(); drawCallouts(); }
+// lapisan konsol memakai satuan peta (1920 × 950), diskalakan sama dengan SVG (viewBox meet)
+function placeStage() {
+  const r = $(".map").getBoundingClientRect(), m = $("main").getBoundingClientRect(), s = Math.min(r.width / G.W, r.height / G.H);
+  $(".stage").style.transform = `translate(${(r.left - m.left + (r.width - G.W * s) / 2).toFixed(1)}px, ${(r.top - m.top + (r.height - G.H * s) / 2).toFixed(1)}px) scale(${s.toFixed(4)})`;
+}
+
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 // panel KPI & kontrol ikut skala peta (viewBox meet): di layar 100% laptop panel mengecil bersama kanvas
 const mainEl = $("main"), overlayEl = $(".overlay");
-new ResizeObserver(() => overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3))).observe(mainEl);
+new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);
 setView(prefs.view); // juga menggambar mobil dan flask
 schedule();
 connect();

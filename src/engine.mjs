@@ -69,7 +69,7 @@ export function loopOrder(active) {
     ...range(active, PER_LINE).reverse(), // masuk dari kanan, keluar di kiri
     ...range("C", 31),                    // cooling bergerak ke kanan
     ...range("R", 6),
-    ...range("K", 5),                     // naik kolom kanan → 43 → kembali ke T11
+    ...range("K", 5),                     // naik Barashi (kolom kanan) → 43 → kembali ke T11
   ];
 }
 

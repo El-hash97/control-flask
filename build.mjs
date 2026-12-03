@@ -11,7 +11,7 @@ const X = (x) => +((x - OX) * SX).toFixed(1);
 const Y = (y) => +((y - OY) * SY).toFixed(1);
 const BOX = { w: 50, h: 42 };
 
-const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Kolom kanan", T: "Line atas", F: "Full out" };
+const AREA = { A: "Pouring Line A", B: "Pouring Line B", C: "Cooling Area", R: "Area kanan bawah", K: "Barashi", T: "Line atas", F: "Full out" };
 const stations = layout.labels.filter((l) => Math.abs(l.y - 209) < 2);
 const slots = {};
 for (const s of layout.slots) {
@@ -23,13 +23,13 @@ for (const s of layout.slots) {
     if (s.id === "T11") label = "Line atas · titik pisah cope/drag";
   }
   if (s.id === "R04") label = "Stasiun 70 (penukaran NG)";
-  if (s.id === "K05") label = "Kolom kanan · posisi 43";
+  if (s.id === "K05") label = "Barashi · posisi 43";
   // baris lurus: teks Excel ada yang 1 pt lebih tinggi, jadi Y diambil dari slot pertama barisnya
   const row = { A: "A01", B: "B01", C: "C01", R: "R02" }[s.area];
   const y = row && row !== s.id ? layout.slots.find((t) => t.id === row).y : s.y;
   slots[s.id] = { x: X(s.x), y: Y(y), ...(s.x2 ? { x2: X(s.x2) } : {}), label };
 }
-// kolom kanan dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
+// Barashi (kolom kanan) dirapatkan: jarak 50 px seperti baris, mulai tepat di atas 81
 const PITCH = 50;
 ["K01", "K02", "K03", "K04"].forEach((id, i) => Object.assign(slots[id], { x: slots.R06.x, y: slots.R06.y - PITCH * (i + 1) }));
 Object.assign(slots.K05, { y: (slots.K03.y + slots.K04.y) / 2 });
@@ -63,19 +63,20 @@ const out = [];
 const line = (x1, y1, x2, y2, cls = "ln-mid") => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
 const bolts = (pts, r = 1.3) => pts.map(([x, y]) => `<circle class="bolt" cx="${x}" cy="${y}" r="${r}"/>`).join("");
 
-function conveyor(x0, x1, y, vertical = false) {
+function conveyor(area, x0, x1, y, vertical = false) {
   // roller conveyor: dua rel, rol tiap 12 px, stopper di ujung, baut rel tiap ±96 px
   const g = [];
   const [a, b] = [x0, x1].sort((p, q) => p - q);
   const P = (u, v) => (vertical ? [v, u] : [u, v]);
   const seg = (u1, v1, u2, v2, cls) => { const [p, q] = P(u1, v1), [r, s] = P(u2, v2); return line(p, q, r, s, cls); };
+  { const [p, q] = P(a - 6, y - 31); g.push(`<rect class="belt-bed" x="${p}" y="${q}" width="${vertical ? 62 : b - a + 12}" height="${vertical ? b - a + 12 : 62}" rx="8"/>`); }
   for (let u = a + 6; u < b - 2; u += 12) g.push(seg(u, y - 22, u, y + 22, "roller"));
   for (const v of [y - 25, y + 25]) g.push(seg(a, v, b, v, "rail"));
   for (const u of [a, b]) { const [p, q] = P(u - 2, y - 27); g.push(`<rect class="stop" x="${p}" y="${q}" width="${vertical ? 54 : 4}" height="${vertical ? 4 : 54}" rx="1"/>`); }
   const bp = [];
   for (let u = a + 24; u < b - 10; u += 96) bp.push(P(u, y - 25), P(u, y + 25));
   g.push(bolts(bp, 1.1));
-  return `<g class="conveyor">${g.join("")}</g>`;
+  return `<g class="conveyor" data-area="${area}">${g.join("")}</g>`;
 }
 
 function track(x, y0, y1, half = 15) {
@@ -85,36 +86,40 @@ function track(x, y0, y1, half = 15) {
   for (const dx of [-half, half]) g.push(line(x + dx, y0, x + dx, y1, "rail-heavy"));
   for (const yy of [y0 - 3, y1 - 3]) g.push(`<rect class="buffer" x="${x - half - 5}" y="${yy}" width="${2 * half + 10}" height="6" rx="1.5"/>`);
   g.push(bolts([[x - half, y0 + 4], [x + half, y0 + 4], [x - half, y1 - 4], [x + half, y1 - 4]]));
-  return `<g class="track">${g.join("")}</g>`;
+  return `<g class="track" data-area="car">${g.join("")}</g>`;
 }
 
 const S = G.slots, R = G.rows, pad = 32;
-out.push(conveyor(S.A01.x - pad, S.A15.x + pad, R.A));
-out.push(conveyor(S.B01.x - pad, S.B15.x + pad, R.B));
-out.push(conveyor(S.T01.x - pad, S.T11.x + pad, R.T));
-out.push(conveyor(S.C01.x - pad, S.R06.x + pad, R.C));
-out.push(conveyor(S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
-out.push(conveyor(S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
+out.push(conveyor("A", S.A01.x - pad, S.A15.x + pad, R.A));
+out.push(conveyor("B", S.B01.x - pad, S.B15.x + pad, R.B));
+out.push(conveyor("T", S.T01.x - pad, S.T11.x + pad, R.T));
+out.push(conveyor("C", S.C01.x - pad, S.R06.x + pad, R.C));
+out.push(conveyor("K", S.K04.y - pad, S.R06.y - 26, S.K01.x, true));
+out.push(conveyor("K", S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
 for (const car of Object.values(G.cars)) out.push(track(car.x, car.y0, car.y1));
+// label Barashi: tegak di sisi kiri kolom kanan, di celah antara alas conveyor dan panel konsol
+{ const bx = S.K01.x - 46, by = (S.K01.y + S.K04.y) / 2;
+  out.push(`<text class="area-label" data-area="K" x="${bx}" y="${by}" text-anchor="middle" transform="rotate(-90 ${bx} ${by})">Barashi</text>`); }
 // lintasan Full out (dua rel horizontal dari Excel)
 const ft = layout.fullOutTrack;
-for (const yy of [Y(505.5), Y(525.5)]) out.push(line(X(ft.x0), yy, G.cars.st.x - 22, yy, "rail"), line(G.cars.st.x + 22, yy, X(ft.x1), yy, "rail"));
+const fo = []; // subsistem Full out: rel, kotak putus-putus, slot standby, label
+for (const yy of [Y(505.5), Y(525.5)]) fo.push(line(X(ft.x0), yy, G.cars.st.x - 22, yy, "rail"), line(G.cars.st.x + 22, yy, X(ft.x1), yy, "rail"));
 const db = layout.dashedBox;
-out.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
-for (const id of ["F01", "F02", "F03"]) out.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
-out.push(`<text class="area-label" x="${X(db.x) + 12}" y="${S.F01.y + 44}">Full out</text>`);
+fo.push(`<rect class="dashed" x="${X(db.x)}" y="${Y(db.y)}" width="${(db.w * SX).toFixed(1)}" height="${(db.h * SY).toFixed(1)}" rx="6"/>`);
+for (const id of ["F01", "F02", "F03"]) fo.push(`<rect class="slot-empty" x="${S[id].x - BOX.w / 2}" y="${S[id].y - BOX.h / 2}" width="${BOX.w}" height="${BOX.h}" rx="5"/><text class="slot-tag" x="${S[id].x}" y="${S[id].y + 4}">${id.replace("0", "")}</text>`);
+fo.push(`<text class="area-label" x="${X(db.x) + 12}" y="${S.F01.y + 44}">Full out</text>`);
+out.push(`<g data-area="F">${fo.join("")}</g>`);
 const ol = G.outline;
-out.push(`<rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="8"/>`);
-out.push(`<text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Out line</text>`);
+out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" width="${ol.x1 - ol.x0}" height="${ol.y1 - ol.y0}" rx="8"/><text class="area-label orange" x="${ol.x0 + 12}" y="${ol.y0 + 20}">Out line</text></g>`);
 // label stasiun & area dari Excel, ejaan asli
 for (const l of layout.labels) {
   const big = !stations.includes(l);
-  out.push(`<text class="${big ? "area-label" : "station"}" x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
+  out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
 }
 const staticSvg = out.join("");
 
 // ---------- Flask 3D isometrik untuk popup (kit anatomy, tema terang)
-function flask3d() {
+function flask3d(className = "flask3d") {
   const FW = 140, FD = 104, T = 9, HD = 34, HC = 34, LIFT = 26;
   const plan = { x: -FW / 2, y: -FD / 2, w: FW, d: FD, r: 4 };
   const P = k.fitProjection([...k.boxCorners(k.insetPlan(plan, -16), 0, HD + HC + LIFT)], 360, 290, { pad: 18, azimuth: 38, elevation: 32 });
@@ -183,7 +188,7 @@ function flask3d() {
     `<g class="drag">${half(0, HD, dragTop)}${plate(HD - 10)}${pinSvg}</g>`,
     `<g class="cope">${half(HD, HC, copeTop)}${plate(HD + HC - 10)}</g>`,
   ];
-  return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className: "flask3d" });
+  return k.figureSvg({ width: 360, height: 290, label: "Flask tampak isometrik: cope di atas drag, rangka baja dengan telinga, baut sudut, pin pengarah, pasir dan rongga cetakan.", body, className });
 }
 
 // ---------- Mode 3D isometrik: lantai = denah yang sama dipetakan ke bidang iso, flask & transfer car jadi benda 3D
@@ -241,7 +246,7 @@ ${read("./src/style.css")}</style></head>
 <body class="iso" data-theme="light">
 <header>
   <span></span>
-  <h1>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
+  <h1><span class="brand" aria-hidden="true">${flask3d("flask3d brand-flask").replace('viewBox="0 0 360 290"', 'viewBox="66 56 228 208"')}</span>DASHBOARD MANAGEMENT FLASK MOULDING</h1>
   <div class="meta">
     <span class="date"><span class="date-long" data-date></span><span class="date-short" data-date-short></span></span>
     <time class="clock" data-clock></time>
@@ -257,7 +262,26 @@ ${read("./src/style.css")}</style></head>
     <g id="cars"></g>
     <g id="flasks"></g>
     <g id="live-badge"></g>
+    <g id="callouts" aria-hidden="true"></g>
   </svg>
+  <div class="stage">
+    <section class="panel console" aria-label="Konsol pouring">
+      <div class="hero">
+        <span class="eyebrow">Pouring aktif · <span data-c-line></span></span>
+        <b class="hero-num"><span data-c-count>00</span><small data-c-per></small></b>
+        <span class="hero-sub" data-c-sub></span>
+        <span class="hero-sub" data-c-rate></span>
+      </div>
+      <figure class="chart"><figcaption>Transfer car · posisi selama satu langkah</figcaption><svg data-chart-car viewBox="0 0 290 150" aria-hidden="true"></svg></figure>
+      <figure class="chart"><figcaption>Siklus pengisian Line A → B</figcaption><svg data-chart-cycle viewBox="0 0 244 140" aria-hidden="true"></svg></figure>
+    </section>
+    <section class="panel control" aria-label="Skema dan isolasi subsistem">
+      <figure class="schem"><figcaption>Skema alur 2D</figcaption><svg data-schem viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></figure>
+      <div class="subsys"><span class="eyebrow">Isolasi subsistem</span>
+        <div class="sub-grid">${[["A", "Line A"], ["B", "Line B"], ["T", "Line atas"], ["C", "Cooling"], ["K", "Barashi"], ["car", "Transfer car"], ["F", "Full out"], ["O", "Out line"]].map(([a, t]) => `<button type="button" data-sub-area="${a}" aria-pressed="false">${t}</button>`).join("")}</div>
+      </div>
+    </section>
+  </div>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["fullout", "Full out"], ["outline", "Out line"], ["ng", "NG"]].map(([key, label]) =>
@@ -274,6 +298,9 @@ ${read("./src/style.css")}</style></head>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
+    </div>
+    <div class="seg cam" role="group" aria-label="Kamera">
+      ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. 70"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
     <button class="tool" data-play aria-label="Jeda animasi">${ICON.pause}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>

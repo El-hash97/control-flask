@@ -678,16 +678,21 @@ function setCam(name, animate = true) {
 }
 document.querySelectorAll("button[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
 
-// skema 2D bisa disembunyikan; pilihan disimpan di prefs
-const ctlPanel = $(".control"), schemBtn = $("[data-schem-toggle]");
-function setSchem(on) {
-  prefs.schem = on; savePrefs();
-  ctlPanel.dataset.schem = on ? "on" : "off";
-  schemBtn.setAttribute("aria-pressed", String(on));
-  schemBtn.title = on ? "Sembunyikan skema alur 2D" : "Tampilkan skema alur 2D";
+// skema 2D dan isolasi subsistem bisa disembunyikan; pilihan disimpan di prefs
+const ctlPanel = $(".control");
+function setPart(b, on) {
+  const key = b.dataset.toggle;
+  prefs[key] = on; savePrefs();
+  ctlPanel.dataset[key] = on ? "on" : "off";
+  b.setAttribute("aria-pressed", String(on));
+  b.title = `${on ? "Sembunyikan" : "Tampilkan"} ${b.dataset.label}`;
+  // isolasi disembunyikan: jangan tinggalkan kanvas dalam keadaan redup
+  if (key === "isol" && !on && focus) { focus = null; applyFocus(); moveSchem(); }
 }
-schemBtn.addEventListener("click", () => setSchem(!prefs.schem));
-setSchem(prefs.schem !== false);
+document.querySelectorAll("[data-toggle]").forEach((b) => {
+  b.addEventListener("click", () => setPart(b, !prefs[b.dataset.toggle]));
+  setPart(b, prefs[b.dataset.toggle] !== false);
+});
 
 function drawConsole() {
   if (!anim) curU = profile ? 1 : 0;

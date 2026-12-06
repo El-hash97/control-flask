@@ -100,14 +100,19 @@ Di layout juga ada dua transfer car (kiri dan tengah) beserta relnya, yang ikut 
 
 ## 6. Animasi
 
-**Mode: mengikuti Shikake.** Pemicu langkah adalah plan dan line stop di Shikake (papan produksi): **1 lot kecil = 5 langkah flask**, lot yang sedang berjalan maju 1 langkah tiap takt. Istirahat, line stop, dan STOP yang masih berjalan menghentikan flask; koreksi di Shikake membuat posisi ikut terkoreksi (bisa mundur).
+**Mode Connect (default): mengikuti Shikake.** Pemicu langkah adalah plan dan line stop di Shikake (papan produksi): **1 lot kecil = 5 langkah flask**, lot yang sedang berjalan maju 1 langkah tiap takt. Istirahat, line stop, dan STOP yang masih berjalan menghentikan flask; koreksi di Shikake membuat posisi ikut terkoreksi (bisa mundur).
+
+**Mode Disconnect** (Pengaturan → Koneksi Shikake, berlaku di semua layar): flask maju sendiri tiap takt (bisa diubah di Pengaturan), dengan tombol **Jalan/Jeda** di bar atas. Mode ini tidak memakai label lot/product type, istirahat, line stop, atau tutup buku Shikake, tetapi shoot tetap dihitung. Saat Connect lagi, flask lanjut dari posisi saat itu tanpa lompatan.
 
 ### Alur satu putaran
 
 Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumlah flask di line tetap.
 
 1. **Line atas, bergerak ke kiri:** Mould M/C → Pouring cup → Drill → S/Cutter → V/Check → C/S Jig → F/Closing. Cope dan drag berjalan terpisah (2 kotak per nomor). Di **F/Closing, cope diangkat dan ditumpuk di atas drag**, sehingga menjadi 1 flask tertutup.
-2. **Transfer car tengah** mengambil flask tertutup dari F/Closing, lalu mendorongnya ke **Line A** dari ujung kanan sebanyak **15 kali**. Setelah itu ia pindah ke **Line B** untuk 15 kali berikutnya, dan seterusnya bergantian. Siklus dimulai dari Line A. Line yang tidak sedang diisi tetap diam.
+2. **Transfer car tengah** mengambil flask tertutup dari F/Closing, lalu mendorongnya ke line yang sedang diisi dari ujung kanan sebanyak **15 kali**. Setelah itu ia pindah ke line lain untuk 15 kali berikutnya, dan seterusnya bergantian. Line yang tidak sedang diisi tetap diam.
+   - **Dandori awal shift:** hitungan line di-reset, lalu line awal menerima **8 flask kosong + 15 flask isi (23 dorongan)** sebelum pindah. Saat Connect, dandori berjalan otomatis di jendela *Dandori* Shikake (1 dorongan tiap takt; yang tidak muat menyusul sesudahnya dan menggeser lot pertama). Saat Disconnect, dandori dimulai lewat tombol **Mulai dandori**. Flask kosong berlabel **KOSONG**, tampil tanpa pasir, dan tidak dihitung shoot sampai keluar Barashi.
+   - **Line awal** default-nya kebalikan line terakhir yang diisi shift lalu. Tombol *Line awal / Shift berikut* di bar atas menggantinya: sebelum dorongan dandori pertama berlaku untuk shift ini, sesudahnya untuk shift berikutnya.
+   - **Ulangi Line X +15** (bar atas, dengan konfirmasi): saat kuota tercapai, line tidak pindah dan menerima 15 flask lagi. Bisa ditumpuk dan dibatalkan sebelum pergantian.
 3. **Transfer car kiri** mengambil flask yang terdorong keluar di ujung kiri line yang sedang diisi, lalu mendorongnya ke **Cooling Area**, yang bergerak ke kanan.
 4. Cooling Area → kotak kanan bawah (64 → 17 → **70** → 60 → 81) → naik ke Barashi, kolom kanan (67 → 84 → 14 → 39). Di **43**, flask dipisah lagi menjadi cope dan drag (*asumsi, belum dikonfirmasi*), lalu kembali ke Mould M/C.
 
@@ -122,10 +127,10 @@ Setiap langkah, seluruh loop maju 1 posisi (flask saling dorong), sehingga jumla
 
 - **Label lot** di atas setiap flask di line (contoh `2TR·7`, warna produk dari Shikake): lot yang sedang berjalan di Shikake masuk ke flask yang keluar dari F/Closing ke awal pouring (5 flask per lot, label hanya di flask pertama), dan label menempel sampai flask selesai Barashi dan kembali ke Mould M/C. Flask di Full out/Out line tidak berlabel. Label flask yang dicetak sebelum edit/tutup buku disimpan di dokumen (`lots`).
 - **Shoot per flask**: tiap flask yang keluar dari F/Closing masuk pouring tercatat 1 shoot (disimpan di dokumen, `shots`). Batas 1000 shoot: mulai 900 plat nomor flask kuning dan muncul peringatan, di 1000 merah. Semua mulai dari 0; shoot aktual per flask diisi di Pengaturan (form Ubah flask), dan rekap shoot semua flask ada di Pengaturan → Shoot flask. Reset/Import posisi tidak mengubah shoot. Flask yang diganti flask baru: tombol **Flask diganti baru → 0** di popup flask (dengan konfirmasi) mengembalikan shoot-nya ke 0.
-- **Takt dari Shikake** (default 48 detik), ditampilkan di Pengaturan tanpa bisa diubah. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
-- **Badge status** di bar atas: Lot yang berjalan / Line stop / Istirahat / Di luar shift / Belum ada plan / Plan selesai / Shikake offline. Tidak ada tombol Jalan/Jeda.
+- **Takt dari Shikake** (default 48 detik), ditampilkan di Pengaturan tanpa bisa diubah. Saat Disconnect, takt diisi di Pengaturan. Gerakannya ±3 detik (transfer car jalan, flask saling dorong, cope ditumpuk), sisanya diam.
+- **Badge status** di bar atas: Lot yang berjalan / Dandori · kosong k/8 / Line stop / Istirahat / Di luar shift / Belum ada plan / Plan selesai / Shikake offline / Disconnect · Live/Jeda. Tombol Jalan/Jeda hanya ada saat Disconnect.
 - Saat Shikake tidak bisa dihubungi, flask diam di posisi terakhir lalu mengejar setelah tersambung lagi.
-- **Tutup buku** otomatis di pergantian shift (07:00 / 19:00). Kalau terlewat (Shikake sudah direset sebelum ada layar yang menyala), muncul peringatan "cek posisi flask manual" sampai ada edit manual.
+- **Tutup buku** otomatis di pergantian shift (07:00 / 19:00), sekaligus memulai dandori shift baru. Kalau terlewat (Shikake sudah direset sebelum ada layar yang menyala), muncul peringatan "cek posisi flask manual" sampai ada edit manual.
 - Posisi terakhir disimpan di localStorage, jadi setelah halaman dimuat ulang animasi melanjutkan dari posisi itu. **Reset** mengembalikan layout ke susunan Excel.
 - Popup flask yang sedang terbuka ikut memperbarui posisinya saat flask berpindah.
 - Animasi berhenti sendiri saat *reduced motion* aktif atau tab tidak terlihat.

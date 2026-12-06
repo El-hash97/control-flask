@@ -374,6 +374,14 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 /* status line dari Shikake: jalan / line stop / istirahat / di luar shift / offline */
 .sync.shikake { font-weight: 600; color: var(--forest); text-decoration: none; } .sync.shikake::before { display: none; }
 .sync.shikake:hover { border-color: var(--forest); }
+/* kontrol line: ulangi line, line awal shift, mulai dandori */
+.line-ctl { display: flex; gap: 6px; }
+.line-ctl button { cursor: pointer; font-weight: 600; color: var(--forest); } .line-ctl button::before { display: none; }
+.line-ctl button:hover { border-color: var(--forest); }
+.line-ctl button[data-on] { background: var(--forest); color: var(--oat-2); border-color: var(--forest); }
+/* flask kosong dandori: tanpa pasir, label abu-abu */
+.fl[data-empty] .sand, .fl[data-empty] .sand3d { opacity: .2; }
+.fl .lot[data-empty] text { font-size: 10px; }
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }

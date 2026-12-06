@@ -274,6 +274,7 @@ ${read("./src/style.css")}</style></head>
   <div class="tools">
     <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
     <span class="sync line" data-line role="status" aria-live="polite"></span>
+    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
     <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
@@ -293,7 +294,7 @@ ${read("./src/style.css")}</style></head>
 <dialog id="dlg-confirm" class="confirm" aria-labelledby="confirm-title"><form method="dialog">
   <header><h2 id="confirm-title"></h2></header>
   <p class="confirm-msg"></p>
-  <footer><button value="no" class="secondary" data-confirm-no>Batal</button><button value="yes" class="primary" data-confirm-yes>Ya</button></footer>
+  <footer><button value="no" class="secondary" data-confirm-no>Batal</button><button value="alt" class="secondary" data-confirm-alt hidden></button><button value="yes" class="primary" data-confirm-yes>Ya</button></footer>
 </form></dialog>
 
 <dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup">${ICON.close}</button></header><div class="list"></div></form></dialog>

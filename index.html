@@ -486,6 +486,14 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 /* status line dari Shikake: jalan / line stop / istirahat / di luar shift / offline */
 .sync.shikake { font-weight: 600; color: var(--forest); text-decoration: none; } .sync.shikake::before { display: none; }
 .sync.shikake:hover { border-color: var(--forest); }
+/* kontrol line: ulangi line, line awal shift, mulai dandori */
+.line-ctl { display: flex; gap: 6px; }
+.line-ctl button { cursor: pointer; font-weight: 600; color: var(--forest); } .line-ctl button::before { display: none; }
+.line-ctl button:hover { border-color: var(--forest); }
+.line-ctl button[data-on] { background: var(--forest); color: var(--oat-2); border-color: var(--forest); }
+/* flask kosong dandori: tanpa pasir, label abu-abu */
+.fl[data-empty] .sand, .fl[data-empty] .sand3d { opacity: .2; }
+.fl .lot[data-empty] text { font-size: 10px; }
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
@@ -614,6 +622,7 @@ body[data-view="iso"] .map { cursor: grab; }
   <div class="tools">
     <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
     <span class="sync line" data-line role="status" aria-live="polite"></span>
+    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
     <span class="sync" data-sync role="status"></span>
     <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
@@ -633,7 +642,7 @@ body[data-view="iso"] .map { cursor: grab; }
 <dialog id="dlg-confirm" class="confirm" aria-labelledby="confirm-title"><form method="dialog">
   <header><h2 id="confirm-title"></h2></header>
   <p class="confirm-msg"></p>
-  <footer><button value="no" class="secondary" data-confirm-no>Batal</button><button value="yes" class="primary" data-confirm-yes>Ya</button></footer>
+  <footer><button value="no" class="secondary" data-confirm-no>Batal</button><button value="alt" class="secondary" data-confirm-alt hidden></button><button value="yes" class="primary" data-confirm-yes>Ya</button></footer>
 </form></dialog>
 
 <dialog id="dlg-list"><form method="dialog"><header><h2></h2><button aria-label="Tutup"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header><div class="list"></div></form></dialog>
@@ -1907,6 +1916,7 @@ function setView(v) {
 // ---------- render
 function render() {
   labels = lotLabels(); shots = shotsNow();
+  for (const no of state.kosong ?? []) labels[no] = "KOSONG"; // flask kosong dandori sampai keluar Barashi
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) { place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); flaskEls.get(no).dataset.area = id[0] === "R" ? "C" : id[0]; } }
   state.outline.forEach((no, i) => { place(no, outlinePose(i, state.outline.length), "outline"); flaskEls.get(no).dataset.area = "O"; });
   sortDepth();
@@ -1952,7 +1962,8 @@ function place(no, pose, st) {
   g._a3.toggleAttribute("data-ng", c.cope === "NG"); // 3D: hanya bagian yang NG (cope di atas, drag di bawah)
   g._b3.toggleAttribute("data-ng", c.drag === "NG");
   const lot = st === "inline" ? labels[no] : null;
-  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}, ${shots[no] ?? 0} shoot`);
+  g.toggleAttribute("data-empty", lot === "KOSONG");
+  g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot === "KOSONG" ? ", kosong (dandori)" : lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}, ${shots[no] ?? 0} shoot`);
   showLot(g, lot);
   const sl = shotLevel(shots[no] ?? 0);
   if (sl) g.dataset.shot = sl; else delete g.dataset.shot;
@@ -1985,12 +1996,13 @@ const lotColor = (code) => board?.products?.find((p) => p.code === code)?.color 
 function showLot(g, lot) {
   g._lot.toggleAttribute("hidden", !lot);
   if (!lot || g._lot.dataset.lot === lot) return;
-  const [code, n] = lot.split("#"), fill = lotColor(code);
+  const [code, n] = lot.split("#"), fill = n ? lotColor(code) : "#94a3b8"; // tanpa nomor = KOSONG
+  g._lot.toggleAttribute("data-empty", !n);
   const [r, gg, bb] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) || 0);
   g._lot.dataset.lot = lot;
-  g._lot.firstChild.style.fill = fill;
+  g._lot.querySelector("rect").style.fill = fill; // firstChild = garis penghubung
   g._lot.lastChild.style.fill = r * 0.299 + gg * 0.587 + bb * 0.114 > 160 ? "#18181b" : "#fff";
-  g._lot.lastChild.textContent = `${code}·${n}`;
+  g._lot.lastChild.textContent = n ? `${code}·${n}` : code;
 }
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
 let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
@@ -2009,7 +2021,45 @@ function renderTools() {
   play.setAttribute("aria-label", on ? "Jeda line (semua perangkat)" : "Jalankan line (semua perangkat)"); play.title = play.getAttribute("aria-label");
   renderLive(run);
   drawHero();
+  renderLineCtl();
 }
+// ---------- kontrol line (bar atas): ulangi line aktif, line awal shift, mulai dandori (Disconnect)
+const startLineNow = () => (dandoriPending(state) ? state.active : doc.nextLine ?? defaultStart(state));
+let ctlHtml = "";
+function renderLineCtl() {
+  const L = state.active, hold = state.hold ?? 0, pend = dandoriPending(state), sl = startLineNow();
+  let h = doc.manual
+    ? `<button type="button" class="sync" data-dandori title="Awal shift: reset hitungan line, 8 flask kosong lalu 15 isi">Mulai dandori</button>`
+    : `<button type="button" class="sync" data-start-line title="${pend ? "Line awal shift ini (sebelum dorongan dandori pertama)" : "Line awal shift berikutnya"}: klik untuk ganti">${pend ? "Line awal" : "Shift berikut"}: Line ${sl} ⇄</button>`;
+  h += hold
+    ? `<button type="button" class="sync" data-hold data-on title="Tambah satu ulangan lagi">Line ${L} diulang +${hold * PER_LINE}</button><button type="button" class="sync" data-hold-cancel aria-label="Batalkan satu ulangan Line ${L}">Batal</button>`
+    : `<button type="button" class="sync" data-hold title="Saat kuota tercapai, Line ${L} tidak pindah dan menerima 15 flask lagi">Ulangi Line ${L} +${PER_LINE}</button>`;
+  if (h !== ctlHtml) $("[data-line-ctl]").innerHTML = ctlHtml = h;
+}
+$("[data-line-ctl]").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if ("holdCancel" in b.dataset) { catchUp(); commit(holdLine(state, -1)); return render(); }
+  if ("hold" in b.dataset) {
+    const L = state.active, left = (state.quota ?? PER_LINE) - state.count;
+    if (!(await ask({ title: `Ulangi Line ${L}?`, text: `Setelah ${left} dorongan lagi, line tidak pindah ke Line ${other(L)}: Line ${L} menerima ${PER_LINE} flask lagi. Berlaku untuk semua layar dan bisa dibatalkan sebelum pergantian.`, yes: `Ulangi Line ${L}`, tone: "go" }))) return;
+    catchUp(); commit(holdLine(state, 1)); return render();
+  }
+  if ("startLine" in b.dataset) {
+    catchUp();
+    const L = other(startLineNow());
+    if (dandoriPending(state)) commit(startShift(state, L, state.empty)); // belum ada dorongan: shift ini ikut pindah
+    else { doc = { ...doc, nextLine: L }; persist(); }
+    return render();
+  }
+  if ("dandori" in b.dataset) {
+    catchUp();
+    const def = defaultStart(state);
+    const r = await ask({ title: "Mulai dandori (awal shift)?", text: `Hitungan line di-reset: ${EMPTY_N} flask kosong lalu ${PER_LINE} flask isi masuk line yang dipilih, lalu bergantian ${PER_LINE}/${PER_LINE}. Default kebalikan line terakhir (Line ${other(def)}).`, yes: `Mulai di Line ${def}`, alt: `Line ${other(def)}`, tone: "go" });
+    if (!r) return;
+    catchUp(); commit(startShift(state, r === "alt" ? other(def) : def), { manual: { running: true, epoch: now() } }); render(); schedule();
+  }
+});
 // pouring line yang sedang diisi: latar hijau di lantai + lencana "Live n/15" (di dalam grup lantai, jadi ikut mode 3D)
 function renderLive(run) {
   const a = state.active, first = G.slots[`${a}01`], last = G.slots[`${a}15`];
@@ -2019,7 +2069,7 @@ function renderLive(run) {
   // lencana di koordinat denah; di 3D grup #live-badge dipetakan ke lantai (rebah, seperti label line)
   $("#live-badge").setAttribute("transform", floorTf());
   $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${x} ${y - (view === "iso" ? 84 : 34)})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
-<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${PER_LINE}</text>
+<circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${state.quota ?? PER_LINE}</text>
 ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
   tickCountdown();
 }
@@ -2147,6 +2197,7 @@ reduce.addEventListener("change", schedule);
 function commit(newState, patch = {}) {
   const m = doc.manual && { ...doc.manual, epoch: doc.manual.running ? doc.manual.epoch + applied * doc.manual.cycle * 1000 : now() };
   const manual = "manual" in patch ? patch.manual && { ...m, ...patch.manual } : m;
+  if (newState.kosong) newState = { ...newState, kosong: newState.kosong.filter((no) => whereIs(newState, no).status === "inline") };
   doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), shots: shotsNow(), ...patch, manual };
   applied = 0; state = newState;
   persist();
@@ -2229,14 +2280,19 @@ function setSync(kind, note = "") {
 
 // ---------- dialog konfirmasi bertema (pengganti confirm/alert bawaan browser)
 const dlgConfirm = $("#dlg-confirm");
-function ask({ title, text, yes = "Ya", cancel = true, tone = "go" }) {
+// alt: tombol pilihan kedua; dengan alt hasilnya "yes" | "alt" | false
+function ask({ title, text, yes = "Ya", cancel = true, tone = "go", alt = "" }) {
   $("#confirm-title").textContent = title;
   $(".confirm-msg", dlgConfirm).textContent = text;
   const y = $("[data-confirm-yes]", dlgConfirm), n = $("[data-confirm-no]", dlgConfirm);
   y.textContent = yes; y.dataset.tone = tone; n.hidden = !cancel;
+  const a = $("[data-confirm-alt]", dlgConfirm); a.hidden = !alt; a.textContent = alt;
   dlgConfirm.returnValue = "";
   dlgConfirm.showModal(); (cancel ? n : y).focus(); // fokus ke pilihan aman
-  return new Promise((done) => dlgConfirm.addEventListener("close", () => done(dlgConfirm.returnValue === "yes"), { once: true }));
+  return new Promise((done) => dlgConfirm.addEventListener("close", () => {
+    const v = dlgConfirm.returnValue;
+    done(alt ? (v === "yes" || v === "alt") && v : v === "yes");
+  }, { once: true }));
 }
 
 // ---------- popup
@@ -2534,9 +2590,10 @@ const lineIds = (L) => Array.from({ length: PER_LINE }, (_, i) => `${L}${pad2(i 
 function drawHero() {
   $("[data-c-line]").textContent = `Line ${state.active}`;
   $("[data-c-count]").textContent = pad2(state.count);
-  $("[data-c-per]").textContent = `/${PER_LINE}`;
-  const left = PER_LINE - state.count, sec = left * taktSec();
-  $("[data-c-sub]").textContent = `${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(sec % 60)}), lalu Line ${other(state.active)}`;
+  const q = state.quota ?? PER_LINE, left = q - state.count, sec = left * taktSec();
+  $("[data-c-per]").textContent = `/${q}`;
+  const dan = state.empty ? `Dandori: ${state.empty} kosong lagi · ` : "";
+  $("[data-c-sub]").textContent = `${dan}${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(Math.round(sec % 60))}), lalu Line ${state.hold ? `${state.active} lagi` : other(state.active)}`;
   $("[data-c-rate]").textContent = `Takt ${taktSec()} s${moving() ? "" : " · berhenti"}`;
 }
 
@@ -2579,7 +2636,7 @@ function drawCycle() {
       h += `<rect class="cy-slot" x="${x}" y="34" width="6" height="80" rx="1.5"/>`;
       if (!on || i < state.count || cur) h += `<rect class="cy-bar${on ? "" : " old"}${cur ? " cur" : ""}" x="${x}" y="34" width="6" height="80" rx="1.5"/>`;
     }
-    h += `<text class="cy-name" x="${x0}" y="132">Line ${L}</text><text class="cy-val${on ? " on" : ""}" x="${x0}" y="24">${on ? `${pad2(state.count)}/${PER_LINE} masuk` : "penuh · menunggu"}</text>`;
+    h += `<text class="cy-name" x="${x0}" y="132">Line ${L}</text><text class="cy-val${on ? " on" : ""}" x="${x0}" y="24">${on ? `${pad2(state.count)}/${state.quota ?? PER_LINE} masuk` : "penuh · menunggu"}</text>`;
   }
   $("[data-chart-cycle]").innerHTML = h;
   cycleCursor();

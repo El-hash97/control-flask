@@ -74,10 +74,17 @@ export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
   (d.shots === undefined || (!!d.shots && typeof d.shots === "object" && Object.keys(d.shots).length <= TOTAL &&
     Object.entries(d.shots).every(([no, v]) => +no >= 1 && +no <= TOTAL && Number.isInteger(v) && v >= 0 && v <= 99999))) &&
   (d.shift === "red" || d.shift === "white") &&
+  // manual: Disconnect dari Shikake, flask maju sendiri tiap `cycle` detik sejak `epoch` selama running, opsional
+  (d.manual === undefined || (!!d.manual && Number.isFinite(d.manual.epoch) && Number.isInteger(d.manual.cycle) &&
+    d.manual.cycle >= CYCLE_MIN && d.manual.cycle <= CYCLE_MAX && typeof d.manual.running === "boolean")) &&
   // nextLine: line awal shift berikutnya yang dipilih operator, opsional
   (d.nextLine === undefined || d.nextLine === "A" || d.nextLine === "B") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));
+
+// Mode Disconnect (doc.manual): timer takt sendiri, seperti versi sebelum Shikake.
+export const CYCLE_MIN = 5, CYCLE_MAX = 600;
+export const manualSteps = (m, nowMs) => (m.running ? Math.max(0, Math.floor((nowMs - m.epoch) / (m.cycle * 1000))) : 0);
 
 // Dokumen versi timer (epoch + cycle + running) → versi Shikake: posisi saat ini jadi base, lalu dijangkarkan
 // ke shift aktif begitu data Shikake tersedia (shiftKey null). Dokumen lain dikembalikan apa adanya.

@@ -283,6 +283,7 @@ ${read("./src/style.css")}</style></head>
     <div class="seg cam" role="group" aria-label="Kamera">
       ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
+    <button class="tool" data-play hidden></button>
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D">${ICON.rotate}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
@@ -324,8 +325,10 @@ ${read("./src/style.css")}</style></head>
     <p>1 shoot dihitung tiap flask keluar dari F/Closing masuk pouring. Batas 1000 shoot, peringatan mulai 900. Klik baris untuk mengisi shoot aktual di form di atas.</p>
     <div class="shots-box"><table class="shots-t"><thead><tr><th>Flask</th><th>Shoot</th><th>dari 1000</th></tr></thead><tbody data-shots></tbody></table></div>
   </fieldset>
-  <fieldset><legend>Takt time</legend>
-    <p>Takt <b data-takt></b>. Flask bergerak mengikuti plan dan line stop di Shikake: 1 lot = 5 flask.</p>
+  <fieldset><legend>Koneksi Shikake</legend>
+    <p data-mode-text></p>
+    <label data-cycle-row>Takt (detik) <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"></label>
+    <div class="row"><button type="button" data-mode></button></div>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">

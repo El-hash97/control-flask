@@ -196,6 +196,7 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 .warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; height: 44px; border-radius: 12px; white-space: nowrap;
   background: var(--tomato-deep); color: #fff; font-weight: 500; box-shadow: 0 4px 12px rgba(217,56,32,.28); }
 .warn[hidden] { display: none; }
+.tool[hidden], .settings [hidden] { display: none; }
 .tools { display: flex; align-items: center; gap: 8px; }
 .tool { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--forest);
   box-shadow: 0 1px 2px rgba(20,53,38,.08); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
@@ -488,7 +489,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
-.sync.line[data-kind="break"]::before { background: #eab308; }
+.sync.line[data-kind="break"]::before, .sync.line[data-kind="pause"]::before { background: #eab308; }
 .sync.line[data-kind="offline"] { color: #b45309; } .sync.line[data-kind="offline"]::before { background: #f59e0b; }
 
 /* tukar manual Full out → line, di footer popup flask NG */
@@ -622,6 +623,7 @@ body[data-view="iso"] .map { cursor: grab; }
     <div class="seg cam" role="group" aria-label="Kamera">
       <button type="button" data-cam="all" aria-pressed="true">Semua</button><button type="button" data-cam="pour" aria-pressed="false">Pouring</button><button type="button" data-cam="top" aria-pressed="false">Line atas</button><button type="button" data-cam="cool" aria-pressed="false">Cooling</button><button type="button" data-cam="st70" aria-pressed="false">St. Full out</button>
     </div>
+    <button class="tool" data-play hidden></button>
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
     <button class="tool" data-settings aria-label="Pengaturan"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
@@ -668,8 +670,10 @@ body[data-view="iso"] .map { cursor: grab; }
     <p>1 shoot dihitung tiap flask keluar dari F/Closing masuk pouring. Batas 1000 shoot, peringatan mulai 900. Klik baris untuk mengisi shoot aktual di form di atas.</p>
     <div class="shots-box"><table class="shots-t"><thead><tr><th>Flask</th><th>Shoot</th><th>dari 1000</th></tr></thead><tbody data-shots></tbody></table></div>
   </fieldset>
-  <fieldset><legend>Takt time</legend>
-    <p>Takt <b data-takt></b>. Flask bergerak mengikuti plan dan line stop di Shikake: 1 lot = 5 flask.</p>
+  <fieldset><legend>Koneksi Shikake</legend>
+    <p data-mode-text></p>
+    <label data-cycle-row>Takt (detik) <input type="number" name="cycle" min="5" max="600" step="1" inputmode="numeric"></label>
+    <div class="row"><button type="button" data-mode></button></div>
   </fieldset>
   <fieldset><legend>Data</legend>
     <div class="row">
@@ -1494,10 +1498,17 @@ const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
   (d.shots === undefined || (!!d.shots && typeof d.shots === "object" && Object.keys(d.shots).length <= TOTAL &&
     Object.entries(d.shots).every(([no, v]) => +no >= 1 && +no <= TOTAL && Number.isInteger(v) && v >= 0 && v <= 99999))) &&
   (d.shift === "red" || d.shift === "white") &&
+  // manual: Disconnect dari Shikake, flask maju sendiri tiap `cycle` detik sejak `epoch` selama running, opsional
+  (d.manual === undefined || (!!d.manual && Number.isFinite(d.manual.epoch) && Number.isInteger(d.manual.cycle) &&
+    d.manual.cycle >= CYCLE_MIN && d.manual.cycle <= CYCLE_MAX && typeof d.manual.running === "boolean")) &&
   // nextLine: line awal shift berikutnya yang dipilih operator, opsional
   (d.nextLine === undefined || d.nextLine === "A" || d.nextLine === "B") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));
+
+// Mode Disconnect (doc.manual): timer takt sendiri, seperti versi sebelum Shikake.
+const CYCLE_MIN = 5, CYCLE_MAX = 600;
+const manualSteps = (m, nowMs) => (m.running ? Math.max(0, Math.floor((nowMs - m.epoch) / (m.cycle * 1000))) : 0);
 
 // Dokumen versi timer (epoch + cycle + running) → versi Shikake: posisi saat ini jadi base, lalu dijangkarkan
 // ke shift aktif begitu data Shikake tersedia (shiftKey null). Dokumen lain dikembalikan apa adanya.
@@ -1790,11 +1801,11 @@ function localDoc() { try { const d = migrateDoc(JSON.parse(localStorage.getItem
 let doc = localDoc(), version = 0, remote = false, clockOff = 0, applied = 0;
 let board = null; // papan Shikake terakhir; null = tidak tersedia (flask diam di posisi terakhir)
 const now = () => Date.now() + clockOff; // jam server, supaya semua perangkat menghitung langkah yang sama
-const taktSec = () => board?.shiftConfig.tTimeSec ?? 48;
+const taktSec = () => doc.manual?.cycle ?? board?.shiftConfig.tTimeSec ?? 48;
 const moveMs = () => Math.min(3000, taktSec() * 400);
 const swapMs = () => Math.min(4000, taktSec() * 500);
-// langkah sejak doc ditulis; Shikake tidak tersedia → tahan di langkah yang sudah tampil
-const due = () => dueSteps(doc, board, now()) ?? applied;
+// langkah sejak doc ditulis; Disconnect → timer takt sendiri; Shikake tidak tersedia → tahan di langkah yang sudah tampil
+const due = () => (doc.manual ? manualSteps(doc.manual, now()) : dueSteps(doc, board, now()) ?? applied);
 let state = advance(doc.base, (applied = due()));
 localStorage.setItem(DOC_KEY, JSON.stringify(doc));
 
@@ -1964,7 +1975,7 @@ function lotLabelsFor(d, b, n) {
   }
   return out;
 }
-const lotLabels = () => (board && doc.shiftKey === shiftClock(board, now()).key ? lotLabelsFor(doc, board, applied) : { ...(doc.lots ?? {}) });
+const lotLabels = () => (doc.manual ? {} : board && doc.shiftKey === shiftClock(board, now()).key ? lotLabelsFor(doc, board, applied) : { ...(doc.lots ?? {}) });
 // disimpan ke dokumen hanya untuk flask yang masih di line (yang ke Out line/Full out kehilangan labelnya)
 // shoot per flask saat ini: catatan dokumen + flask yang masuk pouring sejak dokumen ditulis
 let shots = {};
@@ -1984,13 +1995,18 @@ function showLot(g, lot) {
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
 let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
 function canRun() { return !$("#dlg-settings").open && !dragging; }
-const status = () => (board ? lineStatus(board, now()) : { kind: "offline", text: remote ? "Shikake offline" : "Tanpa Shikake (mode lokal)" });
+const status = () => (doc.manual ? { kind: doc.manual.running ? "run" : "pause", text: `Disconnect · ${doc.manual.running ? "Live" : "Jeda"}` }
+  : board ? lineStatus(board, now()) : { kind: "offline", text: remote ? "Shikake offline" : "Tanpa Shikake (mode lokal)" });
 const moving = () => canRun() && status().kind === "run";
 const canAnimate = () => !document.hidden && !reduce.matches;
 function renderTools() {
   const run = moving(), st = status(), badge = $("[data-line]");
   badge.dataset.kind = st.kind; badge.textContent = st.text;
-  badge.title = `Status line dari Shikake · takt ${taktSec()} detik`;
+  badge.title = doc.manual ? `Disconnect dari Shikake: flask maju sendiri tiap ${taktSec()} detik` : `Status line dari Shikake · takt ${taktSec()} detik`;
+  const play = $("[data-play]"), on = !!doc.manual?.running;
+  play.hidden = !doc.manual;
+  if (play.dataset.state !== String(on)) { play.innerHTML = on ? ICON.pause : ICON.play; play.dataset.state = on; }
+  play.setAttribute("aria-label", on ? "Jeda line (semua perangkat)" : "Jalankan line (semua perangkat)"); play.title = play.getAttribute("aria-label");
   renderLive(run);
   drawHero();
 }
@@ -2011,7 +2027,8 @@ ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/>
 function tickCountdown() {
   const t = $("#live-badge [data-cd]");
   if (!t) return;
-  const c = board && shiftClock(board, now()), left = c?.matches ? nextStepIn(board, c.t) : null;
+  const m = doc.manual, c = !m && board && shiftClock(board, now());
+  const left = m ? (m.epoch + (applied + 1) * m.cycle * 1000 - now()) / 1000 : c?.matches ? nextStepIn(board, c.t) : null;
   const text = anim ? "jalan" : left == null ? "—" : `${Math.ceil(left)} dtk`;
   if (t.textContent !== text) t.textContent = text;
 }
@@ -2125,8 +2142,12 @@ reduce.addEventListener("change", schedule);
 // ---------- simpan & sinkron
 // perubahan lokal jadi dokumen baru: posisi saat ini sebagai base, langkah Shikake saat ini sebagai stepsAt.
 // Edit manual berarti operator sudah memegang posisi, jadi peringatan tutup buku terlewat dihapus.
+// Disconnect: fase timer dipertahankan (epoch maju sebanyak langkah yang sudah diterapkan); patch.manual digabung ke situ,
+// patch { manual: undefined } = Connect lagi.
 function commit(newState, patch = {}) {
-  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), shots: shotsNow(), ...patch };
+  const m = doc.manual && { ...doc.manual, epoch: doc.manual.running ? doc.manual.epoch + applied * doc.manual.cycle * 1000 : now() };
+  const manual = "manual" in patch ? patch.manual && { ...m, ...patch.manual } : m;
+  doc = { ...doc, base: newState, stepsAt: doc.stepsAt + applied, missed: false, lots: keepInline(lotLabels(), newState), shots: shotsNow(), ...patch, manual };
   applied = 0; state = newState;
   persist();
 }
@@ -2156,6 +2177,7 @@ function adopt(j) {
 // papan Shikake baru: tutup buku bila shift sudah berganti, lalu kejar/mundur ke langkah yang benar
 function useBoard(b) {
   board = b;
+  if (doc.manual) { if (!anim && catchUp()) render(); return schedule(); } // Disconnect: Shikake diabaikan
   // awal shift baru: hitungan line di-reset, dandori di line pilihan (nextLine) atau kebalikan line terakhir
   const start = (b) => startShift(b, doc.nextLine ?? defaultStart(b), emptyIn(board));
   const r = board && reconcile(doc, board, now(), advance, start);
@@ -2397,8 +2419,41 @@ function fillShots() {
 const form = $("form", dlgSet), f = form.elements;
 f.no.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}">${pad2(i + 1)}</option>`).join("");
 const msg = (text, ok = false) => { const p = $(".err", dlgSet); p.textContent = text; p.classList.toggle("ok", ok); };
+function fillMode() {
+  const m = doc.manual;
+  $("[data-mode-text]").textContent = m
+    ? "Disconnect: flask maju sendiri tiap takt di bawah, tanpa no. lot/product type dan tanpa istirahat/line stop Shikake. Jalan/Jeda dan Mulai dandori ada di bar atas."
+    : `Connect: flask mengikuti plan dan line stop Shikake, 1 lot = 5 flask. Takt ${board ? `${taktSec()} detik (dari Shikake)` : "— (Shikake tidak tersedia)"}.`;
+  $("[data-mode]").textContent = m ? "Connect ke Shikake" : "Disconnect dari Shikake";
+  $("[data-cycle-row]").hidden = !m;
+  if (m) f.cycle.value = m.cycle;
+}
+$("[data-mode]").addEventListener("click", () => {
+  const off = !doc.manual, cycle = Math.min(CYCLE_MAX, Math.max(CYCLE_MIN, Math.round(taktSec())));
+  ask(off
+    ? { title: "Disconnect dari Shikake?", text: `Semua layar: flask maju sendiri tiap ${cycle} detik tanpa no. lot/product type, dan tidak berhenti saat istirahat/line stop Shikake. Pakai Jalan/Jeda di bar atas.`, yes: "Disconnect", tone: "danger" }
+    : { title: "Connect ke Shikake?", text: "Semua layar: flask kembali mengikuti plan dan line stop Shikake, lanjut dari posisi sekarang tanpa lompatan.", yes: "Connect", tone: "go" })
+    .then((ok) => {
+      if (!ok) return;
+      catchUp();
+      // Connect lagi: shiftKey null → reconcile menjangkarkan di langkah Shikake sekarang (tanpa lompatan)
+      commit(state, off ? { manual: { epoch: now(), cycle, running: true }, lots: {} } : { manual: undefined, shiftKey: null, stepsAt: 0 });
+      useBoard(board); render(); fillMode(); msg(off ? "Disconnect dari Shikake." : "Connect ke Shikake.", true);
+    });
+});
+f.cycle.addEventListener("change", () => {
+  const v = Math.round(+f.cycle.value);
+  if (!doc.manual) return;
+  if (!(v >= CYCLE_MIN && v <= CYCLE_MAX)) { f.cycle.value = doc.manual.cycle; return msg(`Takt harus ${CYCLE_MIN}–${CYCLE_MAX} detik.`); }
+  catchUp(); commit(state, { manual: { cycle: v } }); render(); msg(`Takt ${v} detik.`, true);
+});
+$("[data-play]").addEventListener("click", () => {
+  if (!doc.manual) return;
+  const run = !doc.manual.running;
+  catchUp(); commit(state, { manual: { running: run, ...(run && { epoch: now() }) } }); render(); schedule();
+});
 function openSettings(no = 1) {
-  f.no.value = no; $("[data-takt]").textContent = board ? `${taktSec()} detik (dari Shikake)` : "— (Shikake tidak tersedia)"; msg("");
+  f.no.value = no; fillMode(); msg("");
   loadFlaskIntoForm(); fillShots();
   dlgSet.showModal();
   schedule();

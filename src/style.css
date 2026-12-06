@@ -84,6 +84,7 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 .warn { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; height: 44px; border-radius: 12px; white-space: nowrap;
   background: var(--tomato-deep); color: #fff; font-weight: 500; box-shadow: 0 4px 12px rgba(217,56,32,.28); }
 .warn[hidden] { display: none; }
+.tool[hidden], .settings [hidden] { display: none; }
 .tools { display: flex; align-items: center; gap: 8px; }
 .tool { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); color: var(--forest);
   box-shadow: 0 1px 2px rgba(20,53,38,.08); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
@@ -376,7 +377,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
-.sync.line[data-kind="break"]::before { background: #eab308; }
+.sync.line[data-kind="break"]::before, .sync.line[data-kind="pause"]::before { background: #eab308; }
 .sync.line[data-kind="offline"] { color: #b45309; } .sync.line[data-kind="offline"]::before { background: #f59e0b; }
 
 /* tukar manual Full out → line, di footer popup flask NG */

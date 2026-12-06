@@ -164,3 +164,17 @@ import { startShift, holdLine, defaultStart, dandoriPending, shotsAfter, EMPTY_N
   assert.ok(validState({ ...initialState(layout), quota: 23, count: 16 }));
 }
 console.log("dandori ok");
+
+// Disconnect: timer takt sendiri; dokumen dengan manual tidak dimigrasi sebagai dokumen versi timer.
+import { manualSteps } from "../src/engine.mjs";
+{
+  assert.equal(manualSteps({ epoch: 1000, cycle: 48, running: true }, 1000 + 48000 * 3 + 500), 3);
+  assert.equal(manualSteps({ epoch: 1000, cycle: 48, running: false }, 999999), 0, "Jeda: diam");
+  assert.equal(manualSteps({ epoch: 5000, cycle: 48, running: true }, 1000), 0);
+  const d = { base: initialState(layout), shiftKey: null, stepsAt: 0, shift: "red", manual: { epoch: 1, cycle: 48, running: true }, nextLine: "B" };
+  assert.ok(validDoc(d));
+  assert.equal(migrateDoc(d, 5), d, "dokumen Disconnect tidak dimigrasi");
+  assert.ok(!validDoc({ ...d, manual: { epoch: 1, cycle: 2, running: true } }), "takt < 5 detik ditolak");
+  assert.ok(!validDoc({ ...d, nextLine: "C" }));
+}
+console.log("disconnect ok");

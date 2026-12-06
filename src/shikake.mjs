@@ -47,8 +47,15 @@ const lotsInShift = (board) => board.planLots.filter((l) => l.startMin >= board.
 // Waktu efektif: beku di awal line stop yang masih berjalan (STOP sudah ditekan, JALAN belum).
 const effT = (board, t) => { const s = runningStop(board); return s ? Math.min(t, s.startMin) : t; };
 
+// Dandori awal shift: jendela istirahat bertipe DANDORI di Shikake. Selama jendela itu didorong DANDORI_FLASK flask
+// kosong (sama dengan EMPTY_N di engine), 1 tiap takt; yang tidak muat menyusul dan lot pertama ikut mundur di flask.
+export const DANDORI_FLASK = 8;
+const dandoriOf = (board) => board.shiftConfig.breaks.find((b) => b.type === "DANDORI" && b.day === board.activeDay);
+export const emptyIn = (board) => (dandoriOf(board) ? DANDORI_FLASK : 0); // langkah 1..n shift = flask kosong
+
 // Jumlah langkah flask sampai menit t: tiap lot yang sudah mulai = 5 langkah, lot berjalan dihitung per takt
-// dari waktu bebasnya (istirahat/line stop di tengah lot tidak dihitung).
+// dari waktu bebasnya (istirahat/line stop di tengah lot tidak dihitung). Ada dandori: 8 kosong dulu, dan total
+// dorongan tidak melebihi 1 per takt sejak jendela Dandori mulai (cap), jadi dandori yang molor menggeser lot.
 export function stepsAt(board, t) {
   t = effT(board, t);
   const takt = board.shiftConfig.tTimeSec / 60, bl = blocks(board, t);
@@ -57,20 +64,23 @@ export function stepsAt(board, t) {
     if (l.startMin > t) continue;
     n += Math.min(FLASK_PER_LOT, Math.floor(freeMinutes(l.startMin, t, bl) / takt + 1e-9));
   }
-  return n;
+  const d = dandoriOf(board);
+  if (!d) return n;
+  const cap = Math.floor(freeMinutes(d.startMin, t, bl.filter((b) => b !== d)) / takt + 1e-9);
+  return Math.min(DANDORI_FLASK + n, cap);
 }
 
 // Detik sampai langkah berikutnya, null bila tidak ada (line stop, istirahat, plan habis, di luar shift).
+// stepsAt selalu naik terhadap t (tanpa STOP berjalan), jadi titik loncatnya dicari dengan bisection.
 export function nextStepIn(board, t) {
   if (runningStop(board)) return null;
-  const takt = board.shiftConfig.tTimeSec / 60, bl = blocks(board, t);
-  if (bl.some((b) => b.startMin <= t && t < b.endMin)) return null;
-  for (const l of lotsInShift(board)) {
-    if (l.startMin > t) return (l.startMin - t) * 60;
-    const k = Math.floor(freeMinutes(l.startMin, t, bl) / takt + 1e-9);
-    if (k < FLASK_PER_LOT) return ((k + 1) * takt - freeMinutes(l.startMin, t, bl)) * 60;
-  }
-  return null;
+  const d = dandoriOf(board);
+  if (blocks(board, t).some((b) => b !== d && b.startMin <= t && t < b.endMin)) return null;
+  const n = stepsAt(board, t);
+  let lo = t, hi = board.shiftConfig.endMin;
+  if (hi <= t || stepsAt(board, hi) <= n) return null;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (stepsAt(board, m) > n) hi = m; else lo = m; }
+  return (hi - t) * 60;
 }
 
 // Status line untuk badge: kind = run | stop | break | off | noplan | done.
@@ -84,11 +94,13 @@ export function lineStatus(board, nowMs) {
   if (open) return { kind: "stop", text: `Line stop sejak ${hhmm(open.startMin)}` };
   const stop = board.lineStops.find((s) => s.startMin <= c.t && c.t < s.endMin);
   if (stop) return { kind: "stop", text: `Line stop ${hhmm(stop.startMin)}–${hhmm(stop.endMin)}${stop.keterangan ? `: ${stop.keterangan}` : ""}` };
+  const d = dandoriOf(board), k = stepsAt(board, c.t);
+  if (d && c.t >= d.startMin && k < DANDORI_FLASK) return { kind: "run", text: `Dandori · kosong ${k}/${DANDORI_FLASK}` };
   const brk = sc.breaks.find((b) => b.day === board.activeDay && b.startMin <= c.t && c.t < b.endMin);
   if (brk) return { kind: "break", text: `${brk.label} ${hhmm(brk.startMin)}–${hhmm(brk.endMin)}` };
   const cur = lots.filter((l) => l.startMin <= c.t).at(-1);
   if (!cur) return { kind: "break", text: `Menunggu lot pertama ${hhmm(lots[0].startMin)}` };
-  if (cur === lots.at(-1) && stepsAt(board, c.t) >= lots.length * FLASK_PER_LOT) return { kind: "done", text: "Plan selesai" };
+  if (cur === lots.at(-1) && k >= lots.length * FLASK_PER_LOT + emptyIn(board)) return { kind: "done", text: "Plan selesai" };
   return { kind: "run", text: `Lot ${cur.productCode} #${cur.lotNo}` };
 }
 
@@ -106,18 +118,19 @@ export function dueSteps(doc, board, nowMs) {
 // - shift sebelumnya dan Shikake masih memegang plan shift itu: posisi akhir shift itu jadi base baru.
 // - selain itu (terlewat): base apa adanya, ditandai missed supaya operator cek manual.
 // Hasilnya sama di semua perangkat, jadi tabrakan tulis aman (versi + 409 di /api/state).
-export function reconcile(doc, board, nowMs, advance) {
+// start(base): awal shift baru (reset hitungan line + dandori), dipakai saat tutup buku dan saat terlewat.
+export function reconcile(doc, board, nowMs, advance, start = (b) => b) {
   const c = shiftClock(board, nowMs);
   if (doc.shiftKey === c.key) return null;
   if (doc.shiftKey == null) return { ...doc, shiftKey: c.key, stepsAt: c.matches ? stepsAt(board, c.t) : 0 };
   if (doc.shiftKey === prevShiftKey(board, nowMs) && !c.matches) {
     const end = stepsAt(board, board.shiftConfig.endMin);
-    return { ...doc, base: advance(doc.base, Math.max(0, end - doc.stepsAt)), shiftKey: c.key, stepsAt: 0, missed: false };
+    return { ...doc, base: start(advance(doc.base, Math.max(0, end - doc.stepsAt))), shiftKey: c.key, stepsAt: 0, missed: false };
   }
-  return { ...doc, shiftKey: c.key, stepsAt: 0, missed: true };
+  return { ...doc, base: start(doc.base), shiftKey: c.key, stepsAt: 0, missed: true };
 }
 
-// Lot untuk langkah ke-s shift ini (1, 2, ...): lot ke-i = langkah 5i+1 … 5i+5. Label "KODE#no", null bila di luar plan.
+// Lot untuk langkah lot ke-s (langkah shift − emptyIn): lot ke-i = langkah 5i+1 … 5i+5. Label "KODE#no", null bila di luar plan.
 export function lotForStep(board, s) {
   const lots = lotsInShift(board).sort((a, b) => a.startMin - b.startMin);
   const l = s >= 1 && lots[Math.floor((s - 1) / FLASK_PER_LOT)];

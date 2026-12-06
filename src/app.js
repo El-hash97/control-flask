@@ -189,15 +189,16 @@ function place(no, pose, st) {
 let labels = {};
 // hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
 // label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk pouring di langkah shift d.stepsAt+1 … +n
+// (langkah 1–8 shift = flask kosong dandori, jadi langkah lot = langkah shift − emptyIn)
 function lotLabelsFor(d, b, n) {
   const out = { ...(d.lots ?? {}) };
   let s = d.base;
   for (let i = 1; i <= n; i++) {
     const r = step(s); s = r.state;
     for (const m of r.moves) if (m.to === MOULD) delete out[m.no]; // selesai Barashi: label dilepas
-    const no = r.moves.find((m) => m.from === POUR_IN)?.no, l = lotForStep(b, d.stepsAt + i);
+    const no = r.moves.find((m) => m.from === POUR_IN)?.no, k = d.stepsAt + i - emptyIn(b), l = lotForStep(b, k);
     if (no == null) continue;
-    if (l && (d.stepsAt + i - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
+    if (l && (k - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
   }
   return out;
 }
@@ -393,8 +394,11 @@ function adopt(j) {
 // papan Shikake baru: tutup buku bila shift sudah berganti, lalu kejar/mundur ke langkah yang benar
 function useBoard(b) {
   board = b;
-  const r = board && reconcile(doc, board, now(), advance);
+  // awal shift baru: hitungan line di-reset, dandori di line pilihan (nextLine) atau kebalikan line terakhir
+  const start = (b) => startShift(b, doc.nextLine ?? defaultStart(b), emptyIn(board));
+  const r = board && reconcile(doc, board, now(), advance, start);
   if (r) {
+    if (doc.shiftKey != null) delete r.nextLine; // sudah dipakai
     // tutup buku: flask yang dicetak di shift lama tetap membawa lotnya (masih di pouring/cooling)
     if (r.base !== doc.base) {
       const n = Math.max(0, stepsAt(board, board.shiftConfig.endMin) - doc.stepsAt);

@@ -74,6 +74,8 @@ export const validDoc = (d, slotIds) => !!d && validState(d.base, slotIds) &&
   (d.shots === undefined || (!!d.shots && typeof d.shots === "object" && Object.keys(d.shots).length <= TOTAL &&
     Object.entries(d.shots).every(([no, v]) => +no >= 1 && +no <= TOTAL && Number.isInteger(v) && v >= 0 && v <= 99999))) &&
   (d.shift === "red" || d.shift === "white") &&
+  // nextLine: line awal shift berikutnya yang dipilih operator, opsional
+  (d.nextLine === undefined || d.nextLine === "A" || d.nextLine === "B") &&
   // ui: tampil/sembunyi panel bersama (skema 2D, isolasi), opsional
   (d.ui === undefined || (!!d.ui && typeof d.ui === "object" && Object.keys(d.ui).length <= 8 && Object.values(d.ui).every((v) => typeof v === "boolean")));
 

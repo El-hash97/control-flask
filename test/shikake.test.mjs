@@ -45,7 +45,7 @@ assert.equal(lineStatus(run, at(3, 7, 50)).kind, "stop");
 // lot di luar jendela shift diabaikan; hitung mundur
 assert.equal(stepsAt(board({ planLots: lots(1150, 3) }), 1200), 0);
 assert.ok(Math.abs(nextStepIn(board(), 440.5) - 18) < 1e-6, "0,3 menit lagi = 18 dtk");
-assert.ok(Math.abs(nextStepIn(board(), 430) - 600) < 1e-6, "10 menit ke lot pertama");
+assert.ok(Math.abs(nextStepIn(board(), 430) - 648) < 1e-6, "10 menit ke lot pertama + 1 takt ke dorongan pertama");
 assert.equal(nextStepIn(board(), 750), null, "istirahat");
 assert.equal(freeMinutes(0, 10, [{ startMin: 2, endMin: 5 }, { startMin: 4, endMin: 6 }]), 6, "blok bertumpuk");
 
@@ -81,3 +81,35 @@ assert.equal(lotForStep(board(), 6), "2TR#2");
 assert.equal(lotForStep(board(), 51), null, "di luar plan");
 assert.equal(lotForStep(board(), 0), null);
 console.log("lot ok");
+
+// Dandori: jendela DANDORI 420–430 (10 menit), 8 flask kosong tiap takt, lot mulai 430
+import { emptyIn, DANDORI_FLASK } from "../src/shikake.mjs";
+{
+  const dan = (takt = 48, over = {}) => board({ shiftConfig: { ...board().shiftConfig, tTimeSec: takt, breaks: [{ startMin: 420, endMin: 430, day: "DAY", type: "DANDORI", label: "Dandori" }, ...board().shiftConfig.breaks] }, planLots: lots(430, 3), ...over });
+  assert.equal(emptyIn(dan()), DANDORI_FLASK);
+  assert.equal(emptyIn(board()), 0, "tanpa jendela Dandori: tidak ada kosong");
+  assert.equal(stepsAt(dan(), 420), 0);
+  assert.equal(stepsAt(dan(), 420.8), 1, "dorongan kosong pertama 1 takt setelah dandori mulai");
+  assert.equal(stepsAt(dan(), 426.4), 8, "8 kosong selesai");
+  assert.equal(stepsAt(dan(), 429.9), 8, "menunggu lot pertama");
+  assert.equal(stepsAt(dan(), 430.8), 9, "lot pertama");
+  assert.equal(stepsAt(dan(), 500), 8 + 15, "3 lot");
+  assert.equal(lineStatus(dan(), at(3, 7, 3)).text, "Dandori · kosong 3/8", "07:03 = 3,75 takt");
+  assert.equal(lineStatus(dan(), at(3, 7, 8)).kind, "break", "dandori selesai, jendela belum habis");
+  assert.equal(lineStatus(dan(), at(3, 9, 0)).kind, "done", "plan selesai termasuk 8 kosong");
+  assert.ok(Math.abs(nextStepIn(dan(), 420.5) - 18) < 1e-6, "selama dandori ada hitung mundur");
+  // takt 90 dtk: 10 menit hanya muat 6 kosong, 2 sisanya menyusul dan lot pertama mundur 2 takt
+  assert.equal(stepsAt(dan(90), 430), 6);
+  assert.equal(stepsAt(dan(90), 433), 8, "kosong ke-7 dan ke-8 setelah jendela");
+  assert.equal(stepsAt(dan(90), 434.5), 9, "lot pertama baru masuk");
+  assert.equal(lineStatus(dan(90), at(3, 7, 10, 30)).text, "Dandori · kosong 7/8", "dandori molor tetap tampil");
+  // line stop di tengah dandori membekukan dorongan
+  assert.equal(stepsAt(dan(48, { lineStops: [{ startMin: 421, endMin: 425 }] }), 426.4), 3, "1 + 0,8+0,6 menit bebas");
+  // tutup buku: base baru diproses start (reset line + dandori)
+  const st = (b) => b * 10;
+  const doc2 = { base: 100, shiftKey: "2026-12-03#1", stepsAt: 5 };
+  assert.equal(reconcile(doc2, board(), at(3, 19, 5), adv, st).base, 1450, "start dipakai setelah posisi akhir shift");
+  assert.equal(reconcile({ ...doc2, shiftKey: "2026-12-01#1" }, board(), at(3, 8, 0), adv, st).base, 1000, "terlewat: start juga");
+  assert.equal(reconcile({ ...doc2, shiftKey: null }, board(), at(3, 8, 0), adv, st).base, 100, "jangkar tengah shift: tanpa start");
+}
+console.log("dandori shikake ok");

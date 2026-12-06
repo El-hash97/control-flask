@@ -620,11 +620,6 @@ body[data-view="iso"] .map { cursor: grab; }
     </button>
   </nav>
   <div class="tools">
-    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
-    <span class="sync line" data-line role="status" aria-live="polite"></span>
-    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
-    <span class="sync" data-sync role="status"></span>
-    <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>Top view</button>
       <button type="button" data-view="iso" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3D isometrik</button>
@@ -636,6 +631,14 @@ body[data-view="iso"] .map { cursor: grab; }
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
     <button class="tool" data-settings aria-label="Pengaturan"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
+  <!-- baris status di bawah tombol tampilan, rata kanan, supaya tidak menutupi flask di Line A -->
+  <div class="tools">
+    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
+    <span class="sync line" data-line role="status" aria-live="polite"></span>
+    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
+    <span class="sync" data-sync role="status"></span>
+  </div>
+  <p class="warn" role="status" hidden><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span></span></p>
   </div>
 </main>
 

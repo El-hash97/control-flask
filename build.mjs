@@ -272,11 +272,6 @@ ${read("./src/style.css")}</style></head>
     </button>`).join("\n    ")}
   </nav>
   <div class="tools">
-    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
-    <span class="sync line" data-line role="status" aria-live="polite"></span>
-    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
-    <span class="sync" data-sync role="status"></span>
-    <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
@@ -288,6 +283,14 @@ ${read("./src/style.css")}</style></head>
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D">${ICON.rotate}</button>
     <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
+  <!-- baris status di bawah tombol tampilan, rata kanan, supaya tidak menutupi flask di Line A -->
+  <div class="tools">
+    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
+    <span class="sync line" data-line role="status" aria-live="polite"></span>
+    <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
+    <span class="sync" data-sync role="status"></span>
+  </div>
+  <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
   </div>
 </main>
 

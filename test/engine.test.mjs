@@ -125,3 +125,42 @@ console.log("engine ok");
   assert.ok(!validDoc({ ...d, shots: { 1: 1.5 } }));
   console.log("shots ok");
 }
+
+// Dandori: 8 kosong + 15 isi di line awal (23 dorongan), lalu 15/15; kosong tidak dihitung shoot.
+import { startShift, holdLine, defaultStart, dandoriPending, shotsAfter, EMPTY_N, PER_LINE } from "../src/engine.mjs";
+{
+  let d = startShift(initialState(layout), "B");
+  assert.ok(dandoriPending(d) && validState(d));
+  const empties = [];
+  for (let i = 0; i < EMPTY_N; i++) { const r = step(d); assert.ok(r.empty != null, "dorongan kosong"); empties.push(r.empty); d = r.state; }
+  assert.deepEqual(d.kosong, empties);
+  assert.equal(step(d).empty, null, "dorongan ke-9 isi");
+  assert.ok(!dandoriPending(d));
+  for (let i = EMPTY_N; i < EMPTY_N + PER_LINE - 1; i++) d = step(d).state;
+  assert.equal(d.active, "B", "dorongan ke-22 masih Line B");
+  d = step(d).state;
+  assert.deepEqual([d.active, d.count, d.quota], ["A", 0, PER_LINE], "setelah 23 pindah ke A, kuota 15");
+  assert.ok(validState(d));
+  // kosong dilepas saat kembali ke Mould (T11): satu putaran penuh
+  let e = d; for (let i = 0; i < 80 && e.kosong.length; i++) e = step(e).state;
+  assert.equal(e.kosong.length, 0);
+  const shots = shotsAfter(startShift(initialState(layout), "A"), {}, EMPTY_N + 2);
+  assert.equal(Object.values(shots).reduce((a, b) => a + b, 0), 2, "8 kosong tanpa shoot, 2 isi = 2 shoot");
+  assert.ok(empties.every((no) => !shotsAfter(startShift(initialState(layout), "B"), {}, EMPTY_N)[no]));
+}
+// Ulangi line: kuota tercapai, line tetap sekali per antrean; antrean bisa dibatalkan
+{
+  let h = holdLine(holdLine(initialState(layout), 1), 1);
+  assert.equal(h.hold, 2);
+  h = holdLine(h, -1);
+  for (let i = 0; i < PER_LINE; i++) h = step(h).state;
+  assert.deepEqual([h.active, h.count, h.hold], ["A", 0, 0], "A diulang 15 lagi");
+  for (let i = 0; i < PER_LINE; i++) h = step(h).state;
+  assert.equal(h.active, "B", "antrean habis: pindah");
+  assert.equal(holdLine(initialState(layout), -1).hold, 0);
+  assert.equal(defaultStart({ active: "A", count: 7 }), "B", "shift lalu berhenti di A: mulai B");
+  assert.equal(defaultStart({ active: "B", count: 0 }), "B", "A baru saja penuh: mulai B");
+  assert.ok(!validState({ ...initialState(layout), count: 16 }), "count di luar kuota");
+  assert.ok(validState({ ...initialState(layout), quota: 23, count: 16 }));
+}
+console.log("dandori ok");

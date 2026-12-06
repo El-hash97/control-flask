@@ -21,17 +21,29 @@ export function advance(state, n) {
 }
 
 // Shoot: tiap flask yang keluar dari F/Closing (T01) masuk pouring = 1 shoot. Batas pakai 1000, peringatan mulai 900.
-export const POUR_IN = "T01", SHOT_MAX = 1000, SHOT_WARN = 900;
+// Flask kosong dandori (tidak dituang) tidak dihitung.
+export const POUR_IN = "T01", MOULD = "T11", SHOT_MAX = 1000, SHOT_WARN = 900;
 export function shotsAfter(state, shots, n) {
   const out = { ...(shots ?? {}) };
   let s = state;
   for (let i = 0; i < n; i++) {
     const r = step(s); s = r.state;
     const m = r.moves.find((x) => x.from === POUR_IN);
-    if (m) out[m.no] = (out[m.no] ?? 0) + 1;
+    if (m && m.no !== r.empty) out[m.no] = (out[m.no] ?? 0) + 1;
   }
   return out;
 }
+
+// Awal shift: dandori = `empty` flask kosong lalu 15 flask isi ke `line` (satu kuota), lalu bergantian 15/15.
+export const EMPTY_N = 8, HOLD_MAX = 9;
+export const other = (L) => (L === "A" ? "B" : "A");
+export const startShift = (state, line, empty = EMPTY_N) => ({ ...state, active: line, count: 0, quota: empty + PER_LINE, hold: 0, empty });
+// Ulangi line aktif: tiap antrean = line tidak pindah sekali saat kuota tercapai (+15 lagi). d = +1 / -1.
+export const holdLine = (state, d) => ({ ...state, hold: Math.max(0, Math.min(HOLD_MAX, (state.hold ?? 0) + d)) });
+// Line awal default shift berikut = kebalikan line yang terakhir diisi (count 0 = baru saja pindah, jadi line aktif belum diisi).
+export const defaultStart = (state) => (state.count > 0 ? other(state.active) : state.active);
+// Belum ada dorongan dandori: line awal shift ini masih boleh diganti.
+export const dandoriPending = (state) => state.count === 0 && (state.empty ?? 0) > 0;
 export const shotLevel = (n) => (n >= SHOT_MAX ? "max" : n >= SHOT_WARN ? "warn" : null);
 
 // Validasi data (dipakai di browser dan di server /api/state).
@@ -41,7 +53,11 @@ export function validState(s, slotIds) {
   if (!s || typeof s.slots !== "object" || !Array.isArray(s.outline) || !s.cond || typeof s.cond !== "object") return false;
   const ids = Object.keys(s.slots);
   if (slotIds ? !slotIds.every((id) => id in s.slots) : ids.length !== 86 || !ids.every((id) => SLOT_RE.test(id))) return false;
-  if (!["A", "B"].includes(s.active) || !Number.isInteger(s.count) || s.count < 0 || s.count >= PER_LINE) return false;
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  const quota = s.quota ?? PER_LINE;
+  if (!["A", "B"].includes(s.active) || !int(quota, 1, PER_LINE + EMPTY_N) || !int(s.count, 0, quota - 1)) return false;
+  if (!int(s.hold ?? 0, 0, HOLD_MAX) || !int(s.empty ?? 0, 0, EMPTY_N)) return false;
+  if (s.kosong !== undefined && !(Array.isArray(s.kosong) && s.kosong.length <= TOTAL && new Set(s.kosong).size === s.kosong.length && s.kosong.every((n) => int(n, 1, TOTAL)))) return false;
   if (!Object.entries(s.cond).every(([no, c]) => +no >= 1 && +no <= TOTAL && okCond(c))) return false;
   const nos = [...Object.values(s.slots).filter((n) => n != null), ...s.outline];
   return nos.length === TOTAL && new Set(nos).size === TOTAL && nos.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL);
@@ -108,6 +124,8 @@ export function loopOrder(active) {
 }
 
 // Satu langkah: semua flask di loop maju satu posisi. Line yang tidak aktif diam.
+// Line pindah setelah `quota` dorongan (15, atau 23 di line dandori), kecuali ada antrean ulangi (hold).
+// Selama dandori (empty > 0) flask yang didorong dari F/Closing kosong: dicatat di `kosong` sampai kembali ke Mould (T11).
 export function step(state) {
   const order = loopOrder(state.active);
   const slots = { ...state.slots };
@@ -117,9 +135,12 @@ export function step(state) {
     slots[to] = state.slots[id];
     if (state.slots[id] != null) moves.push({ no: state.slots[id], from: id, to });
   });
-  let { active, count } = state;
-  if (++count >= PER_LINE) { active = active === "A" ? "B" : "A"; count = 0; }
-  return { state: { ...state, slots, active, count }, moves };
+  let { active, count, quota = PER_LINE, hold = 0, empty = 0 } = state;
+  let kosong = (state.kosong ?? []).filter((no) => !moves.some((m) => m.no === no && m.to === MOULD));
+  const pushed = empty > 0 ? state.slots[POUR_IN] : null;
+  if (empty > 0) { empty--; if (pushed != null) kosong = [...kosong, pushed]; }
+  if (++count >= quota) { if (hold > 0) hold--; else active = other(active); count = 0; quota = PER_LINE; }
+  return { state: { ...state, slots, active, count, quota, hold, empty, kosong }, moves, empty: pushed };
 }
 
 // Tukar manual: flask standby dari slot Full out `from` masuk ke posisi flask NG `ng` di line,

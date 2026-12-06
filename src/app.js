@@ -186,7 +186,6 @@ function place(no, pose, st) {
 }
 // ---------- label lot Shikake: lot yang sedang berjalan di Shikake masuk ke flask yang baru keluar dari F/Closing (T01)
 // ke awal pouring; label menempel sampai flask selesai Barashi dan kembali ke Mould M/C (T11)
-const MOULD = "T11";
 let labels = {};
 // hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
 // label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk pouring di langkah shift d.stepsAt+1 … +n
@@ -709,7 +708,6 @@ $("[data-reset]").addEventListener("click", () => {
 // Semua digambar ulang dari state + frame animasi yang sama dengan peta; tidak ada angka yang diketik.
 let profile = null; // kurva transfer car dari animasi terakhir; null = pratinjau langkah berikutnya
 let focus = null, cam = "all", curU = 0;
-const other = (L) => (L === "A" ? "B" : "A");
 const lineIds = (L) => Array.from({ length: PER_LINE }, (_, i) => `${L}${pad2(i + 1)}`);
 
 function drawHero() {

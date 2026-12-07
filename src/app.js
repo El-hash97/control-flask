@@ -812,7 +812,10 @@ function drawHero() {
   $("[data-c-per]").textContent = `/${q}`;
   const dan = state.empty ? `Dandori: ${state.empty} kosong lagi · ` : "";
   $("[data-c-sub]").textContent = `${dan}${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(Math.round(sec % 60))}), lalu Line ${state.hold ? `${state.active} lagi` : other(state.active)}`;
-  $("[data-c-rate]").textContent = `Takt ${taktSec()} s${moving() ? "" : " · berhenti"}`;
+  // lencana takt ringkas: angka + status kecil, muat di kolom hero tanpa melebarkan kotak
+  const rate = $("[data-c-rate]"), html = `<b>Takt ${taktSec()} s</b>${moving() ? "" : "<i>berhenti</i>"}`;
+  if (rate.innerHTML !== html) rate.innerHTML = html;
+  rate.toggleAttribute("data-stopped", !moving());
 }
 
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)

@@ -378,7 +378,11 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .hero-num { font-size: 72px; line-height: 80px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .hero-num small { font-size: 26px; font-weight: 500; color: rgba(238,229,212,.6); letter-spacing: 0; }
 .hero-sub { font-size: 13px; line-height: 18px; color: rgba(238,229,212,.82); }
-.hero-sub + .hero-sub { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: var(--tomato-deep); color: #fff; font: 600 14px/20px var(--mono); }
+.hero-sub + .hero-sub { justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; padding: 2px 8px;
+  border-radius: 999px; background: var(--tomato-deep); color: #fff; white-space: nowrap; }
+.hero-sub + .hero-sub b { font: 600 12px/18px var(--mono); }
+.hero-sub + .hero-sub i { font: 500 11px/18px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-style: normal; padding-left: 6px; border-left: 1px solid rgba(255,255,255,.4); }
+.hero-sub[data-stopped] { background: #6B6656; }
 .chart, .schem { margin: 0; display: grid; grid-template-rows: auto 1fr; gap: 6px; }
 .chart svg, .schem svg { display: block; width: 100%; overflow: visible; }
 .chart svg { height: 160px; } .schem svg { height: 112px; }
@@ -2597,7 +2601,10 @@ function drawHero() {
   $("[data-c-per]").textContent = `/${q}`;
   const dan = state.empty ? `Dandori: ${state.empty} kosong lagi · ` : "";
   $("[data-c-sub]").textContent = `${dan}${left} langkah lagi (${Math.floor(sec / 60)}:${pad2(Math.round(sec % 60))}), lalu Line ${state.hold ? `${state.active} lagi` : other(state.active)}`;
-  $("[data-c-rate]").textContent = `Takt ${taktSec()} s${moving() ? "" : " · berhenti"}`;
+  // lencana takt ringkas: angka + status kecil, muat di kolom hero tanpa melebarkan kotak
+  const rate = $("[data-c-rate]"), html = `<b>Takt ${taktSec()} s</b>${moving() ? "" : "<i>berhenti</i>"}`;
+  if (rate.innerHTML !== html) rate.innerHTML = html;
+  rate.toggleAttribute("data-stopped", !moving());
 }
 
 // grafik 1: posisi Y tiap transfer car selama satu langkah (kurva = keyframe animasi yang sedang/terakhir jalan)

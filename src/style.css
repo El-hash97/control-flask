@@ -94,7 +94,7 @@ main { position: relative; min-height: 0; padding: 8px 12px 12px;
 /* pouring line yang sedang diisi: latar forest + lencana Live tomat */
 .live-band { fill: rgba(29,74,53,.12); stroke: var(--forest); stroke-width: 1.5; }
 .live-band.paused { fill: rgba(168,151,122,.12); stroke: var(--oat-5); stroke-dasharray: 6 4; }
-.live-badge rect { fill: var(--tomato-deep); }
+.live-badge rect { fill: var(--green); }
 .live-badge circle { fill: #fff; }
 .live-badge text { font: 600 14px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; fill: #fff; dominant-baseline: central; }
 .live-badge .live-count { font-family: var(--mono); text-anchor: end; font-variant-numeric: tabular-nums; }

@@ -240,6 +240,7 @@ ${read("./src/style.css")}</style></head>
     <g id="cars"></g>
     <g id="flasks"></g>
     <g id="live-badge"></g>
+    <g id="lots" aria-hidden="true"></g>
     <g id="callouts" aria-hidden="true"></g>
   </svg>
   <div class="stage">

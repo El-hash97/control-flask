@@ -497,7 +497,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .line-ctl button[data-on] { background: var(--forest); color: var(--oat-2); border-color: var(--forest); }
 /* flask kosong dandori: tanpa pasir, label abu-abu */
 .fl[data-empty] .sand, .fl[data-empty] .sand3d { opacity: .2; }
-.fl .lot[data-empty] text { font-size: 10px; }
+.lot[data-empty] text { font-size: 10px; }
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
@@ -544,11 +544,9 @@ body[data-view="iso"] .map { cursor: grab; }
 .map { user-select: none; -webkit-user-select: none; } /* drag kamera/flask tidak menyeleksi teks */
 
 /* label lot Shikake di atas flask (warna produk dari Shikake, diisi app.js) */
-.fl .lot line { stroke: var(--forest); stroke-width: 1.5; }
-.fl .lot circle { fill: var(--forest); }
-.fl .lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
-.fl .lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
-.fl .lot[hidden] { display: none; }
+.lot path { fill: none; stroke: var(--forest); stroke-width: 1.5; stroke-linejoin: round; }
+.lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
+.lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
 </style></head>
 <body class="iso" data-theme="light">
 <header>
@@ -569,6 +567,7 @@ body[data-view="iso"] .map { cursor: grab; }
     <g id="cars"></g>
     <g id="flasks"></g>
     <g id="live-badge"></g>
+    <g id="lots" aria-hidden="true"></g>
     <g id="callouts" aria-hidden="true"></g>
   </svg>
   <div class="stage">
@@ -1838,7 +1837,6 @@ ${[[-22.5, -18.5], [22.5, -18.5], [-22.5, 18.5], [22.5, 18.5]].map(([x, y]) => `
 // tiap flask punya dua gambar: tampak atas (rep-top) dan 3D isometrik (rep-iso); CSS menampilkan salah satunya
 const ISO_HALF = (no) => FLASK3D.replace(">00<", `>${pad2(no)}<`);
 const flaskEls = new Map();
-const LOT_LIFT = 46; // label lot melayang di atas flask, disambung garis
 const layer = $("#flasks");
 for (let no = 1; no <= TOTAL; no++) {
   const g = el("g", { class: "fl", "data-no": no, tabindex: 0, role: "button", "aria-label": `Flask ${pad2(no)}` });
@@ -1846,9 +1844,8 @@ for (let no = 1; no <= TOTAL; no++) {
   const b = el("g", { class: "half" }, HALF(no)), a = el("g", { class: "half" }, HALF(no));
   const b3 = el("g", { class: "half" }, ISO_HALF(no)), a3 = el("g", { class: "half" }, ISO_HALF(no));
   top.append(b, a); iso.append(b3, a3);
-  const lot = el("g", { class: "lot", "aria-hidden": "true" }, `<line y2="-${LOT_LIFT}"/><circle r="2.5"/><rect x="-24" y="${-LOT_LIFT - 18}" width="48" height="18" rx="9"/><text y="${-LOT_LIFT - 8.5}"></text>`);
-  g.append(top, iso, lot);
-  Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso, _lot: lot });
+  g.append(top, iso);
+  Object.assign(g, { _a: a, _b: b, _a3: a3, _b3: b3, _iso: iso });
   layer.append(g); flaskEls.set(no, g);
 }
 const CAR = `<rect class="motor" x="-11" y="-34" width="22" height="8" rx="1.5"/>
@@ -1892,9 +1889,7 @@ function setPose(g, p) {
     g._a3.setAttribute("transform", `translate(0 ${(-G.iso.zk * G.iso.h * (1 - f)).toFixed(1)})`);
     const coneFirst = f > 0.5 && G.iso.v[0] >= 0; // terpisah: yang lebih jauh dari kamera digambar dulu; tertumpuk: drag dulu
     if (coneFirst !== (g._iso.firstChild === g._a3)) g._iso.prepend(coneFirst ? g._a3 : g._b3);
-    g._lot.setAttribute("transform", `translate(${(ma * p.s / 2).toFixed(1)} ${(-G.iso.zk * G.iso.h * 2).toFixed(1)})`);
   } else {
-    g._lot.setAttribute("transform", `translate(${(p.s / 2).toFixed(1)} -22)`);
     const off = 3 * (1 - f); // tunggal: drag mengintip di bawah cope (tertumpuk)
     g._b.setAttribute("transform", `translate(${p.s.toFixed(1)} ${off.toFixed(1)})`); // geser ke bawah saja agar tidak menimpa tetangga
   }
@@ -1926,7 +1921,7 @@ function render() {
   for (const no of state.kosong ?? []) labels[no] = "KOSONG"; // flask kosong dandori sampai keluar Barashi
   for (const id of SLOT_IDS) { const no = state.slots[id]; if (no != null) { place(no, poseOf(id), id.startsWith("F") ? "fullout" : "inline"); flaskEls.get(no).dataset.area = id[0] === "R" ? "C" : id[0]; } }
   state.outline.forEach((no, i) => { place(no, outlinePose(i, state.outline.length), "outline"); flaskEls.get(no).dataset.area = "O"; });
-  sortDepth();
+  sortDepth(); groupLots(); drawLots();
   if (!anim) setCar("left", G.rows[state.active]);
   const c = counts(state);
   c.ok = TOTAL - c.ng; // flask yang Drag dan Cope-nya OK, di mana pun posisinya
@@ -1971,14 +1966,13 @@ function place(no, pose, st) {
   const lot = st === "inline" ? labels[no] : null;
   g.toggleAttribute("data-empty", lot === "KOSONG");
   g.setAttribute("aria-label", `Flask ${pad2(no)}, ${STATUS[st]}${lot === "KOSONG" ? ", kosong (dandori)" : lot ? `, lot ${lot.replace("#", " ")}` : ""}${ng ? `, ${ngParts(c)}` : ""}, ${shots[no] ?? 0} shoot`);
-  showLot(g, lot);
   const sl = shotLevel(shots[no] ?? 0);
   if (sl) g.dataset.shot = sl; else delete g.dataset.shot;
 }
 // ---------- label lot Shikake: lot yang sedang berjalan di Shikake masuk ke flask yang baru keluar dari F/Closing (T01)
 // ke awal pouring; label menempel sampai flask selesai Barashi dan kembali ke Mould M/C (T11)
 let labels = {};
-// hanya flask pertama tiap lot (langkah 1, 6, 11, ...) yang membawa label: 1 label per 5 flask
+// kelima flask satu lot membawa labelnya; di peta digambar satu garis siku per kelompok (lihat groupLots)
 // label setelah n langkah dari d.base: simpanan d.lots + flask yang masuk pouring di langkah shift d.stepsAt+1 … +n
 // (langkah 1–8 shift = flask kosong dandori, jadi langkah lot = langkah shift − emptyIn)
 function lotLabelsFor(d, b, n) {
@@ -1989,7 +1983,7 @@ function lotLabelsFor(d, b, n) {
     for (const m of r.moves) if (m.to === MOULD) delete out[m.no]; // selesai Barashi: label dilepas
     const no = r.moves.find((m) => m.from === POUR_IN)?.no, k = d.stepsAt + i - emptyIn(b), l = lotForStep(b, k);
     if (no == null) continue;
-    if (l && (k - 1) % FLASK_PER_LOT === 0) out[no] = l; else delete out[no];
+    if (l) out[no] = l; else delete out[no];
   }
   return out;
 }
@@ -2000,16 +1994,42 @@ let shots = {};
 const shotsNow = () => shotsAfter(doc.base, doc.shots, applied);
 const keepInline = (lots, s) => Object.fromEntries(Object.entries(lots).filter(([no]) => whereIs(s, +no).status === "inline"));
 const lotColor = (code) => board?.products?.find((p) => p.code === code)?.color ?? "#64748b";
-function showLot(g, lot) {
-  g._lot.toggleAttribute("hidden", !lot);
-  if (!lot || g._lot.dataset.lot === lot) return;
-  const [code, n] = lot.split("#"), fill = n ? lotColor(code) : "#94a3b8"; // tanpa nomor = KOSONG
-  g._lot.toggleAttribute("data-empty", !n);
-  const [r, gg, bb] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) || 0);
-  g._lot.dataset.lot = lot;
-  g._lot.querySelector("rect").style.fill = fill; // firstChild = garis penghubung
-  g._lot.lastChild.style.fill = r * 0.299 + gg * 0.587 + bb * 0.114 > 160 ? "#18181b" : "#fff";
-  g._lot.lastChild.textContent = n ? `${code}·${n}` : code;
+// satu garis siku per lot per area: lot yang terbelah (mis. 3 di pouring, 2 di cooling) jadi dua label
+let lotGroups = [];
+function groupLots() {
+  const m = new Map();
+  for (const id of SLOT_IDS) {
+    const no = state.slots[id], lot = no != null && !id.startsWith("F") && labels[no];
+    if (!lot) continue;
+    const area = id[0] === "R" ? "C" : id[0], key = `${lot}|${area}`; // R satu baris dengan cooling
+    if (!m.has(key)) m.set(key, { lot, area, els: [], ids: [] });
+    m.get(key).els.push(flaskEls.get(no)); m.get(key).ids.push(id);
+  }
+  lotGroups = [...m.values()];
+}
+const BAR = 14, STEM = 18;
+function drawLots() {
+  const iso = view === "iso";
+  let h = "";
+  for (const { lot, area, els, ids } of lotGroups) {
+    const ps = els.map((g) => g._p), span = (k) => Math.max(...ps.map((p) => p[k])) - Math.min(...ps.map((p) => p[k]));
+    // garis di atas flask; kolom tegak (Barashi) di tampak atas: di sisi kiri; kelompok di R06 (di bawah kolom Barashi): di bawah
+    const side = !iso && span("y") > span("x"), under = !iso && !side && ids.includes("R06");
+    const d = side ? [-1, 0] : under ? [0, 1] : [0, -1], a = iso ? G.iso.zk * G.iso.h * 2 : side ? 25 : 22;
+    const pts = ps.map((p) => { const [x, y] = toScreen(p.x + p.s / 2, p.y); return [x + a * d[0], y + a * d[1]]; });
+    let A = pts[0], B = pts[0], far = -1; // ujung kelompok: pasangan titik terjauh
+    for (const p of pts) for (const q of pts) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]); if (l > far) { far = l; A = p; B = q; } }
+    const off = (p, n) => [p[0] + n * d[0], p[1] + n * d[1]], f = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    const A2 = off(A, BAR), B2 = off(B, BAR), M = [(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2], P = off(M, STEM), c = off(P, side ? 24 : 9);
+    const [code, n] = lot.split("#"), fill = n ? lotColor(code) : "#94a3b8"; // tanpa nomor = KOSONG
+    const [r, gg, bb] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) || 0);
+    const ink = r * 0.299 + gg * 0.587 + bb * 0.114 > 160 ? "#18181b" : "#fff";
+    const dim = focus && focus !== area ? ' class="lot dim"' : ' class="lot"';
+    h += `<g${dim}${n ? "" : " data-empty"}><path d="M${f(A)}L${f(A2)}L${f(B2)}L${f(B)}M${f(M)}L${f(P)}"/>`
+      + `<rect x="${(c[0] - 24).toFixed(1)}" y="${(c[1] - 9).toFixed(1)}" width="48" height="18" rx="9" style="fill:${fill}"/>`
+      + `<text x="${c[0].toFixed(1)}" y="${(c[1] + 0.5).toFixed(1)}" style="fill:${ink}">${n ? `${code}·${n}` : code}</text></g>`;
+  }
+  $("#lots").innerHTML = h;
 }
 // langkah ditahan di perangkat ini selama Pengaturan terbuka (slot di form tidak basi); dikejar lagi saat ditutup
 let dragging = null; // drag & drop tukar flask sedang berlangsung: langkah line ditahan sebentar
@@ -2125,7 +2145,7 @@ function frame(now) {
   if (!anim) return;
   const u = Math.min(1, (now - anim.start) / anim.dur);
   for (const t of anim.tracks) setPose(t.el, { k: 1, ...sample(t.kf, u) });
-  sortDepth();
+  sortDepth(); drawLots();
   for (const c of anim.cars) setCar(c.name, sample(c.kf, u).y);
   consoleFrame(u);
   if (u < 1) requestAnimationFrame(frame);
@@ -2724,6 +2744,7 @@ function applyFocus() {
   document.querySelectorAll(".static [data-area]").forEach((e) => e.classList.toggle("dim", !on(e.dataset.area)));
   $(".static").classList.toggle("focused", !!focus);
   for (const g of flaskEls.values()) g.classList.toggle("dim", !on(g.dataset.area));
+  drawLots();
   for (const n in carEls) carEls[n].classList.toggle("dim", !on("car"));
   $("#live").classList.toggle("dim", !on(state.active)); $("#live-badge").classList.toggle("dim", !on(state.active));
   document.querySelectorAll("[data-sub-area]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.subArea === focus)));
@@ -2801,6 +2822,7 @@ function relayout() {
   $(".static").setAttribute("transform", floorTf());
   $("#callouts").setAttribute("transform", floorTf());
   for (const g of flaskEls.values()) if (g._p) setPose(g, g._p);
+  drawLots();
   for (const name in carY) setCar(name, carY[name]);
   sortDepth(); renderLive(canRun()); drawCallouts(); placeStage();
 }

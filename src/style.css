@@ -385,7 +385,7 @@ main:not([data-cam="all"]) .stage, main:not([data-cam="all"]) #callouts { opacit
 .line-ctl button[data-on] { background: var(--forest); color: var(--oat-2); border-color: var(--forest); }
 /* flask kosong dandori: tanpa pasir, label abu-abu */
 .fl[data-empty] .sand, .fl[data-empty] .sand3d { opacity: .2; }
-.fl .lot[data-empty] text { font-size: 10px; }
+.lot[data-empty] text { font-size: 10px; }
 .sync.line { font-weight: 600; color: var(--text); }
 .sync.line[data-kind="run"]::before { background: #16a34a; }
 .sync.line[data-kind="stop"] { color: #b91c1c; border-color: #fca5a5; } .sync.line[data-kind="stop"]::before { background: #dc2626; animation: blink 1s steps(2) infinite; }
@@ -432,8 +432,6 @@ body[data-view="iso"] .map { cursor: grab; }
 .map { user-select: none; -webkit-user-select: none; } /* drag kamera/flask tidak menyeleksi teks */
 
 /* label lot Shikake di atas flask (warna produk dari Shikake, diisi app.js) */
-.fl .lot line { stroke: var(--forest); stroke-width: 1.5; }
-.fl .lot circle { fill: var(--forest); }
-.fl .lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
-.fl .lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
-.fl .lot[hidden] { display: none; }
+.lot path { fill: none; stroke: var(--forest); stroke-width: 1.5; stroke-linejoin: round; }
+.lot rect { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
+.lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }

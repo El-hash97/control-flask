@@ -2092,10 +2092,10 @@ function renderLive(run) {
   const a = state.active, first = G.slots[`${a}01`], last = G.slots[`${a}15`];
   const x = first.x - 34, y = first.y - 31, w = last.x - first.x + 68, h = 62;
   $("#live").innerHTML = `<rect class="live-band${run ? "" : " paused"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`;
-  // lencana di lapisan teratas (tidak tertutup flask di mode 3D), menempel di ujung kiri line
+  // lencana di lapisan teratas (tidak tertutup flask di mode 3D), di bawah ujung kiri line: sisi atas untuk label lot
   // lencana di koordinat denah; di 3D grup #live-badge dipetakan ke lantai (rebah, seperti label line)
   $("#live-badge").setAttribute("transform", floorTf());
-  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${x} ${y - (view === "iso" ? 84 : 34)})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
+  $("#live-badge").innerHTML = `<g class="live-badge${run ? "" : " paused"}" transform="translate(${x} ${y + h + 6})"><rect width="${run ? 264 : 190}" height="28" rx="14"/>
 <circle cx="16" cy="14" r="4"/><text x="28" y="14">${run ? "Live" : "Jeda"} · Line ${a}</text><text class="live-count" x="176" y="14">${state.count}/${state.quota ?? PER_LINE}</text>
 ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
   tickCountdown();

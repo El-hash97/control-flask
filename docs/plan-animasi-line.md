@@ -1,0 +1,86 @@
+# Planning: Popup Animasi Proses per Line (mulai Mould M/C)
+
+Dibuat 2026-12-09. Melanjutkan [spec.md](spec.md).
+
+## Tujuan
+
+Nama stasiun/line di peta (contoh **Mould M/C**) bisa diklik dan membuka popup berisi animasi 3D yang memperlihatkan proses di stasiun itu. Satu line dikerjakan dulu, yaitu **Mould M/C**. Line lain mengikuti pola yang sama.
+
+## Review aset (`asset/`)
+
+| File | Isi | Dipakai untuk |
+|---|---|---|
+| `IMG_20261104_134839.jpg` | Setengah cetakan (cope/drag) di dalam flask, masih di area Mould M/C, sesudah pola dicabut. Rongga pasir berupa grid blok persegi dengan lubang baut (±4×4 blok + baris bawah), rongga persegi untuk pouring cup/runner di kiri bawah. Rangka flask baja dengan pinggiran dalam rounded, bushing pin pemandu di keempat sudut, rel conveyor di kedua sisi, dan guard berengsel di depan. | Model flask, rongga pola, dan warna pasir/baja **Mould M/C** |
+| `IMG_20261201_075242.jpg` | Pouring line: flask tertutup berderet, beban (weight) di atas cope, logam cair menyala oranye di pouring cup, hood/exhaust di atas. | **Bukan Mould M/C.** Disimpan untuk animasi Pouring Line A/B nanti |
+
+**Belum ada di aset:** video sama sekali, foto utuh mesin Mould M/C (squeeze head, hopper pasir, pattern plate, meja pengangkat), ukuran flask, urutan dan waktu tiap langkah, serta merek/tipe mesin. Bagian yang belum ada itu diisi dari pengetahuan umum mesin cetak pasir basah (green sand) jenis flask, dan **ditandai sebagai asumsi** di bawah supaya bisa dikoreksi.
+
+## Proses Mould M/C (yang dianimasikan)
+
+Konteks dari spec: flask kosong kembali dari Barashi ke Mould M/C (T11). Cope dan drag dicetak terpisah, lalu bergerak ke kiri lewat Pouring cup → Drill → S/Cutter → V/Check → C/S Jig → F/Closing.
+
+Urutan satu siklus (asumsi: mesin flask dengan pengisian pasir aerasi lalu squeeze, model Sinto/Kunkel-Wagner pada umumnya):
+
+| # | Langkah | Gerakan di animasi | Durasi animasi |
+|---|---|---|---|
+| 1 | Flask kosong masuk | Flask (setengah) meluncur di rol dari kanan ke tengah mesin, berhenti di stopper | 2 s |
+| 2 | Pattern plate naik | Pattern plate (pola blok + runner) naik dari bawah, masuk ke flask; pin pemandu masuk bushing sudut | 2 s |
+| 3 | Semprot parting agent | Partikel tipis menyembur ke permukaan pola (opsional, bisa dilewati) | 1 s |
+| 4 | Filling frame turun | Rangka pengisi turun dan menempel di atas flask | 1 s |
+| 5 | Isi pasir | Shutter hopper terbuka, pasir (partikel abu tua) turun mengisi flask sampai munjung | 3 s |
+| 6 | Squeeze | Squeeze head multi-piston turun dan menekan; permukaan pasir turun ±15% | 2 s |
+| 7 | Head naik, frame naik | Squeeze head dan filling frame kembali ke atas | 1.5 s |
+| 8 | Strip (cabut pola) | Pattern plate turun pelan; rongga blok + lubang baut terlihat seperti di foto 1 | 2.5 s |
+| 9 | Keluar | Flask yang sudah tercetak meluncur ke kiri menuju Pouring cup | 2 s |
+| 10 | Ulang untuk pasangan | Siklus kedua: tulisan **COPE** lalu **DRAG** (1 nomor = 2 kotak) | — |
+
+Total ±17 s per setengah flask, diulang otomatis (loop). Takt nyata 48 s. Animasi ini dipercepat, dan popup mencantumkan "animasi dipercepat; takt aktual 48 s".
+
+**Asumsi yang perlu dicek operator:** jenis pengisian (aerasi/blow/jolt), ada-tidaknya semprot parting agent, apakah drag dibalik 180° di mesin, dan posisi pouring cup (di pola atau dibuat di stasiun Pouring cup). Karena di line atas ada stasiun "Pouring cup" sendiri, di animasi pola hanya membuat rongga runner. Cup dibuat di stasiun berikutnya.
+
+## Pembagian kerja Sculta dan Three.js
+
+- **Sculta** membuat model statis (CAD, Z-up, meter) lalu export **satu file `.glb`** dengan bagian bernama:
+  `machine_frame`, `conveyor_rollers`, `flask`, `pattern_plate`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
+  Rongga pasir dibuat dengan `cut` geometri pola, jadi bentuk rongga sama persis dengan pola dan tidak digambar dua kali.
+- **Three.js** memuat `.glb`, mengambil tiap bagian dengan `getObjectByName`, dan menggerakkan posisinya dengan timeline sederhana (tabel keyframe di atas → interpolasi linear/ease di loop `requestAnimationFrame`). Tidak memakai animasi bawaan glTF, supaya durasi bisa disetel tanpa membuat model ulang.
+- Partikel pasir dan semprot memakai `THREE.Points` (±300 titik) dan tidak dimodelkan di Sculta.
+- Pergantian pasir: `sand_fill` tampil sampai langkah 8, lalu diganti `sand_mould` saat pola turun.
+
+Ukuran model (asumsi, skala dari peta flask 50×42 dan foto): flask dalam ±1.0 × 0.8 m, tinggi setengah flask 0.30 m, 16 blok rongga 0.20 × 0.16 m dengan 4 lubang Ø30 mm.
+
+Warna disamakan dengan foto: rangka flask baja abu-abu kusam (metallic 0.6, roughness 0.7), pasir abu-biru gelap (#4a525a, roughness 1), mesin hijau tua/abu (cat industri). Kamera isometrik miring 35°, sama dengan mode 3D isometrik yang sudah ada, dan bisa diputar dengan OrbitControls (dibatasi).
+
+## Integrasi di aplikasi
+
+1. **Pemicu:** label stasiun `<text class="station">` di `build.mjs` mendapat `data-anim="mould"` (sementara hanya Mould M/C), `role="button"`, `tabindex="0"`, dan kursor pointer. Klik atau Enter membuka popup.
+2. **Popup:** `<dialog id="dlg-anim">` mengikuti pola dialog yang sudah ada (`dlg-flask`), berisi header (judul "Mould M/C — proses cetak"), canvas, caption langkah yang sedang berjalan (mis. "5/9 Isi pasir"), serta tombol ⏯ Jeda/Jalan, ⟲ Ulang, dan pilihan kecepatan 0.5× / 1× / 2×.
+3. **Lazy load:** Three.js dan model **tidak dimuat saat halaman dibuka**, hanya saat popup pertama kali dibuka. Dashboard utama tetap ringan.
+4. **Offline (spec: satu `index.html` tanpa server):**
+   - `vendor/three/three.module.min.js` + `GLTFLoader.js` disimpan di repo (versi dikunci), lalu di-inline oleh `build.mjs` sebagai `<script type="text/plain" id="three-src">`. Script ini baru dijalankan lewat `import()` dari Blob URL saat popup dibuka.
+   - `asset/3d/mould-mc.glb` di-inline sebagai base64. Di browser: base64 → `ArrayBuffer` → `GLTFLoader.parse(buffer, "", onLoad)`.
+   - Perkiraan tambahan ukuran: three ±650 KB + model ±200–400 KB. Target model < 300 KB (low-poly, tanpa tekstur, warna dari material).
+5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup atau tab tersembunyi, renderer di-`dispose` saat ditutup, dan `pixelRatio` maksimal 2.
+6. **Aksesibilitas:** `prefers-reduced-motion` membuat popup mulai dalam keadaan jeda dengan daftar langkah sebagai teks, dan dialog punya `aria-labelledby`. Semua langkah juga ditulis sebagai teks di bawah canvas.
+
+File yang berubah: `build.mjs` (label klik, dialog, inline three + glb), `src/app.js` (handler klik, buka/tutup), file baru `src/anim3d.mjs` (scene, timeline, kontrol), `src/style.css` (dialog + label klik), `vendor/three/*`, `asset/3d/mould-mc.glb`, serta sumber model Sculta `asset/3d/mould-mc.sculta` supaya bisa dibuat ulang.
+
+## Langkah kerja
+
+1. **Model di Sculta:** flask + pola + pasir (rongga lewat `cut`), cek render iso dan bandingkan dengan foto 1.
+2. **Model mesin:** rangka, rol conveyor, filling frame, squeeze head, hopper + shutter (cukup low-poly, fokus pada bagian yang bergerak).
+3. **Export `mould-mc.glb`:** cek nama bagian dan ukurannya.
+4. **`src/anim3d.mjs`:** muat glb, susun timeline 9 langkah, partikel pasir, caption langkah, kontrol jeda/ulang/kecepatan.
+5. **Integrasi:** label Mould M/C bisa diklik, dialog, lazy load, inline di `build.mjs`.
+6. **Verifikasi:** buka `index.html` di preview, klik Mould M/C, animasi jalan di top view dan mode 3D, cek console bersih, cek ukuran file, lalu screenshot.
+7. **Review dengan orang lapangan:** koreksi asumsi di tabel proses, lalu setel durasi.
+
+Sesudah Mould M/C disetujui, `anim3d.mjs` dipakai ulang untuk line lain. Tiap line cukup punya satu `.glb` dan satu tabel keyframe. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → F/Closing → Barashi → Transfer car.
+
+## Aset yang diminta dari lapangan (agar lebih akurat)
+
+- Video 1 siklus penuh Mould M/C, dari samping, ±1 menit.
+- Foto utuh mesin dari depan dan samping: squeeze head, hopper, pattern plate.
+- Ukuran flask (panjang × lebar × tinggi cope dan drag).
+- Merek/tipe mesin dan waktu tiap langkah (bila ada di panel HMI).
+- Untuk line berikutnya: video/foto tiap stasiun line atas, Barashi, dan transfer car.

@@ -23,14 +23,13 @@ units("m")
 # ---- flask beroda (foto flask kosong 2026-12-09): rangka baja 1.16 x 0.96 x 0.30, lubang dalam 1.0 x 0.8 sudut bulat,
 #      pelat dasar dengan 6 rusuk sejajar, 4 roda bergelang di bawah dasar flask (rel di y=±0.35, puncak rel z=-0.15).
 #      Pelat atas: bibir 1.30 x 1.00 di sekeliling lubang, lalu strip samping 0.14 lebih rendah 15 mm sampai x=±0.78,
-#      dengan dinding tegak di bawahnya. Bushing cincin dan lubang di tengah kedalaman (y=0), diukur dari foto:
+#      tanpa pelat tegak di bawahnya. Bushing cincin dan lubang di tengah kedalaman (y=0), diukur dari foto:
 #      kiri  bushing x=-0.575 (di bibir), lubang  x=-0.71 (di strip)
 #      kanan lubang  x=+0.545 (di bibir), bushing x=+0.71 (di strip)
 _inner = box(1.0, 0.8, 0.40, z0=-0.05) | bevel(vertical, 0.05, segs=4)
 _top = box(1.30, 1.00, 0.03, z0=0.27) | bevel(vertical, 0.02) | cut(_inner)
 _strip = box(0.14, 1.00, 0.03, z0=0.255) | bevel(vertical, 0.015)
 _lip = box(1.20, 1.00, 0.025, z0=0) | cut(_inner)
-_skirt = box(0.03, 1.00, 0.225, z0=0.03)
 _hole = cyl(0.03, 0.3, segs=20, z0=0.1)
 _bore = cyl(0.026, 0.3, segs=20, z0=0.1)
 _ring = cyl(0.045, 0.02, segs=24, z0=0) | cut(cyl(0.026, 0.1, segs=20, z0=-0.05))
@@ -40,7 +39,7 @@ _wa = union([_wheel, _fork]) | move(0.40, 0, 0)
 _w2 = _wa | add(_wa | mirror(x))
 _bottom = box(1.20, 1.00, 0.02, z0=-0.02) | bevel(vertical, 0.015)
 _ribs = [box(0.025, 0.78, 0.015, at=(-0.375 + 0.15*i, 0, 0), z0=0) for i in range(6)]
-flask = box(1.16, 0.96, 0.30, z0=0) | bevel(vertical, 0.015) | cut(_inner) | add(_top) | add(_strip, at=(-0.71, 0, 0)) | add(_strip, at=(0.71, 0, 0)) | add(_lip) | add(_skirt, at=(-0.765, 0, 0)) | add(_skirt, at=(0.765, 0, 0)) | cut(_bore, at=(-0.575, 0, 0)) | cut(_hole, at=(-0.71, 0, 0)) | cut(_hole, at=(0.545, 0, 0)) | cut(_bore, at=(0.71, 0, 0)) | add(_ring, at=(-0.575, 0, 0.30)) | add(_ring, at=(0.71, 0, 0.285)) | add(_w2) | add(_w2 | mirror(y)) | add(_bottom) | add(union(_ribs)) | mat("flask_steel", color=(0.42,0.43,0.44), metallic=0.6, roughness=0.7)
+flask = box(1.16, 0.96, 0.30, z0=0) | bevel(vertical, 0.015) | cut(_inner) | add(_top) | add(_strip, at=(-0.71, 0, 0)) | add(_strip, at=(0.71, 0, 0)) | add(_lip) | cut(_bore, at=(-0.575, 0, 0)) | cut(_hole, at=(-0.71, 0, 0)) | cut(_hole, at=(0.545, 0, 0)) | cut(_bore, at=(0.71, 0, 0)) | add(_ring, at=(-0.575, 0, 0.30)) | add(_ring, at=(0.71, 0, 0.285)) | add(_w2) | add(_w2 | mirror(y)) | add(_bottom) | add(union(_ribs)) | mat("flask_steel", color=(0.42,0.43,0.44), metallic=0.6, roughness=0.7)
 
 # ---- pola (pattern plate) menghadap ke bawah: grid 4x4 blok (rib + 4 pin per blok), runner + gate.
 #      Dibuat menghadap ke atas lalu diputar 180° (catatan: mirror() di Sculta menggabungkan bayangan, bukan membalik).

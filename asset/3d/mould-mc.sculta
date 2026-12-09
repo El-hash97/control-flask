@@ -1,0 +1,34 @@
+# Mould M/C — model untuk popup animasi (docs/plan-animasi-line.md)
+# Sculta-Pipe, Z-up, meter. Jalankan ulang lewat sculta eval untuk membuat ulang part.
+# Posisi "rumah" tiap part: pattern plate permukaan atas z=0, flask & pasir duduk di atasnya (z 0..0.30).
+# Muka cetakan ada di sisi bawah pasir (menempel pola); di animasi flask dibalik 180° untuk memperlihatkan rongga.
+# ponytail: cope dan drag memakai pola yang sama (hanya label beda); buat pola cope sendiri bila ada foto cope.
+units("m")
+
+# ---- flask: rangka baja 1.16 x 0.96 x 0.30, lubang dalam 1.0 x 0.8 sudut bulat, bibir atas/bawah, 4 telinga bushing
+_inner = box(1.0, 0.8, 0.40, z0=-0.05) | bevel(vertical, 0.05, segs=4)
+_ear = box(0.16, 0.10, 0.07, z0=0.115) | cut(cyl(0.028, 0.1, z0=0.1))
+_lip = box(1.20, 1.00, 0.025, z0=0) | cut(_inner)
+flask = box(1.16, 0.96, 0.30, z0=0) | bevel(vertical, 0.015) | cut(_inner) | add(_lip) | add(_lip, at=(0, 0, 0.275)) | add(_ear, at=(-0.40, 0.53, 0)) | add(_ear, at=(0.40, 0.53, 0)) | add(_ear, at=(-0.40, -0.53, 0)) | add(_ear, at=(0.40, -0.53, 0)) | mat("flask_steel", color=(0.42,0.43,0.44), metallic=0.6, roughness=0.7)
+
+# ---- pattern plate: grid 4x4 blok (rib + 4 pin per blok), rongga runner kiri + gate, 4 pin pemandu
+S = 0.165
+X0 = -0.22
+Y0 = -0.33
+H = 0.04
+_body = box(0.66, 0.66, H, at=(X0 + 0.33, 0, 0), z0=0) | bevel(vertical, 0.01)
+_ribx = [box(0.016, 0.66, 0.025, at=(X0 + S*(i+1), 0, 0), z0=H) for i in range(3)]
+_riby = [box(0.66, 0.016, 0.025, at=(X0 + 0.33, Y0 + S*(i+1), 0), z0=H) for i in range(3)]
+_pin = cyl(0.013, 0.04, segs=16, at=(X0 + S/2 - 0.045, Y0 + S/2 - 0.045, 0), z0=H)
+_pins4 = union([_pin, _pin | move(0.09, 0, 0), _pin | move(0, 0.09, 0), _pin | move(0.09, 0.09, 0)])
+_prow = [_pins4 | move(S*i, 0, 0) for i in range(4)]
+_pins = [union(_prow) | move(0, S*j, 0) for j in range(4)]
+_runner = box(0.17, 0.24, 0.10, at=(-0.36, -0.20, 0), z0=0) | bevel(vertical, 0.015)
+_gate = box(0.16, 0.05, 0.03, at=(-0.27, -0.20, 0), z0=0)
+_relief = union([_body, union(_ribx), union(_riby), union(_pins), _runner, _gate])
+_gpin = cyl(0.024, 0.36, segs=20, z0=0)
+pattern_plate = box(1.30, 1.24, 0.06, z0=-0.06) | bevel(vertical, 0.02) | add(_relief) | add(_gpin, at=(-0.40, 0.53, 0)) | add(_gpin, at=(0.40, 0.53, 0)) | add(_gpin, at=(-0.40, -0.53, 0)) | add(_gpin, at=(0.40, -0.53, 0)) | mat("pattern_alu", color=(0.78,0.74,0.62), metallic=0.7, roughness=0.35)
+
+# ---- pasir: penuh (sebelum cabut pola) dan berongga (= penuh − pattern plate)
+sand_fill = box(0.996, 0.796, 0.30, z0=0) | bevel(vertical, 0.048, segs=4) | mat("sand", color=(0.29,0.32,0.35), roughness=1)
+sand_mould = sand_fill | cut(pattern_plate) | mat("sand", color=(0.29,0.32,0.35), roughness=1)

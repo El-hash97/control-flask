@@ -27,7 +27,7 @@ Urutan satu siklus (asumsi: mesin flask dengan pengisian pasir aerasi lalu squee
 | 2 | Pattern plate naik | Pattern plate (pola blok + runner) naik dari bawah, masuk ke flask; pin pemandu masuk bushing sudut | 2 s |
 | 3 | Semprot parting agent | Partikel tipis menyembur ke permukaan pola (opsional, bisa dilewati) | 1 s |
 | 4 | Filling frame turun | Rangka pengisi turun dan menempel di atas flask | 1 s |
-| 5 | Isi pasir | Shutter hopper terbuka, pasir (partikel abu tua) turun mengisi flask sampai munjung | 3 s |
+| 5 | Isi pasir | Hopper meluncur dari bunker di belakang ke atas flask, shutter terbuka, pasir (partikel abu tua) turun mengisi flask + frame sampai munjung, lalu hopper kembali ke bunker | 3 s |
 | 6 | Squeeze | Squeeze head multi-piston turun dan menekan; permukaan pasir turun ±15% | 2 s |
 | 7 | Head naik, frame naik | Squeeze head dan filling frame kembali ke atas | 1.5 s |
 | 8 | Strip (cabut pola) | Pattern plate turun pelan; rongga blok + lubang baut terlihat seperti di foto 1 | 2.5 s |
@@ -41,7 +41,9 @@ Total ±17 s per setengah flask, diulang otomatis (loop). Takt nyata 48 s. Anima
 ## Pembagian kerja Sculta dan Three.js
 
 - **Sculta** membuat model statis (CAD, Z-up, meter) lalu export **satu file `.glb`** dengan bagian bernama:
-  `machine_frame`, `conveyor_rollers`, `flask`, `pattern_plate`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
+  `machine_frame`, `conveyor`, `flask`, `pattern_plate`, `lift_table`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_sand`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
+  Sumber model: [asset/3d/mould-mc.sculta](../asset/3d/mould-mc.sculta). Kepalanya berisi tabel gerak tiap part (sumbu + rentang), dan di bagian akhir ada cek jarak bebas di posisi ekstrem.
+- **Tata letak mesin (asumsi):** flask berjalan di dua jalur rol conveyor dan bertumpu pada flens samping, seperti pelat samping di foto 1. Pola naik dari bawah di antara kedua jalur rol. Hopper menumpu di rel dan bolak-balik dari bunker pasir di belakang mesin ke atas flask. Squeeze head multi-kaki digerakkan satu silinder di crown.
   Rongga pasir dibuat dengan `cut` geometri pola, jadi bentuk rongga sama persis dengan pola dan tidak digambar dua kali.
 - **Three.js** memuat `.glb`, mengambil tiap bagian dengan `getObjectByName`, dan menggerakkan posisinya dengan timeline sederhana (tabel keyframe di atas → interpolasi linear/ease di loop `requestAnimationFrame`). Tidak memakai animasi bawaan glTF, supaya durasi bisa disetel tanpa membuat model ulang.
 - Partikel pasir dan semprot memakai `THREE.Points` (±300 titik) dan tidak dimodelkan di Sculta.

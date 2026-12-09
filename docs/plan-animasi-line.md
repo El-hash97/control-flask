@@ -76,25 +76,25 @@ Warna disamakan dengan foto: rangka flask baja abu-abu kusam (metallic 0.6, roug
 ## Integrasi di aplikasi
 
 1. **Pemicu:** label stasiun `<text class="station">` di `build.mjs` mendapat `data-anim="mould"` (sementara hanya Mould M/C), `role="button"`, `tabindex="0"`, dan kursor pointer. Klik atau Enter membuka popup.
-2. **Popup:** `<dialog id="dlg-anim">` mengikuti pola dialog yang sudah ada (`dlg-flask`), berisi header (judul "Mould M/C — proses cetak"), canvas, caption langkah yang sedang berjalan (mis. "5/9 Isi pasir"), serta tombol ⏯ Jeda/Jalan, ⟲ Ulang, dan pilihan kecepatan 0.5× / 1× / 2×.
+2. **Popup:** `<dialog id="dlg-anim">` mengikuti pola dialog yang sudah ada (`dlg-flask`), berisi header, canvas (OrbitControls: drag putar, scroll zoom), badge DRAG/COPE yang bergantian tiap siklus, daftar 8 langkah di samping (klik = lompat ke langkah itu; langkah 1 = ulang), caption langkah (`aria-live`), tombol Jeda/Jalan, dan pilihan kecepatan 0,5× / 1× / 2×.
 3. **Lazy load:** Three.js dan model **tidak dimuat saat halaman dibuka**, hanya saat popup pertama kali dibuka. Dashboard utama tetap ringan.
 4. **Offline (spec: satu `index.html` tanpa server):**
-   - `vendor/three/three.module.min.js` + `GLTFLoader.js` disimpan di repo (versi dikunci), lalu di-inline oleh `build.mjs` sebagai `<script type="text/plain" id="three-src">`. Script ini baru dijalankan lewat `import()` dari Blob URL saat popup dibuka.
+   - `vendor/three/three-anim.min.js`: bundel esbuild three 0.187 (hanya class yang dipakai + `GLTFLoader` + `OrbitControls`), sumbernya `vendor/three/entry.mjs`. Di-inline oleh `build.mjs` sebagai `<script type="text/plain" id="src-three">`. Script ini baru dijalankan lewat `import()` dari Blob URL saat popup dibuka.
    - `asset/3d/mould-mc.glb` di-inline sebagai base64. Di browser: base64 → `ArrayBuffer` → `GLTFLoader.parse(buffer, "", onLoad)`.
-   - Perkiraan tambahan ukuran: three ±650 KB + model ±200–400 KB. Target model < 300 KB (low-poly, tanpa tekstur, warna dari material).
-5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup atau tab tersembunyi, renderer di-`dispose` saat ditutup, dan `pixelRatio` maksimal 2.
-6. **Aksesibilitas:** `prefers-reduced-motion` membuat popup mulai dalam keadaan jeda dengan daftar langkah sebagai teks, dan dialog punya `aria-labelledby`. Semua langkah juga ditulis sebagai teks di bawah canvas.
+   - Ukuran nyata: three 628 KB + model 478 KB (±640 KB base64). `index.html` naik dari 335 KB menjadi 1,59 MB. Bila perlu lebih kecil: kuantisasi glb (meshopt/draco) atau kurangi segmen pin pola.
+5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup (dan otomatis saat tab tersembunyi, sifat `requestAnimationFrame`), `pixelRatio` maksimal 2. Scene disimpan setelah dimuat pertama kali supaya popup berikutnya langsung tampil.
+6. **Aksesibilitas:** label bisa difokus dan dibuka dengan Enter/Spasi, `prefers-reduced-motion` membuat popup mulai dalam keadaan jeda, dialog punya `aria-labelledby`, canvas punya `role="img"` + label, dan semua langkah tertulis sebagai teks.
 
-File yang berubah: `build.mjs` (label klik, dialog, inline three + glb), `src/app.js` (handler klik, buka/tutup), file baru `src/anim3d.mjs` (scene, timeline, kontrol), `src/style.css` (dialog + label klik), `vendor/three/*`, `asset/3d/mould-mc.glb`, serta sumber model Sculta `asset/3d/mould-mc.sculta` supaya bisa dibuat ulang.
+File yang berubah: `build.mjs` (label klik, dialog, inline three + glb), `src/app.js` (handler klik dan Enter), file baru `src/anim3d.mjs` (timeline murni `mouldPose` + scene/kontrol) dan `test/anim3d.test.mjs` (timeline tidak membuat part bertabrakan), `src/style.css` (dialog + label klik), `vendor/three/*`, `asset/3d/mould-mc.glb`, serta sumber model Sculta `asset/3d/mould-mc.sculta` supaya bisa dibuat ulang.
 
 ## Langkah kerja
 
 1. **Model di Sculta:** flask + pola + pasir (rongga lewat `cut`), cek render iso dan bandingkan dengan foto 1.
 2. **Model mesin:** rangka, rel flask, filling frame, squeeze head, hopper + shutter (cukup low-poly, fokus pada bagian yang bergerak).
 3. **Export `mould-mc.glb`:** cek nama bagian dan ukurannya. ✅ (lihat "Hasil export")
-4. **`src/anim3d.mjs`:** muat glb, susun timeline 9 langkah, partikel pasir, caption langkah, kontrol jeda/ulang/kecepatan.
-5. **Integrasi:** label Mould M/C bisa diklik, dialog, lazy load, inline di `build.mjs`.
-6. **Verifikasi:** buka `index.html` di preview, klik Mould M/C, animasi jalan di top view dan mode 3D, cek console bersih, cek ukuran file, lalu screenshot.
+4. **`src/anim3d.mjs`:** muat glb, susun timeline 8 langkah, partikel pasir dan semprot, caption langkah, kontrol jeda/lompat/kecepatan. ✅
+5. **Integrasi:** label Mould M/C bisa diklik, dialog, lazy load, inline di `build.mjs`. ✅
+6. **Verifikasi:** buka `index.html` di preview, klik Mould M/C, animasi jalan di top view dan mode 3D, cek console bersih, cek ukuran file, lalu screenshot. ✅ (2026-12-09: klik dan Enter membuka popup di kedua mode; console hanya 404 `/api/state` dari server statis lokal)
 7. **Review dengan orang lapangan:** koreksi asumsi di tabel proses, lalu setel durasi.
 
 Sesudah Mould M/C disetujui, `anim3d.mjs` dipakai ulang untuk line lain. Tiap line cukup punya satu `.glb` dan satu tabel keyframe. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → F/Closing → Barashi → Transfer car.

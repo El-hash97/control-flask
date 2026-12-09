@@ -115,7 +115,10 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 // label stasiun & area dari Excel, ejaan asli
 for (const l of layout.labels) {
   const big = !stations.includes(l);
-  out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}</text>`);
+  // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
+  const anim = l.text === "Mould M/C" ? ' data-anim="mould" role="button" tabindex="0" aria-label="Mould M/C: buka animasi proses 3D"' : "";
+  const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
+  out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
 }
 const staticSvg = out.join("");
 
@@ -307,6 +310,18 @@ ${read("./src/style.css")}</style></head>
   <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
   <footer><div class="swap" data-swap></div><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
 
+<dialog id="dlg-anim" aria-labelledby="anim-title"><form method="dialog"><header><h2 id="anim-title">Mould M/C · animasi proses</h2><button aria-label="Tutup">${ICON.close}</button></header>
+  <div class="anim-body">
+    <div class="anim-stage"><canvas data-anim-canvas role="img" aria-label="Animasi 3D mesin Mould M/C: flask beroda di rel, pola di squeeze head, filling frame, hopper pasir"></canvas>
+      <span class="anim-half" data-anim-half></span><p class="anim-msg" data-anim-msg hidden></p></div>
+    <div class="anim-side"><span class="eyebrow">Urutan proses</span><ol class="anim-steps" data-anim-steps></ol>
+      <p class="anim-note">Animasi dipercepat: satu siklus ±15 detik, takt aktual 48 detik. Drag untuk memutar, scroll untuk zoom.</p></div>
+  </div>
+  <footer><p class="anim-cap" data-anim-cap aria-live="polite"></p>
+    <label class="anim-speed">Kecepatan <select data-anim-speed><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="primary" data-anim-play aria-pressed="false">Jeda</button></footer>
+</form></dialog>
+
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
     <label>Nomor flask <select name="no"></select></label>
@@ -344,6 +359,9 @@ ${read("./src/style.css")}</style></head>
   </fieldset>
 </form></dialog>
 
+<!-- animasi proses 3D: three.js (vendor/three) dan model glb, baru dibaca saat popup animasi dibuka -->
+<script type="text/plain" id="src-three">${read("./vendor/three/three-anim.min.js").replace(/<\/script/gi, "<\\/script")}</script>
+<script type="text/plain" id="glb-mould">${readFileSync(new URL("./asset/3d/mould-mc.glb", import.meta.url)).toString("base64")}</script>
 <script>
 const LAYOUT = ${JSON.stringify(layout)};
 const G = ${JSON.stringify(G)};
@@ -358,6 +376,10 @@ return { ${kitNames.join(", ")} };
 ${strip(read("./src/iso3d.mjs"))}
 ${strip(read("./src/engine.mjs"))}
 ${strip(read("./src/shikake.mjs"))}
+const ANIM3D = (() => {
+${strip(read("./src/anim3d.mjs"))}
+return { openAnim3d };
+})();
 ${read("./src/app.js")}
 </script>
 </body></html>`;

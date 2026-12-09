@@ -57,6 +57,22 @@ Ukuran model (asumsi, skala dari peta flask 50×42 dan foto): flask dalam ±1.0 
 
 Warna disamakan dengan foto: rangka flask baja abu-abu kusam (metallic 0.6, roughness 0.7), pasir abu-biru gelap (#4a525a, roughness 1), mesin hijau tua/abu (cat industri). Kamera isometrik miring 35°, sama dengan mode 3D isometrik yang sudah ada, dan bisa diputar dengan OrbitControls (dibatasi).
 
+### Hasil export `mould-mc.glb` (diuji dengan Three.js 0.187 `GLTFLoader.parseAsync`)
+
+- 478 KB (±640 KB setelah base64), 11 node, satu mesh dan satu `MeshStandardMaterial` per node. Nama node dan material sama dengan nama part di Sculta.
+- Exporter mengubah sumbu ke Y-up glTF: Sculta (x, y, z) → Three.js (x, z, −y). Origin semua node di (0,0,0), jadi posisi rumah = `position` nol.
+- Tabel gerak untuk `anim3d.mjs`, dalam sumbu Three.js:
+
+| Gerak | Node | Properti | Rentang |
+|---|---|---|---|
+| Flask masuk / keluar | `flask`, `sand_fill`, `sand_mould` | `position.x` | +2.0 → 0 → −2.0 |
+| Pola + head naik | `squeeze_head`, `pattern_plate` | `position.y` | 0 → +1.15 |
+| Filling frame naik | `filling_frame` | `position.y` | 0 → +0.10 |
+| Hopper maju | `hopper`, `hopper_sand`, `hopper_shutter` | `position.z` | 0 → +1.54 |
+| Shutter buka | `hopper_shutter` | `position.z` | (relatif hopper) 0 → −0.85 |
+| Pasir munjung → padat | `sand_fill` | `scale.y` (dasar di y=0) | 1.667 → 1.0 |
+| Isi hopper berkurang | `hopper_sand` | `scale.y` | 1.0 → 0.4; dasarnya di y=0.66, jadi geser geometri `translate(0,−0.66,0)` lalu `position.y = 0.66` sebelum diskalakan |
+
 ## Integrasi di aplikasi
 
 1. **Pemicu:** label stasiun `<text class="station">` di `build.mjs` mendapat `data-anim="mould"` (sementara hanya Mould M/C), `role="button"`, `tabindex="0"`, dan kursor pointer. Klik atau Enter membuka popup.
@@ -75,7 +91,7 @@ File yang berubah: `build.mjs` (label klik, dialog, inline three + glb), `src/ap
 
 1. **Model di Sculta:** flask + pola + pasir (rongga lewat `cut`), cek render iso dan bandingkan dengan foto 1.
 2. **Model mesin:** rangka, rel flask, filling frame, squeeze head, hopper + shutter (cukup low-poly, fokus pada bagian yang bergerak).
-3. **Export `mould-mc.glb`:** cek nama bagian dan ukurannya.
+3. **Export `mould-mc.glb`:** cek nama bagian dan ukurannya. ✅ (lihat "Hasil export")
 4. **`src/anim3d.mjs`:** muat glb, susun timeline 9 langkah, partikel pasir, caption langkah, kontrol jeda/ulang/kecepatan.
 5. **Integrasi:** label Mould M/C bisa diklik, dialog, lazy load, inline di `build.mjs`.
 6. **Verifikasi:** buka `index.html` di preview, klik Mould M/C, animasi jalan di top view dan mode 3D, cek console bersih, cek ukuran file, lalu screenshot.

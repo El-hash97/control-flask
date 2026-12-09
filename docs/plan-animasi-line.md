@@ -19,35 +19,39 @@ Nama stasiun/line di peta (contoh **Mould M/C**) bisa diklik dan membuka popup b
 
 Konteks dari spec: flask kosong kembali dari Barashi ke Mould M/C (T11). Cope dan drag dicetak terpisah, lalu bergerak ke kiri lewat Pouring cup → Drill → S/Cutter → V/Check → C/S Jig → F/Closing.
 
-Urutan satu siklus (asumsi: mesin flask dengan pengisian pasir aerasi lalu squeeze, model Sinto/Kunkel-Wagner pada umumnya):
+**Dikonfirmasi lapangan (2026-12-09):** flask berjalan di atas roda dan rel, dan **pola ada di atas**. Pola menghadap ke bawah dan terpasang di squeeze head, jadi pola sekaligus menjadi pelat squeeze. Rongga terbentuk di sisi atas pasir dan menghadap ke atas seperti foto 1, tanpa flask perlu dibalik.
+
+Urutan satu siklus (posisi rumah tiap part dan rentang geraknya ada di kepala [mould-mc.sculta](../asset/3d/mould-mc.sculta)):
 
 | # | Langkah | Gerakan di animasi | Durasi animasi |
 |---|---|---|---|
-| 1 | Flask kosong masuk | Flask (setengah) berjalan di atas roda sepanjang rel dari kanan ke tengah mesin, berhenti di stopper | 2 s |
-| 2 | Pattern plate naik | Pattern plate (pola blok + runner) naik dari bawah, masuk ke flask; pin pemandu masuk bushing sudut | 2 s |
-| 3 | Semprot parting agent | Partikel tipis menyembur ke permukaan pola (opsional, bisa dilewati) | 1 s |
-| 4 | Filling frame turun | Rangka pengisi turun dan menempel di atas flask | 1 s |
-| 5 | Isi pasir | Hopper meluncur dari bunker di belakang ke atas flask, shutter terbuka, pasir (partikel abu tua) turun mengisi flask + frame sampai munjung, lalu hopper kembali ke bunker | 3 s |
-| 6 | Squeeze | Squeeze head multi-piston turun dan menekan; permukaan pasir turun ±15% | 2 s |
-| 7 | Head naik, frame naik | Squeeze head dan filling frame kembali ke atas | 1.5 s |
-| 8 | Strip (cabut pola) | Pattern plate turun pelan; rongga blok + lubang baut terlihat seperti di foto 1 | 2.5 s |
-| 9 | Keluar | Flask yang sudah tercetak meluncur ke kiri menuju Pouring cup | 2 s |
-| 10 | Ulang untuk pasangan | Siklus kedua: tulisan **COPE** lalu **DRAG** (1 nomor = 2 kotak) | — |
+| 1 | Flask kosong masuk | Flask (setengah) berjalan di atas roda sepanjang rel dari kanan ke tengah mesin, berhenti di stopper. Squeeze head + pola di atas, filling frame naik | 2 s |
+| 2 | Filling frame turun | Rangka pengisi turun dan menempel di atas flask | 1 s |
+| 3 | Semprot parting agent | Partikel tipis menyembur ke muka pola yang masih di atas (opsional, bisa dilewati) | 1 s |
+| 4 | Isi pasir | Hopper meluncur dari bunker di belakang ke atas flask, shutter terbuka, pasir (partikel abu tua) turun mengisi flask + frame sampai munjung, isi hopper berkurang, lalu hopper kembali ke bunker | 3 s |
+| 5 | Squeeze dengan pola | Squeeze head + pola turun; pin pemandu masuk bushing flens, pola masuk frame dan menekan pasir dari 0.50 m menjadi 0.30 m | 2 s |
+| 6 | Strip (angkat pola) | Pola naik pelan; rongga blok + lubang baut + runner terlihat menghadap ke atas seperti di foto 1 | 2.5 s |
+| 7 | Frame naik | Filling frame kembali ke atas | 1 s |
+| 8 | Keluar | Flask yang sudah tercetak berjalan ke kiri menuju Pouring cup | 2 s |
+| 9 | Ulang untuk pasangan | Siklus kedua: tulisan **COPE** lalu **DRAG** (1 nomor = 2 kotak) | — |
 
-Total ±17 s per setengah flask, diulang otomatis (loop). Takt nyata 48 s. Animasi ini dipercepat, dan popup mencantumkan "animasi dipercepat; takt aktual 48 s".
+Total ±15 s per setengah flask, diulang otomatis (loop). Takt nyata 48 s. Animasi ini dipercepat, dan popup mencantumkan "animasi dipercepat; takt aktual 48 s".
 
-**Asumsi yang perlu dicek operator:** jenis pengisian (aerasi/blow/jolt), ada-tidaknya semprot parting agent, apakah drag dibalik 180° di mesin, dan posisi pouring cup (di pola atau dibuat di stasiun Pouring cup). Karena di line atas ada stasiun "Pouring cup" sendiri, di animasi pola hanya membuat rongga runner. Cup dibuat di stasiun berikutnya.
+**Asumsi yang masih perlu dicek operator:** jenis pengisian (gravitasi dari hopper/aerasi/blow), ada-tidaknya semprot parting agent, apakah flask ditopang meja saat squeeze (di model hanya menumpu di rel), dan posisi pouring cup (di pola atau dibuat di stasiun Pouring cup). Karena di line atas ada stasiun "Pouring cup" sendiri, di animasi pola hanya membuat rongga runner. Cup dibuat di stasiun berikutnya.
 
 ## Pembagian kerja Sculta dan Three.js
 
 - **Sculta** membuat model statis (CAD, Z-up, meter) lalu export **satu file `.glb`** dengan bagian bernama:
-  `machine_frame`, `rail_track`, `flask`, `pattern_plate`, `lift_table`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_sand`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
+  `machine_frame`, `rail_track`, `flask`, `pattern_plate`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_sand`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
   Sumber model: [asset/3d/mould-mc.sculta](../asset/3d/mould-mc.sculta). Kepalanya berisi tabel gerak tiap part (sumbu + rentang), dan di bagian akhir ada cek jarak bebas di posisi ekstrem.
-- **Tata letak mesin (asumsi):** flask punya 4 roda bergelang di bawah flens samping (seperti pelat samping di foto 1 dan roda di foto 2) dan berjalan di dua rel. Roda dipasang di sisi luar supaya pola bisa naik dari bawah di antara kedua rel. Hopper menumpu di rel dan bolak-balik dari bunker pasir di belakang mesin ke atas flask. Squeeze head multi-kaki digerakkan satu silinder di crown.
+- **Tata letak mesin:**
+  - **Flask (dikonfirmasi):** flask punya pelat dasar dan 4 roda bergelang di bawah flens samping, seperti pelat samping di foto 1 dan roda di foto 2, dan berjalan di dua rel.
+  - **Squeeze head (pola di atas dikonfirmasi):** carrier, blok spacer yang memegang pola, dan 4 pin pemandu ke bushing flens. Seluruhnya digerakkan satu silinder di crown dengan langkah 1.15 m.
+  - **Hopper (asumsi):** menumpu di rel dan bolak-balik dari bunker pasir di belakang mesin ke atas flask.
   Rongga pasir dibuat dengan `cut` geometri pola, jadi bentuk rongga sama persis dengan pola dan tidak digambar dua kali.
 - **Three.js** memuat `.glb`, mengambil tiap bagian dengan `getObjectByName`, dan menggerakkan posisinya dengan timeline sederhana (tabel keyframe di atas → interpolasi linear/ease di loop `requestAnimationFrame`). Tidak memakai animasi bawaan glTF, supaya durasi bisa disetel tanpa membuat model ulang.
 - Partikel pasir dan semprot memakai `THREE.Points` (±300 titik) dan tidak dimodelkan di Sculta.
-- Pergantian pasir: `sand_fill` tampil sampai langkah 8, lalu diganti `sand_mould` saat pola turun.
+- Pergantian pasir: `sand_fill` tampil sampai langkah 5, lalu diganti `sand_mould` saat pola mulai naik di langkah 6.
 
 Ukuran model (asumsi, skala dari peta flask 50×42 dan foto): flask dalam ±1.0 × 0.8 m, tinggi setengah flask 0.30 m, 16 blok rongga 0.20 × 0.16 m dengan 4 lubang Ø30 mm.
 

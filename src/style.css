@@ -460,3 +460,11 @@ body[data-view="iso"] .map { cursor: grab; }
 .anim-cap { flex: 1; margin: 0; min-height: 20px; }
 .anim-speed { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
 .anim-speed select { height: 36px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; }
+@media (max-width: 760px) {
+  .anim-body { grid-template-columns: 1fr; }
+  .anim-stage { height: 46vh; }
+  .anim-side { border-left: 0; border-top: 1px solid var(--hair); }
+  .anim-steps { grid-template-columns: 1fr 1fr; }
+  #dlg-anim footer { flex-wrap: wrap; }
+  .anim-cap { flex-basis: 100%; }
+}

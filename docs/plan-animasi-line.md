@@ -29,7 +29,7 @@ Urutan satu siklus (posisi rumah tiap part dan rentang geraknya ada di kepala [m
 | 2 | Filling frame turun | Rangka pengisi turun dan menempel di atas flask | 1 s |
 | 3 | Semprot parting agent | Partikel tipis menyembur ke muka pola yang masih di atas (opsional, bisa dilewati) | 1 s |
 | 4 | Isi pasir | Hopper meluncur dari bunker di belakang ke atas flask, shutter terbuka, pasir (partikel abu tua) turun mengisi flask + frame sampai munjung, isi hopper berkurang, lalu hopper kembali ke bunker | 3 s |
-| 5 | Squeeze dengan pola | Squeeze head + pola turun; 2 pin pemandu masuk bushing di pelat ujung kiri-kanan flask, pola masuk frame dan menekan pasir dari 0.50 m menjadi 0.30 m | 2 s |
+| 5 | Squeeze dengan pola | Squeeze head + pola turun; 2 pin pemandu masuk bushing kiri-kanan flask, pola masuk frame dan menekan pasir dari 0.50 m menjadi 0.30 m | 2 s |
 | 6 | Strip (angkat pola) | Pola naik pelan; rongga blok + lubang baut + runner terlihat menghadap ke atas seperti di foto 1 | 2.5 s |
 | 7 | Frame naik | Filling frame kembali ke atas | 1 s |
 | 8 | Keluar | Flask yang sudah tercetak berjalan ke kiri menuju Pouring cup | 2 s |
@@ -45,8 +45,8 @@ Total ±15 s per setengah flask, diulang otomatis (loop). Takt nyata 48 s. Anima
   `machine_frame`, `rail_track`, `flask`, `pattern_plate`, `filling_frame`, `squeeze_head`, `hopper`, `hopper_sand`, `hopper_shutter`, `sand_fill` (blok pasir penuh), `sand_mould` (pasir dengan rongga = `sand_fill` − pola, hasil `cut`).
   Sumber model: [asset/3d/mould-mc.sculta](../asset/3d/mould-mc.sculta). Kepalanya berisi tabel gerak tiap part (sumbu + rentang), dan di bagian akhir ada cek jarak bebas di posisi ekstrem.
 - **Tata letak mesin:**
-  - **Flask (dikonfirmasi, foto flask kosong 2026-12-09):** pelat dasar dengan rusuk sejajar, 4 roda bergelang langsung di bawah dasar flask, berjalan di dua rel. Pelat ujung kiri dan kanan (searah jalan line) masing-masing punya 1 bushing cincin + 1 lubang.
-  - **Squeeze head (pola di atas dikonfirmasi):** carrier, blok spacer yang memegang pola, dan 2 lengan dengan pin pemandu ke bushing pelat ujung kiri-kanan. Seluruhnya digerakkan satu silinder di crown dengan langkah 1.15 m.
+  - **Flask (dikonfirmasi, foto flask kosong 2026-12-09):** pelat dasar dengan rusuk sejajar, 4 roda bergelang langsung di bawah dasar flask, berjalan di dua rel. Pelat atas 1.56 × 1.00 m: bibir di sekeliling lubang, lalu strip samping kiri-kanan yang 15 mm lebih rendah. Bushing cincin dan lubang ada di tengah kedalaman flask (diukur dari foto): kiri bushing di bibir + lubang di strip, kanan lubang di bibir + bushing di strip.
+  - **Squeeze head (pola di atas dikonfirmasi):** carrier, blok spacer yang memegang pola, dan 2 lengan dengan pin pemandu ke bushing flask. Filling frame (1.05 × 0.96) duduk di bibir flask di dalam bushing kiri; batang pengangkatnya di y = −0.30 supaya tidak segaris bushing. Seluruhnya digerakkan satu silinder di crown dengan langkah 1.15 m.
   - **Hopper (asumsi):** menumpu di rel dan bolak-balik dari bunker pasir di belakang mesin ke atas flask.
   Rongga pasir dibuat dengan `cut` geometri pola, jadi bentuk rongga sama persis dengan pola dan tidak digambar dua kali.
 - **Three.js** memuat `.glb`, mengambil tiap bagian dengan `getObjectByName`, dan menggerakkan posisinya dengan timeline sederhana (tabel keyframe di atas → interpolasi linear/ease di loop `requestAnimationFrame`). Tidak memakai animasi bawaan glTF, supaya durasi bisa disetel tanpa membuat model ulang.

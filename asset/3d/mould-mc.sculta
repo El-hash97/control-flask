@@ -20,26 +20,27 @@
 #   pasir di hopper berkurang     hopper_sand (skala z dari 0.66) sz     1.0 .. 0.4
 units("m")
 
-# ---- flask beroda (foto asset/IMG flask kosong 2026-12-09): rangka baja 1.16 x 0.96 x 0.30, lubang dalam 1.0 x 0.8
-#      sudut bulat, bibir atas lebar, pelat dasar dengan 6 rusuk sejajar, pelat ujung kiri-kanan (arah jalan line)
-#      masing-masing 1 bushing cincin + 1 lubang (kiri: bushing di dalam, kanan: bushing di luar; keduanya di sisi
-#      belakang y=+0.30), 4 roda bergelang di bawah dasar flask (rel di y=±0.35, puncak rel z=-0.15)
+# ---- flask beroda (foto flask kosong 2026-12-09): rangka baja 1.16 x 0.96 x 0.30, lubang dalam 1.0 x 0.8 sudut bulat,
+#      pelat dasar dengan 6 rusuk sejajar, 4 roda bergelang di bawah dasar flask (rel di y=±0.35, puncak rel z=-0.15).
+#      Pelat atas: bibir 1.30 x 1.00 di sekeliling lubang, lalu strip samping 0.14 lebih rendah 15 mm sampai x=±0.78,
+#      dengan dinding tegak di bawahnya. Bushing cincin dan lubang di tengah kedalaman (y=0), diukur dari foto:
+#      kiri  bushing x=-0.575 (di bibir), lubang  x=-0.71 (di strip)
+#      kanan lubang  x=+0.545 (di bibir), bushing x=+0.71 (di strip)
 _inner = box(1.0, 0.8, 0.40, z0=-0.05) | bevel(vertical, 0.05, segs=4)
-_rim = box(1.20, 1.00, 0.03, z0=0.27) | bevel(vertical, 0.02) | cut(_inner)
+_top = box(1.30, 1.00, 0.03, z0=0.27) | bevel(vertical, 0.02) | cut(_inner)
+_strip = box(0.14, 1.00, 0.03, z0=0.255) | bevel(vertical, 0.015)
 _lip = box(1.20, 1.00, 0.025, z0=0) | cut(_inner)
-_hole = cyl(0.03, 0.4, segs=20, z0=0.0)
-_bore = cyl(0.028, 0.4, segs=20, z0=0.0)
-_ring = cyl(0.05, 0.05, segs=24, z0=0.27) | cut(_bore)
-_gus = box(0.30, 0.03, 0.20, z0=0.03)
-_epR = box(0.34, 1.00, 0.04, at=(0.75, 0, 0), z0=0.23) | bevel(vertical, 0.015) | cut(_bore, at=(0.86, 0.30, 0)) | cut(_hole, at=(0.70, 0.30, 0)) | add(_ring, at=(0.86, 0.30, 0)) | add(_gus, at=(0.73, 0.45, 0)) | add(_gus, at=(0.73, -0.45, 0))
-_epL = box(0.34, 1.00, 0.04, at=(-0.75, 0, 0), z0=0.23) | bevel(vertical, 0.015) | cut(_bore, at=(-0.70, 0.30, 0)) | cut(_hole, at=(-0.86, 0.30, 0)) | add(_ring, at=(-0.70, 0.30, 0)) | add(_gus, at=(-0.73, 0.45, 0)) | add(_gus, at=(-0.73, -0.45, 0))
+_skirt = box(0.03, 1.00, 0.225, z0=0.03)
+_hole = cyl(0.03, 0.3, segs=20, z0=0.1)
+_bore = cyl(0.026, 0.3, segs=20, z0=0.1)
+_ring = cyl(0.045, 0.02, segs=24, z0=0) | cut(cyl(0.026, 0.1, segs=20, z0=-0.05))
 _wheel = cyl(0.06, 0.05, segs=28, axis=y, at=(0, 0.35, -0.09)) | add(cyl(0.072, 0.012, segs=28, axis=y, at=(0, 0.319, -0.09))) | add(cyl(0.012, 0.09, segs=12, axis=y, at=(0, 0.355, -0.09)))
 _fork = box(0.12, 0.02, 0.09, at=(0, 0.39, 0), z0=-0.11) | bevel(vertical, 0.008)
 _wa = union([_wheel, _fork]) | move(0.40, 0, 0)
 _w2 = _wa | add(_wa | mirror(x))
 _bottom = box(1.20, 1.00, 0.02, z0=-0.02) | bevel(vertical, 0.015)
 _ribs = [box(0.025, 0.78, 0.015, at=(-0.375 + 0.15*i, 0, 0), z0=0) for i in range(6)]
-flask = box(1.16, 0.96, 0.30, z0=0) | bevel(vertical, 0.015) | cut(_inner) | add(_rim) | add(_lip) | add(_epR) | add(_epL) | add(_w2) | add(_w2 | mirror(y)) | add(_bottom) | add(union(_ribs)) | mat("flask_steel", color=(0.42,0.43,0.44), metallic=0.6, roughness=0.7)
+flask = box(1.16, 0.96, 0.30, z0=0) | bevel(vertical, 0.015) | cut(_inner) | add(_top) | add(_strip, at=(-0.71, 0, 0)) | add(_strip, at=(0.71, 0, 0)) | add(_lip) | add(_skirt, at=(-0.765, 0, 0)) | add(_skirt, at=(0.765, 0, 0)) | cut(_bore, at=(-0.575, 0, 0)) | cut(_hole, at=(-0.71, 0, 0)) | cut(_hole, at=(0.545, 0, 0)) | cut(_bore, at=(0.71, 0, 0)) | add(_ring, at=(-0.575, 0, 0.30)) | add(_ring, at=(0.71, 0, 0.285)) | add(_w2) | add(_w2 | mirror(y)) | add(_bottom) | add(union(_ribs)) | mat("flask_steel", color=(0.42,0.43,0.44), metallic=0.6, roughness=0.7)
 
 # ---- pola (pattern plate) menghadap ke bawah: grid 4x4 blok (rib + 4 pin per blok), runner + gate.
 #      Dibuat menghadap ke atas lalu diputar 180° (catatan: mirror() di Sculta menggabungkan bayangan, bukan membalik).
@@ -77,7 +78,7 @@ _legs = union(_leg2) | add(union(_leg2) | move(0, 0.84, 0))
 _bunker = loft([(1.55, [(-0.30,-0.25),(0.30,-0.25),(0.30,0.25),(-0.30,0.25)]), (1.95, [(-0.55,-0.45),(0.55,-0.45),(0.55,0.45),(-0.55,0.45)]), (2.35, [(-0.55,-0.45),(0.55,-0.45),(0.55,0.45),(-0.55,0.45)])]) | move(0, 1.54, 0)
 _bxbeam = [box(1.56, 0.08, 0.06, at=(0, 1.12 + 0.84*i, 0), z0=2.1) for i in range(2)]
 _rbar = [box(0.04, 0.84, 0.05, at=(0.60*(2*i-1), 1.54, 0), z0=1.13) | add(box(0.18, 0.06, 0.05, at=(0.67*(2*i-1), 1.96, 0), z0=1.13)) for i in range(2)]
-machine_frame = union([_base, _cols, _crown, _scyl, union(_rails), _xbeam, _legs, _bunker, union(_bxbeam), union(_rbar)]) | cut(cyl(0.09, 1.65, segs=24, z0=2.15)) | cut(cyl(0.036, 0.4, segs=12, at=(0.68, 0, 0), z0=2.1)) | cut(cyl(0.036, 0.4, segs=12, at=(-0.68, 0, 0), z0=2.1)) | mat("machine_green", color=(0.24,0.36,0.30), metallic=0.3, roughness=0.6)
+machine_frame = union([_base, _cols, _crown, _scyl, union(_rails), _xbeam, _legs, _bunker, union(_bxbeam), union(_rbar)]) | cut(cyl(0.09, 1.65, segs=24, z0=2.15)) | cut(cyl(0.036, 0.4, segs=12, at=(0.68, -0.30, 0), z0=2.1)) | cut(cyl(0.036, 0.4, segs=12, at=(-0.68, -0.30, 0), z0=2.1)) | mat("machine_green", color=(0.24,0.36,0.30), metallic=0.3, roughness=0.6)
 
 # ---- rel flask (diam): dua rel (kepala, badan, kaki) di bawah flask, y=±0.35, puncak rel z=-0.15; tiang di alas mesin dan lantai
 _rail = box(4.6, 0.05, 0.03, at=(0, 0.35, 0), z0=-0.18) | add(box(4.6, 0.02, 0.05, at=(0, 0.35, 0), z0=-0.23)) | add(box(4.6, 0.10, 0.02, at=(0, 0.35, 0), z0=-0.25))
@@ -89,12 +90,13 @@ rail_track = _rside | add(_rside | mirror(y)) | mat("rail_steel", color=(0.55,0.
 
 # ---- bagian bergerak
 _fin = box(1.0, 0.8, 0.40, z0=0.2) | bevel(vertical, 0.05, segs=4)
-_lug = box(0.16, 0.14, 0.05, at=(0.64, 0, 0), z0=0.45) | add(cyl(0.03, 1.80, segs=16, at=(0.68, 0, 0), z0=0.50))
-filling_frame = box(1.16, 0.96, 0.20, z0=0.30) | bevel(vertical, 0.015) | cut(_fin) | add(_lug) | add(_lug | mirror(x)) | mat("frame_orange", color=(0.86,0.52,0.16), metallic=0.4, roughness=0.5)
-# squeeze head: carrier (di atas frame), blok spacer (masuk frame, memegang pola), 2 lengan + pin pemandu ke bushing
-#      pelat ujung flask (kiri x=-0.70, kanan x=+0.86, y=+0.30), rod
-_gp = cyl(0.024, 0.35, segs=20, z0=0.20)
-squeeze_head = box(1.10, 0.90, 0.10, z0=0.55) | bevel(vertical, 0.02) | add(box(0.98, 0.78, 0.20, z0=0.35) | bevel(vertical, 0.044, segs=4)) | add(box(0.30, 0.12, 0.10, z0=0.55) | bevel(vertical, 0.02), at=(-0.66, 0.30, 0)) | add(box(0.36, 0.12, 0.10, z0=0.55) | bevel(vertical, 0.02), at=(0.72, 0.30, 0)) | add(_gp, at=(-0.70, 0.30, 0)) | add(_gp, at=(0.86, 0.30, 0)) | add(cyl(0.08, 1.95, segs=24, z0=0.65)) | mat("head_steel", color=(0.50,0.52,0.55), metallic=0.75, roughness=0.35)
+# filling frame duduk di bibir flask, di dalam bushing kiri (x=±0.525); batang pengangkat di x=±0.68, y=-0.30 (tidak segaris bushing)
+_lug = box(0.20, 0.12, 0.05, at=(0.62, -0.30, 0), z0=0.45) | add(cyl(0.03, 1.80, segs=16, at=(0.68, -0.30, 0), z0=0.50))
+filling_frame = box(1.05, 0.96, 0.20, z0=0.30) | bevel(vertical, 0.015) | cut(_fin) | add(_lug) | add(_lug | mirror(x)) | mat("frame_orange", color=(0.86,0.52,0.16), metallic=0.4, roughness=0.5)
+# squeeze head: carrier (di atas frame), blok spacer (masuk frame, memegang pola), 2 lengan + pin pemandu ke bushing flask
+#      (kiri x=-0.575, kanan x=+0.71, y=0), rod
+_gp = cyl(0.024, 0.28, segs=20, z0=0.27)
+squeeze_head = box(1.10, 0.90, 0.10, z0=0.55) | bevel(vertical, 0.02) | add(box(0.98, 0.78, 0.20, z0=0.35) | bevel(vertical, 0.044, segs=4)) | add(box(0.16, 0.12, 0.10, z0=0.55) | bevel(vertical, 0.02), at=(-0.58, 0, 0)) | add(box(0.22, 0.12, 0.10, z0=0.55) | bevel(vertical, 0.02), at=(0.65, 0, 0)) | add(_gp, at=(-0.575, 0, 0)) | add(_gp, at=(0.71, 0, 0)) | add(cyl(0.08, 1.95, segs=24, z0=0.65)) | mat("head_steel", color=(0.50,0.52,0.55), metallic=0.75, roughness=0.35)
 _hbox = box(1.04, 0.84, 0.50, z0=0.62) | shell(0.02, open_top=true) | cut(box(0.92, 0.72, 0.1, z0=0.58))
 _hbr = box(0.12, 0.70, 0.03, at=(0.58, 0, 0), z0=1.18) | add(box(0.04, 0.70, 0.08, at=(0.54, 0, 0), z0=1.10))
 hopper = _hbox | add(_hbr) | add(_hbr | mirror(x)) | move(0, 1.54, 0) | mat("hopper_green", color=(0.30,0.44,0.36), metallic=0.3, roughness=0.6)

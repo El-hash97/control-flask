@@ -2,7 +2,7 @@
 // (jarak bebas bentuknya dicek di asset/3d/mould_mc.py sepanjang lintasan yang sama)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { keyAt, mouldPose, stepAt, shotAt, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
+import { keyAt, mouldPose, stepAt, shotAt, builtAt, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -39,6 +39,19 @@ for (let L = 0; L < A.LOOP; L += 0.01) {
   assert.ok(Math.hypot(...c.pos.map((v, i) => v - prev.pos[i])) < 0.2, `kamera lompat: L=${L.toFixed(2)}`);
   prev = c;
 }
+
+// pembuka: kosong -> dirakit putih -> lengkap sebelum warna masuk -> berwarna sebelum mesin jalan; penutup berakhir kosong
+assert.equal(A.LOOP, A.IN + 2 * A.T + A.OUT);
+for (const k of [0, 0.5, 1]) {
+  assert.equal(builtAt(A, 0, k), 0);
+  assert.equal(builtAt(A, A.PAINT[0], k), 1, `bagian ${k} belum terpasang saat diwarnai`);
+  assert.ok(near(builtAt(A, A.LOOP - 1e-9, k), 0), `bagian ${k} masih ada di akhir loop`);
+  for (let L = A.IN; L <= A.IN + 2 * A.T; L += 0.5) assert.equal(builtAt(A, L, k), 1);
+}
+assert.ok(builtAt(A, 1, 0) === 1 && builtAt(A, 1, 1) === 0); // lantai duluan
+assert.equal(shotAt(A, A.PAINT[0]).paint, 0);
+assert.equal(shotAt(A, A.IN).paint, 1);
+assert.equal(shotAt(A, A.IN).t, 0);
 
 // ukuran gerak di animasi = parameter di skrip Blender
 const py = readFileSync(new URL("../asset/3d/mould_mc.py", import.meta.url), "utf8");

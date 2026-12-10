@@ -30,7 +30,9 @@ const K = {
 
 export const ANIM_MOULD = {
   T: 16,     // detik per setengah flask (dipercepat; takt aktual 48 s)
-  LOOP: 32,  // siklus 1 = tur kamera per bagian, siklus 2 = mesin utuh
+  // loop: IN mesin dirakit (putih) lalu diwarnai, siklus 1 = tur kamera per bagian, siklus 2 = mesin utuh, OUT = bagian terangkat pergi
+  IN: 4.8, OUT: 1.2, LOOP: 38,
+  PAINT: [3.6, 4.7], // sapuan warna dari kanan ke kiri
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
     [0, "Flask beroda", "Setengah flask terbuka atas-bawah, berjalan di rel.", "Flask kosong masuk dari kanan, flask yang sudah tercetak keluar ke kiri.", 0, [2.6, 0.72, 3.2], [1.62, 0.04, 0], [-0.3, 0, 0]],
@@ -57,30 +59,41 @@ export function mouldPose(t) {
     fillOn: fill > 0 && t < 10.2, mouldOn: t >= 10.2, pour: t > 3.9 && t < 6.4, refill: t > 8.6 && t < 11.2, press: t > 8.4 && t < 10.9 };
 }
 
+// pembuka dan penutup. k = urutan bagian 0..1 (0 = lantai); hasil 0 = belum ada, 1 = terpasang
+export function builtAt(A, L, k) {
+  const end = L - A.IN - 2 * A.T;
+  if (end > 0) return 1 - clamp((end - (1 - k) * 0.4) / 0.65, 0, 1) ** 2;
+  return 1 - (1 - clamp((L - 0.1 - k * 2.6) / 0.6, 0, 1)) ** 3;
+}
+
 // adegan pada waktu loop L: langkah, kamera, penampang, dan bagian yang disorot (-1 = mesin utuh)
 export function shotAt(A, L) {
-  const t = L % A.T, i = stepAt(A.steps, t), tour = L < A.T && L > 0.9;
+  const run = 2 * A.T, P = clamp(L - A.IN, 0, run - 1e-6), t = P % A.T, i = stepAt(A.steps, t), tour = P < A.T && P > 0.9;
   const at = (j) => {
     if (j < 0) return { pos: A.wide[0], tgt: A.wide[1] };
-    const s = A.steps[j], end = A.steps[j + 1]?.[0] ?? A.T, u = clamp((L - s[0]) / (end - s[0]), 0, 1);
+    const s = A.steps[j], end = A.steps[j + 1]?.[0] ?? A.T, u = clamp((P - s[0]) / (end - s[0]), 0, 1);
     return { pos: s[5].map((v, n) => v + s[7][n] * u), tgt: s[6] };
   };
   const mix = (a, b, u) => ({ pos: a.pos.map((v, n) => v + (b.pos[n] - v) * u), tgt: a.tgt.map((v, n) => v + (b.tgt[n] - v) * u) });
+  const orbit = (a) => { const [x, y, z] = A.wide[0]; return { pos: [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)], tgt: A.wide[1] }; };
+  const turn = 0.42 * Math.PI * 2 / A.T; // rad/s di ujung siklus 2, diteruskan selama penutup
   let cam;
-  if (L >= A.T) { // putaran pelan mengelilingi mesin, awal dan akhirnya sama dengan kamera lebar
-    const u = (L - A.T) / (A.LOOP - A.T), a = 0.42 * Math.sin(u * Math.PI * 2), [x, y, z] = A.wide[0];
-    cam = mix(at(A.steps.length - 1), { pos: [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)], tgt: A.wide[1] }, ease(clamp((L - A.T) / 1.4, 0, 1)));
-  } else {
-    const start = i ? A.steps[i][0] : 0.5, prev = at(i - 1);
-    cam = mix(prev, at(i), ease(clamp((L - start) / (i ? 0.75 : 1.3), 0, 1)));
-  }
-  return { t, step: i, part: tour ? i : -1, section: tour && !!A.steps[i][4], cam, clay: 1 - ease(clamp((L - 0.2) / 1.1, 0, 1)) + ease(clamp((L - A.LOOP + 0.7) / 0.7, 0, 1)) };
+  if (L < A.IN) cam = orbit(turn * A.OUT * (1 - L / A.IN) ** 2);
+  else if (L >= A.IN + run) cam = orbit(turn * (L - A.IN - run));
+  else if (P >= A.T) // putaran pelan mengelilingi mesin, awal dan akhirnya sama dengan kamera lebar
+    cam = mix(at(A.steps.length - 1), orbit(0.42 * Math.sin((P - A.T) / A.T * Math.PI * 2)), ease(clamp((P - A.T) / 1.4, 0, 1)));
+  else cam = mix(at(i - 1), at(i), ease(clamp((P - (i ? A.steps[i][0] : 0.5)) / (i ? 0.75 : 1.3), 0, 1)));
+  return { t, step: i, part: tour ? i : -1, section: tour && !!A.steps[i][4], cam, cycle: P >= A.T ? 1 : 0, pins: L >= A.IN - 0.1 && L < A.IN + run,
+    built: L >= A.IN && L < A.IN + run, paint: clamp((L - A.PAINT[0]) / (A.PAINT[1] - A.PAINT[0]), 0, 1) };
 }
 
 // ---------- browser: three.js dan glb di-inline di index.html (gzip + base64), dibaca saat popup pertama dibuka
 let anim = null;
 export async function openAnim3d(dlg) {
   if (!dlg.open) dlg.showModal();
+  // peta di belakang popup berhenti berkedip. Sengaja bukan body:has(...): itu menghitung ulang gaya seluruh dashboard tiap frame (30 ms)
+  document.body.classList.add("anim-open");
+  dlg.addEventListener("close", () => document.body.classList.remove("anim-open"), { once: true });
   const msg = dlg.querySelector("[data-anim-msg]");
   if (!anim) {
     msg.hidden = false;
@@ -108,72 +121,132 @@ async function buildAnim(dlg, A) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = T3.NeutralToneMapping;
   renderer.shadowMap.enabled = renderer.localClippingEnabled = true;
+  renderer.shadowMap.autoUpdate = false; // beban GPU terbesar: dihitung ulang hanya bila ada yang bergerak
+  let shadowKey = "";
   const scene = new T3.Scene();
   scene.environment = new T3.PMREMGenerator(renderer).fromScene(new T3.RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
   const sun = new T3.DirectionalLight(0xfffaf2, 2.1);
   sun.position.set(3.2, 6.5, 5.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1536, 1536);
   Object.assign(sun.shadow.camera, { left: -3.6, right: 3.6, top: 3.6, bottom: -3.6, near: 1, far: 16 });
   sun.shadow.normalBias = 0.012;
   scene.add(new T3.HemisphereLight(0xffffff, 0xcfcac0, 0.45), sun);
 
-  // material bersama; "tanah liat" = warna aslinya dicampur putih di awal loop
-  const mats = new Set();
-  gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = o.material.name !== "glass"; mats.add(o.material); } });
-  for (const m of mats) m.userData = { color: m.color.clone(), metal: m.metalness };
-  // butir pasir: bintik acak per 4 mm, ukurannya tetap walau mesh pasirnya diskalakan
-  for (const m of mats) if (/sand$/.test(m.name)) m.onBeforeCompile = (sh) => {
+  // Semua bagian buram memakai satu material; warna, metal, kasar, dan butir pasir disimpan per vertex,
+  // jadi satu bagian = satu draw call walau bahannya banyak. "Tanah liat" putih diwarnai sapuan bidang x di shader.
+  const clayColor = new T3.Color(0xc6c6c3), front = { value: 0 }, clay = { value: clayColor };
+  const paintShader = (sh) => {
+    Object.assign(sh.uniforms, { uFront: front, uClay: clay });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
-varying vec3 vGrain;`)
+attribute vec3 pbr; varying vec3 vPbr; varying vec3 vGrain; varying float vX;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
+vPbr = pbr; vX = (modelMatrix * vec4(position, 1.0)).x;
 vGrain = position * vec3(length(modelMatrix[0]), length(modelMatrix[1]), length(modelMatrix[2])) * 250.0;`);
+    // butir pasir: bintik acak per 4 mm, ukurannya tetap walau mesh pasirnya diskalakan
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vGrain;`)
+uniform float uFront; uniform vec3 uClay; varying vec3 vPbr; varying vec3 vGrain; varying float vX;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(gc, vec3(12.9898, 78.233, 37.719))) * 43758.5453);`);
+float paintK = smoothstep(0.0, 0.9, vX - uFront);
+if (vPbr.z > 0.5) diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(floor(vGrain + 0.01), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPbr.x * paintK;")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.75, vPbr.y, paintK);");
   };
-  const clayColor = new T3.Color(0xd9d7d0);
-  let clayNow = -1;
-  const setClay = (u) => {
-    if (u === clayNow) return;
-    clayNow = u;
-    for (const m of mats) { m.color.copy(m.userData.color).lerp(clayColor, u); m.metalness = m.userData.metal * (1 - u); }
-  };
+  const paintAt = (x) => ease(clamp((x - front.value) / 0.9, 0, 1)); // sama dengan paintK, untuk yang tidak lewat shader ini
+  const variant = (over) => Object.assign(body.clone(), { onBeforeCompile: paintShader }, over);
+  let body;
+  gltf.scene.traverse((o) => { if (!body && o.isMesh && o.material.name === "cream") body = o.material.clone(); });
+  body.color.set(0xffffff);
+  Object.assign(body, { name: "body", vertexColors: true, onBeforeCompile: paintShader });
+  // di bidang potong, muka pola digambar di atas muka pasir yang sebidang
+  const overSand = variant({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // barisan flask dipotong bersih di tepi lantai
+  const edge = [new T3.Plane(new T3.Vector3(1, 0, 0), 2.62), new T3.Plane(new T3.Vector3(-1, 0, 0), 2.62)];
+  const atEdge = variant({ clippingPlanes: edge, clipShadows: true, side: T3.DoubleSide });
+
+  function fuse(node, mat) {
+    const all = [], out = new T3.Group();
+    node.traverse((o) => { if (o.isMesh) all.push(o); });
+    const own = (m) => /^(glass|lamp)/.test(m.material.name), solid = all.filter((m) => !own(m));
+    for (const m of all.filter(own)) { const c = new T3.Mesh(m.geometry, m.material); c.castShadow = c.receiveShadow = m.material.name !== "glass"; out.add(c); }
+    if (solid.length) {
+      const nv = solid.reduce((n, m) => n + m.geometry.attributes.position.count, 0), ni = solid.reduce((n, m) => n + m.geometry.index.count, 0);
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), pbr = new Float32Array(nv * 3), idx = new Uint32Array(ni);
+      let v = 0, i = 0;
+      for (const { geometry: g, material: m } of solid) {
+        const n = g.attributes.position.count;
+        pos.set(g.attributes.position.array, v * 3);
+        nor.set(g.attributes.normal.array, v * 3);
+        for (let k = v; k < v + n; k++) { m.color.toArray(col, k * 3); pbr.set([m.metalness, m.roughness, /sand$/.test(m.name) ? 1 : 0], k * 3); }
+        for (const k of g.index.array) idx[i++] = k + v;
+        v += n;
+      }
+      const geo = new T3.BufferGeometry();
+      for (const [n, a] of Object.entries({ position: pos, normal: nor, color: col, pbr })) geo.setAttribute(n, new T3.BufferAttribute(a, 3));
+      geo.setIndex(new T3.BufferAttribute(idx, 1));
+      const mesh = new T3.Mesh(geo, mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      out.add(mesh);
+    }
+    return out;
+  }
 
   // susun bagian: satu node glb bisa dipakai berkali-kali (roda, kaki, bilah, flask)
-  const root = new T3.Group();
+  const root = new T3.Group(), fused = new Map();
   scene.add(root);
-  const use = (n, parent = root, x = 0, y = 0, z = 0) => { const o = N(n).clone(); o.position.set(x, y, z); parent.add(o); return o; };
+  const use = (n, parent = root, x = 0, y = 0, z = 0, mat = body) => {
+    const key = `${n}|${mat.uuid}`;
+    if (!fused.has(key)) fused.set(key, fuse(N(n), mat));
+    const o = fused.get(key).clone();
+    o.position.set(x, y, z);
+    parent.add(o);
+    return o;
+  };
   // pasangan utuh/terbelah; alternatif terbelah dipakai di adegan penampang
-  const pair = (n, parent) => [use(n, parent), use(`${n}_cut`, parent)];
-  use("static");
-  const door = N("door").clone();
-  root.add(door);
-  const doorMats = [];
-  door.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.userData.op = o.material.opacity; doorMats.push(o); mats.add(o.material); o.material.userData = { color: o.material.color.clone(), metal: o.material.metalness }; } });
-  const lamps = [0, 1, 2].map((i) => use(`lamp${i}`));
+  const pair = (n, parent, mat, cutMat = mat) => [use(n, parent, 0, 0, 0, mat), use(`${n}_cut`, parent, 0, 0, 0, cutMat)];
 
-  // barisan flask: slot -1 keluar, 0 di mesin, 1 menunggu, 2 masuk; dipotong bersih di tepi lantai
-  const edge = [new T3.Plane(new T3.Vector3(1, 0, 0), 2.62), new T3.Plane(new T3.Vector3(-1, 0, 0), 2.62)];
-  const clipped = new Map();
-  const clip = (o) => o.traverse((m) => {
-    if (!m.isMesh) return;
-    if (!clipped.has(m.material)) {
-      const c = m.material.clone();
-      Object.assign(c, { onBeforeCompile: m.material.onBeforeCompile, clippingPlanes: edge, clipShadows: true, side: T3.DoubleSide, userData: { color: m.material.color.clone(), metal: m.material.metalness } });
-      clipped.set(m.material, c);
-      mats.add(c);
+  // pembuka: tiap bagian punya pembungkus yang digeser dari `from` ke tempatnya sambil muncul berbintik (alphaHash)
+  const built = [];
+  const part = (k, from = [0, 0.95, 0], parent = root) => { const g = new T3.Group(); parent.add(g); built.push({ g, k, from, u: -1 }); return g; };
+  const setBuilt = (b, u) => {
+    if (u === b.u) return;
+    b.u = u;
+    b.g.visible = u > 0.004;
+    b.g.position.set(...b.from.map((v) => v * (1 - u)));
+    if (!b.meshes) { b.fade = new Map(); b.meshes = []; b.g.traverse((o) => { if (o.isMesh && !o.userData.solo) b.meshes.push({ o, m: o.material, shadow: o.castShadow }); }); }
+    for (const { o, m, shadow } of b.meshes) {
+      if (!b.fade.has(m)) b.fade.set(m, Object.assign(m.clone(), { onBeforeCompile: m.onBeforeCompile, alphaHash: !m.transparent }));
+      const f = b.fade.get(m);
+      f.opacity = m.opacity * u;
+      f.color.copy(m.color);
+      f.emissive.copy(m.emissive);
+      o.material = u < 1 ? f : m;
+      o.castShadow = shadow && u > 0.35;
     }
-    m.material = clipped.get(m.material);
-  });
+  };
+
+  for (const [n, k, from] of [
+    ["floor", 0, [0, -0.3, 0]], ["base", 0.1], ["rail", 0.17], ["post", 0.24], ["cab", 0.3, [-0.9, 0, 0]], ["hyd", 0.34, [0.9, 0, 0]], ["guide", 0.36], ["pipe", 0.42, [0, 0, 0.8]],
+    ["track", 0.5], ["cyl", 0.6], ["bunker", 0.66], ["roof", 0.76], ["belt", 0.8], ["sign", 0.84, [0, 0, 0.8]], ["guard", 0.86], ["valve", 0.9], ["hose", 0.93],
+  ]) use(`s_${n}`, part(k, from));
+  const panelPart = part(0.94, [0, 0, 0.9]), mast = part(1);
+  use("s_panel", panelPart);
+  use("s_mast", mast);
+  const lamps = [0, 1, 2].map((i) => use(`lamp${i}`, mast)), lampMats = lamps.map((l) => l.children[0].material);
+  for (const l of lamps) l.traverse((o) => { if (o.isMesh) o.userData.color = o.material.color.clone(); });
+  // pintu: materialnya sendiri karena ikut memudar saat kamera masuk ke mesin
+  const doorPart = part(0.97, [0, 0, 0.9]), doorMats = [];
+  const door = use("door", doorPart, ...N("door").position.toArray());
+  door.traverse((o) => { if (o.isMesh) { o.userData = { solo: true, op: o.material.opacity }; o.material = Object.assign(o.material.clone(), { onBeforeCompile: o.material.onBeforeCompile, transparent: true }); o.castShadow = false; doorMats.push(o); } });
+
+  // barisan flask: slot -1 keluar, 0 di mesin, 1 menunggu, 2 masuk
   const flasks = [-1, 0, 1, 2].map((slot) => {
     const g = new T3.Group();
-    root.add(g);
-    const [full, half] = pair("flask", g), [mould, mouldCut] = pair("sand_mould", g);
-    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    clip(g);
+    part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
+    const [full, half] = pair("flask", g, atEdge), [mould, mouldCut] = pair("sand_mould", g, atEdge);
+    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
     // nomor flask di dinding, seperti cat hijau di flask asli
     const cv = Object.assign(document.createElement("canvas"), { width: 256, height: 128 });
     const tex = new T3.CanvasTexture(cv);
@@ -184,6 +257,7 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
       const geo = new T3.PlaneGeometry(0.13, 0.13), uv = geo.attributes.uv;
       for (let n = 0; n < 4; n++) uv.setX(n, (uv.getX(n) + i) / 2);
       const p = new T3.Mesh(geo, lm);
+      p.userData.solo = true;
       p.position.set(i ? 0.175 : -0.175, 0.145, 0.4695);
       label.add(p);
     }
@@ -200,24 +274,24 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
       [...String(v).padStart(2, "0")].forEach((d, i) => c.fillText(d, 64 + 128 * i, 108));
       tex.needsUpdate = true;
     };
-    return { slot, g, full, half, mould, mouldCut, wheels, label, setNo };
+    return { slot, g, full, half, mould, mouldCut, wheels, label, lm, setNo };
   });
 
-  const frame = pair("frame"), press = new T3.Group(), cart = new T3.Group();
-  root.add(press, cart);
-  const table = pair("table", press), pattern = pair("pattern", press), loose = pair("sand_loose", press);
-  // di bidang potong, muka pola digambar di atas muka pasir yang sebidang
-  pattern[1].traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, userData: { color: o.material.color.clone(), metal: o.material.metalness } }); mats.add(o.material); } });
-  use("carriage", cart);
-  const hopper = pair("hopper", cart), stock = pair("hopper_sand", cart);
+  const framePart = part(0.56), frame = pair("frame", framePart, body), press = new T3.Group(), cart = new T3.Group();
+  part(0.4).add(press);
+  root.add(cart);
+  const table = pair("table", press, body), pattern = pair("pattern", press, body, overSand), loose = pair("sand_loose", press, body);
+  use("carriage", part(0.62, undefined, cart));
+  const hopperPart = part(0.67, undefined, cart), headPart = part(0.72, undefined, cart);
+  const hopper = pair("hopper", hopperPart, body), stock = pair("hopper_sand", hopperPart, body);
   for (const s of stock) s.position.y = 0.76;
   const blades = Array.from({ length: data.blades }, (_, i) => {
-    const b = pair("blade", cart);
+    const b = pair("blade", part(0.7 + i * 0.015, [0, -0.5, 0], cart), body);
     for (const o of b) o.position.set((i - (data.blades - 1) / 2) * data.bladeP / 1000, data.bladeZ / 1000, 0);
     return b;
   });
-  use("head", cart, DIM.pitch);
-  const feet = data.feet.map(([x, y, d]) => ({ o: use("foot", cart, DIM.pitch + x / 1000, 0, -y / 1000), d: d / 1000, front: y < 0 }));
+  use("head", headPart, DIM.pitch);
+  const feet = data.feet.map(([x, y, d], i) => ({ o: use("foot", part(0.78 + i * 0.006, [0, -0.6, 0], cart), DIM.pitch + x / 1000, 0, -y / 1000), d: d / 1000, front: y < 0 }));
 
   // butir pasir: dari louvre ke flask, dan dari bunker ke hopper
   const rnd = Float32Array.from({ length: 2700 }, (_, i) => (Math.sin(i * 127.1 + 11.7) * 43758.5453 % 1 + 1) % 1);
@@ -245,7 +319,9 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
   stex.colorSpace = T3.SRGBColorSpace;
   const screen = new T3.Mesh(new T3.PlaneGeometry(0.306, 0.226), new T3.MeshBasicMaterial({ map: stex, toneMapped: false }));
   screen.position.set(1.04, 0.245, 1.3412);
-  root.add(screen);
+  screen.material.transparent = true;
+  screen.userData.solo = true;
+  panelPart.add(screen);
   let scrKey = "";
   function drawScreen(s, i, half) {
     const key = `${i}${half}${Math.round(s.table * 200)}${Math.round(s.sandH * 100)}`;
@@ -297,7 +373,8 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
     for (const f of feet) { f.o.position.y = -f.d * s.feet; f.o.visible = !(section && f.front); }
     pour(s.pour, t, 0, 0.94, 0.76, 0.69, s.table + s.sandH, section);
     refill(s.refill, t, cart.position.x, 0.56, 0.42, 1.52, 0.76 + 0.62 * s.stock, false);
-    lamps.forEach((l, i) => l.traverse((o) => o.isMesh && o.material.emissive.copy(o.material.userData.color).multiplyScalar((i === 0 && !s.press) || (i === 1 && s.press) ? 2.4 : 0)));
+    const lit = paintAt(0.82);
+    lamps.forEach((l, i) => l.traverse((o) => { if (o.isMesh) { const m = lampMats[i], c = o.userData.color; m.color.copy(clayColor).lerp(c, lit); m.emissive.copy(c).multiplyScalar((i === 0 && !s.press) || (i === 1 && s.press) ? 2.4 * lit : 0); } }));
   }
 
   // ---------- panel 2D
@@ -311,23 +388,27 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
     () => [-s.cart * DIM.pitch + 0.9, 1.22, 0.65], () => [(1 - s.cart) * DIM.pitch + 0.24, 0.7, section ? 0 : 0.38], () => [-0.7, 0.47 + s.frameY, 0.63],
     () => [-0.1, s.table + 0.1, section ? 0 : 0.3], () => [-1.75, 0.29, 0.1],
   ][i]();
-  const v3 = new T3.Vector3();
-  function placePins(s, part) {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    [...pins.children].forEach((el, i) => {
-      const on = part < 0 ? true : i === part;
-      v3.set(...anchor(i, s)).project(camera);
-      const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h;
-      el.hidden = !on || anchor(i, s)[0] > 2.5 || v3.z > 1 || x < 8 || x > w - 8 || y < 8 || y > h - 8;
-      el.classList.toggle("on", i === part);
-      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  const v3 = new T3.Vector3(), pinEls = [...pins.children].map((el) => ({ el, key: "" }));
+  let w = 0, h = 0;
+  function placePins(s, part, show) {
+    pinEls.forEach((p, i) => {
+      let key = "";
+      if (show && (part < 0 || i === part)) {
+        const a = anchor(i, s);
+        v3.set(...a).project(camera);
+        const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h;
+        if (a[0] <= 2.5 && v3.z <= 1 && x >= 8 && x <= w - 8 && y >= 8 && y <= h - 8) key = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      }
+      if (key !== p.key) { p.el.hidden = !key; if (key) p.el.style.transform = key; p.key = key; }
+      if (p.on !== (i === part)) p.el.classList.toggle("on", (p.on = i === part));
     });
   }
+  for (const p of pinEls) p.el.hidden = true;
 
   // ---------- kontrol
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), cap = $("cap"), badge = $("half");
-  let L = reduce ? A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
+  let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
   const pressed = (b, on) => b.setAttribute("aria-pressed", String(on));
   const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; };
   const setTour = (on) => { tour = on; pressed(tourBtn, on); if (on) manualCut = false; else manualCut = section; pressed(cutBtn, manualCut); };
@@ -338,44 +419,64 @@ vec3 gc = floor(vGrain + 0.01); diffuseColor.rgb *= 0.45 + 1.1 * fract(sin(dot(g
   cutBtn.addEventListener("click", () => { const on = !section; setTour(false); manualCut = on; pressed(cutBtn, on); });
   $("speed").addEventListener("change", (e) => (speed = +e.target.value));
   controls.addEventListener("start", () => setTour(false)); // begitu diputar dengan tangan, kamera milik pengguna
-  $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { L = A.steps[+b.dataset.i][0] + 0.95; setTour(true); } });
+  $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { L = A.IN + A.steps[+b.dataset.i][0] + 0.95; setTour(true); } });
   dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; });
 
+  // ukuran dari ResizeObserver, bukan clientWidth per frame: membacanya sesudah DOM berubah memaksa layout ulang
+  let sized = false;
+  new ResizeObserver(([e]) => { const b = e.contentRect; if (b.width && (b.width !== w || b.height !== h)) { w = b.width; h = b.height; sized = false; } }).observe(canvas);
+  w = canvas.clientWidth;
+  h = canvas.clientHeight;
   function draw() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
-    if (w && (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr))) {
+    if (!sized && w) {
+      sized = true;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // layar sempit: bidang pandang mendatar dipertahankan supaya mesin tidak terpotong
       camera.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.62 / camera.aspect)) * 180 / Math.PI;
       camera.updateProjectionMatrix();
     }
-    const shot = shotAt(A, L), s = mouldPose(shot.t), cycle = loops * 2 + (L >= A.T ? 1 : 0), part = tour ? shot.part : -1;
+    const shot = shotAt(A, L), s = mouldPose(shot.t), cycle = loops * 2 + shot.cycle, part = tour ? shot.part : -1;
     section = tour ? shot.section : manualCut;
     if (tour) { camera.position.set(...shot.cam.pos); controls.target.set(...shot.cam.tgt); camera.lookAt(controls.target); } else controls.update();
-    setClay(tour ? shot.clay : 0);
-    // pintu jendela memudar saat kamera masuk ke mesin
-    const near = tour ? clamp((camera.position.distanceTo(controls.target) - 5) / 2.2, 0, 1) : 0;
-    door.visible = near > 0.01;
-    for (const o of doorMats) { o.material.opacity = o.userData.op * near; o.castShadow = false; }
+    front.value = 2.7 - 6.3 * shot.paint; // tepi lantai x = ±2,65; lebar sapuan 0,9
     apply(s, shot.t, cycle, section);
+    for (const b of built) setBuilt(b, shot.built ? 1 : builtAt(A, L, b.k));
+    // pintu jendela memudar saat kamera masuk ke mesin
+    const near = (tour ? clamp((camera.position.distanceTo(controls.target) - 5) / 2.2, 0, 1) : 0) * builtAt(A, L, 0.97);
+    door.visible = near > 0.01;
+    for (const o of doorMats) o.material.opacity = o.userData.op * near;
+    for (const f of flasks) f.lm.opacity = paintAt(f.g.position.x);
+    screen.material.opacity = paintAt(1.04);
     const name = cycle % 2 ? "COPE" : "DRAG"; // cope dan drag dicetak bergantian
     drawScreen(s, shot.step, name);
+    const key = [section, cycle, shot.built ? 1 : L, s.index, s.table, s.cart, s.louvre, s.feet, s.stock, s.sandH, s.fillOn, s.mouldOn].join();
+    if (key !== shadowKey) { shadowKey = key; renderer.shadowMap.needsUpdate = true; }
     renderer.render(scene, camera);
-    placePins(s, part);
-    ui.draw(s, shot.t, shot.step, part, name);
-    if (shot.step !== step) { step = shot.step; cap.textContent = `${step + 1}/${A.steps.length} · ${A.steps[step][3]}`; }
-    badge.textContent = name;
+    placePins(s, part, shot.pins);
+    const intro = L < A.IN;
+    ui.draw(s, shot.t, shot.step, part, name, intro ? "Mesin dirakit dari bagian-bagiannya." : A.steps[shot.step][3]);
+    if (!intro && shot.step !== step) { step = shot.step; cap.textContent = `${step + 1}/${A.steps.length} · ${A.steps[step][3]}`; }
+    if (badge.textContent !== name) badge.textContent = name;
   }
   function tick(now) {
     raf = requestAnimationFrame(tick);
     const dt = clamp((now - last) / 1000, 0, 0.1); // frame pertama bisa bercap waktu sebelum start()
     last = now;
-    if (playing) { L += dt * speed; if (L >= A.LOOP) { L -= A.LOOP; loops++; } }
+    if (playing) {
+      L += dt * speed;
+      const end = tour ? A.LOOP : A.IN + 2 * A.T; // kamera di tangan pengguna: mesin jalan terus tanpa dibongkar-pasang
+      if (L >= end) { L = tour ? L - end : A.IN; loops++; }
+    }
     draw();
   }
   // dipakai perekam video (tools/rekam-anim.mjs): berhenti, lompat ke detik tertentu, gambar satu frame
   dlg.animSeek = (t) => { cancelAnimationFrame(raf); raf = 0; setTour(true); L = t % A.LOOP; draw(); };
+  // siapkan semua shader (terpasang dan sedang muncul) sebelum frame pertama, supaya pembukanya tidak tersendat
+  const L0 = L;
+  for (L of [A.IN + A.T + 5, 1.5]) { draw(); for (const b of built) if (L < A.IN) setBuilt(b, 0.5); renderer.render(scene, camera); }
+  L = L0;
   return { start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
 }
 
@@ -431,7 +532,7 @@ function panels(dlg, A, data) {
   const evt = $("event"), where = $("where"), put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
   return {
-    draw(s, t, step, part, half) {
+    draw(s, t, step, part, half, event) {
       R.forEach(([, , a, b, dec, f], i) => {
         const c = cells[i], v = f(s, t);
         put(c.v, (Math.abs(v) < 0.5 && !dec ? 0 : v).toFixed(dec).replace(".", ",").replace("-", "−"));
@@ -471,7 +572,7 @@ function panels(dlg, A, data) {
       lampEls.forEach((e, i) => e.classList.toggle("on", L4[i][1](s)));
       parts.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
       $("parts").classList.toggle("tour", part >= 0);
-      put(evt, A.steps[step][3]);
+      put(evt, event);
       put(where, `${half} · ${t.toFixed(1).replace(".", ",")} s`);
     },
   };

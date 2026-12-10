@@ -312,11 +312,13 @@ put("foot", "chrome", cyl(0, 0, 792, 22, 450, seg=20))
 bolts("foot", [(x, y, FOOT_Z - BOLT_Z) for x, y in bolt_xy], 10, BOLT_Z + 1)
 
 # ---------- bagian diam: lantai, pondasi, rel, portal, jalur kereta
-S = "static"
+# tiap kelompok s_* jadi node sendiri: di awal animasi mesin dirakit kelompok demi kelompok (daftar urutannya di anim3d.mjs)
+S = "s_floor"
 posts4 = [(x, y) for x in (-400, 400) for y in (-300, 300)]
 pit = join(cyl(0, 0, -1200, 146, 600), *[cyl(x, y, -1200, 31, 600) for x, y in posts4])  # ruang ram dan batang meja
 put(S, "floor", cut(prism(rrect(5300, 3300, 60), FLOOR - 70, FLOOR), pit))
 put(S, "yellow", *[box(-2500, 2500, y - 22, y + 22, FLOOR, FLOOR + 3) for y in (-1480, 1480)], *[box(x - 22, x + 22, -1457, 1457, FLOOR, FLOOR + 3) for x in (-2500, 2500)])
+S = "s_base"
 put(S, "cast", cut(box(-780, 780, -720, 720, FLOOR, -760, 12), pit))
 
 
@@ -325,31 +327,37 @@ def sleeve(x, y, r0, r1, z1):
 
 
 put(S, "steel", sleeve(0, 0, 146, 205, -462), *[sleeve(x, y, 31, 52, -470) for x, y in posts4])
+S = "s_rail"
 for s in (-1, 1):  # rel flask + penyangga
     y = s * RAIL_Y
     put(S, "steel", box(-2600, 2600, y - 20, y + 20, RAIL_TOP - 22, RAIL_TOP), box(-2600, 2600, y - 9, y + 9, -186, RAIL_TOP - 21), box(-2600, 2600, y - 32, y + 32, -200, -185))
     put(S, "cream", box(-2600, 2600, s * 440, s * 520, -290, -201, 6))
     for x in (-2450, -1600, -1080, 1080, 1600, 2450):
         put(S, "cream", box(x - 45, x + 45, s * 435, s * 525, FLOOR, -291, 4), cbox(x, s * 480, FLOOR + 8, 170, 150, 14))
+S = "s_post"
 for sx in (-1, 1):
     for sy in (-1, 1):
         x, y, gx, gy = sx * 880, sy * 850, sx * GUIDE_X, sy * GUIDE_Y
         put(S, "cream", box(x - 85, x + 85, y - 75, y + 75, FLOOR, 1720, 8), cbox(x, y, FLOOR + 14, 280, 250, 26, 4))
         bolts(S, [(x + a * 112, y + b * 98, FLOOR + 26) for a in (-1, 1) for b in (-1, 1)], 16, 18)
-        put(S, "chrome", cyl(gx, gy, -190, 24, 990))  # batang pemandu filling frame
-        put(S, "dark", cbox(gx, gy, -215, 110, 104, 130, 5), box(gx, x, gy + sy * 20, gy + sy * 80, -265, -165, 4), box(x - sx * 40, x + sx * 40, gy + sy * 40, y, -266, -166, 4))
-        put(S, "cream", cbox(sx * 2420, sy * 760, 45, 100, 100, 2090, 5), cbox(sx * 2420, sy * 760, FLOOR + 8, 200, 180, 14))
+        put("s_guide", "chrome", cyl(gx, gy, -190, 24, 990))  # batang pemandu filling frame
+        put("s_guide", "dark", cbox(gx, gy, -215, 110, 104, 130, 5), box(gx, x, gy + sy * 20, gy + sy * 80, -265, -165, 4), box(x - sx * 40, x + sx * 40, gy + sy * 40, y, -266, -166, 4))
+        put("s_track", "cream", cbox(sx * 2420, sy * 760, 45, 100, 100, 2090, 5), cbox(sx * 2420, sy * 760, FLOOR + 8, 200, 180, 14))
+S = "s_track"
 for s in (-1, 1):  # jalur kereta
     put(S, "cream", box(-2480, 2480, s * 664, s * 800, 1040, 1120, 6))
     put(S, "steel", box(-2480, 2480, s * 692 - 20, s * 692 + 20, 1119, 1144))
     put(S, "orange", *[box(x - 14, x + 14, s * 692 - 26, s * 692 + 26, 1144, 1200, 4) for x in (-2460, 2460)])
+S = "s_roof"
 put(S, "cream", box(-1000, 1000, -960, 960, 1720, 1950, 14))
 put(S, "steel", *[box(x - 130, x + 130, y - 110, y + 110, 1462, 1721, 6) for x in (-330, 330) for y in (-160, 160)])  # penahan head
+S = "s_guard"
 # atap: pagar kuning, blok katup, akumulator, dan pipa pembagi ke head
 for x, y in [(x, y) for x in (-950, -320, 320, 950) for y in (-910, 910)] + [(x, y) for x in (-950, 950) for y in (-300, 300)]:
     put(S, "yellow", cyl(x, y, 1949, 17, 420, seg=12))
 for z in (2160, 2368):
     put(S, "yellow", *[cyl(-967, y, z, 16, 1934, "x", 12) for y in (-910, 910)], *[cyl(x, -927, z, 15, 1854, "y", 12) for x in (-950, 950)])
+S = "s_valve"
 put(S, "cast", box(-260, 260, 60, 320, 1949, 2110, 8))
 put(S, "orange", *[box(x - 34, x + 34, 100, 280, 2109, 2200, 5) for x in (-190, -95, 0, 95, 190)])
 put(S, "red", *[turn([(60, 0), (84, 40), (84, 300), (46, 350), (24, 372)], (x, 560, 1949), seg=24) for x in (-160, 60)])
@@ -357,38 +365,46 @@ put(S, "steel", tube([(1000, 900, 1835), (1030, 700, 1990), (800, 420, 2010), (5
     tube([(-160, 560, 2010), (-160, 440, 2020), (-160, 318, 2040)], 14), tube([(60, 560, 2010), (60, 440, 2020), (60, 318, 2040)], 14))
 put(S, "dark", *[box(-900, 900, y - 10, y + 10, 1949, 1957) for y in range(-760, -60, 60)])
 bolts(S, [(x, y, 1949) for x in (-880, 880) for y in (-850, -650, 650, 850)], 20, 20)
+S = "s_sign"
 put(S, "black", box(-795, 795, -952, -925, 1150, 1245))  # papan garis bahaya di atas jendela (foto moulding mc)
 for x in range(-790, 660, 180):
     put(S, "yellow", solid([(x + dx, y, z) for y in (-956, -951) for dx, z in ((0, 1152), (80, 1152), (130, 1243), (50, 1243))],
                            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
+S = "s_cyl"
 put(S, "steel", cut(cyl(690, 735, 1330, 34, 1770, "x", b=4), cyl(600, 735, 1330, 22, 1835, "x")))  # silinder geser kereta
 put(S, "dark", *[cut(box(x0, x1, 690, 795, z0, 1385, 5), cyl(600, 735, 1330, 30, 1900, "x")) for x0, x1, z0 in ((712, 805, 1275), (2368, 2436, 1119))])
+S = "s_pipe"
 for z, m, r in ((-400, "steel", 15), (-450, "steel", 13), (-500, "blue", 11)):  # pipa di bawah jendela (foto moulding mc)
     put(S, m, tube([(-800, -900, z), (-300, -905, z - 8), (300, -905, z + 6), (800, -945, z), (1250, -900, z - 60), (1500, -600, -700), (1560, 880, -700)], r))
 put(S, "dark", *[cbox(x, -900, -450, 34, 60, 170, 4) for x in (-620, 0, 620)], box(-800, 800, -880, -868, -560, -340))
 # bunker pasir + ban di atas posisi hopper kiri
 bx = -PITCH
+S = "s_bunker"
 put(S, "cream", cut(loft([(1520, rrect(700, 520, 20, 2, bx)), (1800, rrect(900, 760, 20, 2, bx)), (2080, rrect(900, 760, 20, 2, bx))]),
                     loft([(1500, rrect(670, 490, 14, 2, bx)), (1801, rrect(876, 736, 14, 2, bx)), (2200, rrect(876, 736, 14, 2, bx))])))
 for sy in (-1, 1):
     put(S, "cream", box(bx - 535, bx - 465, sy * 840 - 35, sy * 840 + 35, FLOOR, 2080, 4), box(bx + 465, bx + 535, sy * 765, sy * 835, 1119, 2080, 4),
         box(bx - 535, bx + 535, sy * 765, sy * 875, 2079, 2150, 4), *[box(bx + dx - 25, bx + dx + 25, sy * 370, sy * 830, 2020, 2081) for dx in (-400, 400)])
-    put(S, "yellow", box(bx - 110, bx + 420, sy * 300 - 14, sy * 300 + 14, 2230, 2330, 3))
-    put(S, "cream", box(bx + 290, bx + 370, sy * 280, sy * 330, 2149, 2235))
+    put("s_belt", "yellow", box(bx - 110, bx + 420, sy * 300 - 14, sy * 300 + 14, 2230, 2330, 3))
+    put("s_belt", "cream", box(bx + 290, bx + 370, sy * 280, sy * 330, 2149, 2235))
+S = "s_belt"
 put(S, "cream", box(bx + 290, bx + 370, -845, 845, 2110, 2149.5))
 put(S, "rubber", box(bx - 90, bx + 400, -270, 270, 2240, 2310, 30))
 put(S, "steel", cyl(bx - 40, -325, 2277, 24, 650, "y"), cyl(bx + 350, -325, 2277, 24, 650, "y"))
 # unit hidrolik di kanan belakang
+S = "s_hyd"
 put(S, "cast", box(1280, 2140, 900, 1400, FLOOR + 60, -520, 14))
 put(S, "dark", box(1250, 2170, 880, 1420, FLOOR, FLOOR + 60, 6), *[cyl(1420 + i * 48, 1150, -320, 128, 24, "x") for i in range(6)])
 put(S, "blue", cyl(1400, 1150, -320, 112, 330, "x", 28, 8))
 put(S, "steel", cyl(1730, 1150, -320, 60, 120, "x"), box(1380, 1980, 1080, 1220, -520, -432, 5), box(1850, 1980, 1080, 1220, -453, -210, 8))
 put(S, "red", *[turn([(50, 0), (72, 30), (72, 400), (40, 450), (22, 470)], (x, 1330, -520), seg=24) for x in (1420, 1600, 1780)])
-put(S, "steel", tube([(1915, 1150, -215), (1915, 1150, 300), (1915, 1100, 1500), (1700, 1000, 1830), (1000, 900, 1835)], 22),
+put("s_hose", "steel", tube([(1915, 1150, -215), (1915, 1150, 300), (1915, 1100, 1500), (1700, 1000, 1830), (1000, 900, 1835)], 22),
     tube([(1975, 1200, -300), (2010, 1200, 200), (1990, 1150, 1600), (1700, 1060, 1900), (1000, 760, 1890)], 16))
 # kabinet listrik, panel operator, lampu menara
+S = "s_cab"
 put(S, "cream", box(-2250, -1350, 1130, 1430, FLOOR + 60, 700, 8))
 put(S, "dark", box(-2230, -1370, 1140, 1420, FLOOR, FLOOR + 60), *[box(x - 6, x + 6, 1118, 1131, -250, -90, 2) for x in (-1830, -1770)], box(-1803, -1797, 1126, 1131, FLOOR + 90, 670))
+S = "s_panel"
 put(S, "cream", cyl(PANEL_X, -1240, FLOOR, 45, 900, b=3), cbox(PANEL_X, -1240, FLOOR + 10, 330, 330, 20, 4), box(PANEL_X - 270, PANEL_X + 270, -1330, -1160, -130, 420, 12))
 put(S, "screen", box(PANEL_X - 215, PANEL_X + 95, -1340, -1329, 130, 360, 2))
 put(S, "dark", box(PANEL_X - 230, PANEL_X + 110, -1334, -1329, 115, 375))
@@ -396,6 +412,7 @@ for i, m in enumerate(("green", "yellow", "black", "black")):
     put(S, m, cyl(PANEL_X - 200 + i * 86, -1350, 20, 21, 22, "y", 20))
 put(S, "yellow", cyl(PANEL_X + 190, -1340, 250, 50, 12, "y", 28))
 put(S, "red", turn([(24, 0), (44, 4), (44, 22), (38, 32)], (PANEL_X + 190, -1370, 250), "y", 28))
+S = "s_mast"
 put(S, "steel", cyl(820, -860, 1949, 12, 130, seg=12))
 put(S, "dark", cyl(820, -860, 2296, 38, 14))
 for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
@@ -428,8 +445,8 @@ assert not bad, "census gagal:\n" + "\n".join(map(str, bad))
 
 
 # ---------- jarak bebas antar bagian bergerak, sepanjang lintasannya
-def tree(n, dx=0, dy=0, dz=0):
-    bm = join(*[b for b, _ in PARTS[n]])
+def tree(n, dx=0, dy=0, dz=0):  # "s_" = semua bagian diam
+    bm = join(*[b for k, L in PARTS.items() if k == n or (n == "s_" and k.startswith(n)) for b, _ in L])
     bm.transform(Matrix.Translation(Vector((dx, dy, dz)) * MM))
     return BVHTree.FromBMesh(bm, epsilon=0)
 
@@ -443,7 +460,7 @@ def clear(label, a, b):
         hits.append(f"{label}: {n} pasang muka")
 
 
-static, frame0 = tree("static"), tree("frame")
+static, frame0 = tree("s_"), tree("frame")
 table_low, pattern_low = tree("table", dz=TABLE_LOW), tree("pattern", dz=TABLE_LOW)
 for x in range(0, PITCH + 1, 125):
     f = tree("flask", x)  # flask berjalan: meja rendah, frame diam
@@ -527,7 +544,7 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 if "--sheet" in argv:
     sc = bpy.context.scene
     for n in objs:
-        objs[n].hide_render = n not in ("static", "frame", "carriage", "hopper", "lamp0", "lamp1", "lamp2")
+        objs[n].hide_render = not n.startswith("s_") and n not in ("frame", "carriage", "hopper", "lamp0", "lamp1", "lamp2")
 
     def show(n, x=0, y=0, z=0):
         o = objs[n].copy()

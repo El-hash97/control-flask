@@ -440,7 +440,7 @@ body[data-view="iso"] .map { cursor: grab; }
 .station[data-anim] { fill: var(--forest); font-weight: 600; text-decoration: underline; text-decoration-color: var(--tomato); cursor: pointer; }
 .station[data-anim]:hover, .station[data-anim]:focus-visible { fill: var(--tomato-ink); }
 .anim-cue { fill: var(--tomato); font-size: 10px; }
-body:has(#dlg-anim[open]) > :is(header, main) * { animation-play-state: paused !important; } /* kedip NG menggambar ulang seluruh peta; GPU dipakai popup dulu */
+body.anim-open > :is(header, main) * { animation-play-state: paused !important; } /* kedip NG menggambar ulang seluruh peta; GPU dipakai popup dulu */
 #dlg-anim { --paper: #fbfaf6; width: min(1280px, 96vw); max-height: 96vh; background: var(--paper); }
 #dlg-anim form > header { display: grid; grid-template-columns: 1fr minmax(0, 1.2fr) auto; align-items: start; gap: 24px; padding: 16px 20px 8px; background: none; color: var(--text); box-shadow: none; }
 #dlg-anim h2 { font-size: 34px; line-height: 38px; font-weight: 600; letter-spacing: -.03em; color: var(--text); }

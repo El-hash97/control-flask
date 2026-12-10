@@ -12,7 +12,7 @@ import { ANIM_MOULD } from "../src/anim3d.mjs";
 
 const [out, ...at] = process.argv.slice(2);
 if (!out) throw new Error("pakai: node tools/rekam-anim.mjs <video.mp4 | folder/ detik...>");
-const W = 1080, H = 1530, FPS = 30;
+const W = 1080, H = 1530, FPS = 60;
 const profile = mkdtempSync(join(tmpdir(), "rekam-"));
 const chrome = spawn(process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe",
   ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
@@ -55,7 +55,7 @@ try {
   if (at.length) {
     for (const t of at) writeFileSync(join(out, `t${t}.png`), await shot(+t, "png"));
   } else {
-    const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", FPS, "-i", "-", "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-vf", "scale=out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
+    const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", FPS, "-i", "-", "-c:v", "libx264", "-crf", "21", "-preset", "slow", "-vf", "scale=out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
     const done = once(ff, "close");
     const n = ANIM_MOULD.LOOP * FPS;
     for (let i = 0; i < n; i++) {

@@ -45,7 +45,14 @@ Urutan satu siklus (16 s per setengah flask, takt nyata 48 s):
 | 7 | Pola blok mesin | 12,1–14 | Pola dicabut pelan ke bawah; kereta kembali |
 | 8 | Cetakan jadi | 14–16 | Setengah cetakan siap ke Pouring cup |
 
-Loop 32 s: siklus pertama (DRAG) kamera berkeliling per bagian dan memotong mesin di adegan 3, 5, 7; siklus kedua (COPE) memperlihatkan mesin utuh.
+Loop 38 s, susunannya mengikuti `referensi-blend.mp4`:
+
+- **0–3,4 s:** kanvas kosong, lantai muncul, lalu bagian mesin datang satu per satu. Semuanya masih putih. Urutan dan arah datangnya ada di panggilan `part(urutan, dari)` di `src/anim3d.mjs`.
+- **3,6–4,7 s:** warna menyapu mesin dari kanan ke kiri.
+- **4,8–36,8 s:** dua siklus kerja (lihat di bawah).
+- **36,8–38 s:** bagian terangkat dan lenyap, kembali kosong. Bila kamera sedang diputar dengan tangan, pembuka dan penutup dilewati.
+
+Siklus pertama (DRAG) kamera berkeliling per bagian dan memotong mesin di adegan 3, 5, 7; siklus kedua (COPE) memperlihatkan mesin utuh.
 
 ## Model Blender
 
@@ -58,6 +65,7 @@ blender --background --factory-startup --python-exit-code 1 --python asset/3d/mo
 - Semua ukuran adalah konstanta bernama dalam mm di bagian atas skrip. Koreksi ukuran = ubah konstanta lalu jalankan ulang; `test/anim3d.test.mjs` gagal bila `DIM` di `src/anim3d.mjs` belum ikut diubah.
 - Skrip berhenti dengan error bila ada solid yang tidak tertutup, terbalik, punya sisa titik atau muka nol, atau bila bagian bergerak bertabrakan di sepanjang lintasannya.
 - Rongga pasir dibuat dengan memotong pasir memakai pola dan kaki yang sama, jadi bentuknya pasti cocok. Profil pola untuk skema 2D juga diambil dari model (`extras` node `pattern`).
+- Bagian diam dipecah jadi kelompok `s_*` supaya bisa dirakit satu per satu di pembuka.
 - `--sheet` membuat enam tampak untuk menilai proporsi ([preview-mesin.png](../asset/3d/preview-mesin.png)).
 - Sumbu: Blender (x, y, z) → Three.js (x, z, −y).
 
@@ -68,7 +76,7 @@ node build.mjs
 node tools/rekam-anim.mjs asset/3d/mould-mc.mp4
 ```
 
-Perekam membuka popup di Chrome tanpa jendela dan mengambil gambar satu per satu, jadi video selalu sama dengan popup.
+Perekam membuka popup di Chrome tanpa jendela dan mengambil gambar satu per satu, jadi video selalu sama dengan popup. Hasilnya 1080×1530, 60 fps.
 
 ## Integrasi di aplikasi
 
@@ -78,7 +86,7 @@ Perekam membuka popup di Chrome tanpa jendela dan mengambil gambar satu per satu
 4. **Offline (spec: satu `index.html` tanpa server):**
    - `vendor/three/three-anim.min.js`: bundel esbuild three 0.187 (hanya class yang dipakai + `GLTFLoader` + `OrbitControls`), sumbernya `vendor/three/entry.mjs`. Di-inline oleh `build.mjs` sebagai `<script type="text/plain" id="src-three">`. Script ini baru dijalankan lewat `import()` dari Blob URL saat popup dibuka.
    - Three.js dan `asset/3d/mould-mc.glb` di-inline sebagai gzip + base64 dan dibuka dengan `DecompressionStream`. `index.html` 1,44 MB (sebelumnya 1,62 MB) walau modelnya jauh lebih rinci.
-5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup (dan otomatis saat tab tersembunyi, sifat `requestAnimationFrame`), `pixelRatio` maksimal 2. Scene disimpan setelah dimuat pertama kali supaya popup berikutnya langsung tampil.
+5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup (dan otomatis saat tab tersembunyi, sifat `requestAnimationFrame`), `pixelRatio` maksimal 2. Bagian buram satu node digabung jadi satu draw call (warna dan bahan per vertex), peta bayangan dihitung ulang hanya bila ada yang bergerak, dan animasi kedip di peta dijeda lewat kelas `anim-open`. Jangan ganti kelas itu dengan `body:has(...)` atau membaca `clientWidth` di render loop: keduanya memaksa gaya dan tata letak seluruh dashboard dihitung ulang tiap frame (±27 ms). Scene disimpan setelah dimuat pertama kali supaya popup berikutnya langsung tampil.
 6. **Aksesibilitas:** label bisa difokus dan dibuka dengan Enter/Spasi, `prefers-reduced-motion` membuat popup mulai dalam keadaan jeda, dialog punya `aria-labelledby`, canvas punya `role="img"` + label, dan semua langkah tertulis sebagai teks.
 
 ## Langkah berikutnya

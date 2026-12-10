@@ -1,31 +1,47 @@
 // node test/anim3d.test.mjs — timeline Mould M/C tidak boleh membuat part saling tabrak
-// (jarak bebasnya dicek di asset/3d/mould-mc.sculta untuk posisi ekstrem yang sama)
+// (jarak bebas bentuknya dicek di asset/3d/mould_mc.py sepanjang lintasan yang sama)
 import assert from "node:assert/strict";
-import { keyAt, mouldPose, stepAt, ANIM_MOULD } from "../src/anim3d.mjs";
+import { readFileSync } from "node:fs";
+import { keyAt, mouldPose, stepAt, shotAt, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
 assert.equal(keyAt([[1, 0], [3, 10]], 9), 10);
 
-const { T, steps } = ANIM_MOULD;
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-for (let t = 0; t < T; t += 0.01) {
+for (let t = 0; t < A.T; t += 0.01) {
   const s = mouldPose(t), at = `t=${t.toFixed(2)}`;
-  // hopper hanya boleh maju saat squeeze head di atas dan flask diam di tengah dengan frame turun
-  if (s.hopperZ > 0) assert.ok(near(s.headY, 1.15) && near(s.flaskX, 0) && near(s.frameY, 0), `hopper maju: ${at}`);
-  // flask hanya bergerak saat head di atas dan frame naik
-  if (!near(s.flaskX, 0)) assert.ok(near(s.headY, 1.15) && near(s.frameY, 0.1), `flask jalan: ${at}`);
-  // head hanya turun saat hopper sudah kembali ke bunker
-  if (s.headY < 1.15) assert.ok(near(s.hopperZ, 0), `head turun: ${at}`);
-  // muka pola (y = 0.30 + headY) tidak pernah di bawah permukaan pasir penuh
-  if (s.fillOn) assert.ok(s.sandY * 0.3 <= 0.3 + s.headY + 1e-9, `pola menembus pasir: ${at}`);
-  // pasir padat persis saat pola di bawah
-  if (near(s.headY, 0) && s.fillOn) assert.ok(near(s.sandY, 1), at);
+  // barisan flask hanya maju saat meja (dan pola di atasnya) di posisi rendah
+  if (s.index < 1) assert.ok(near(s.table, DIM.low) && near(s.cart, 0), `flask jalan: ${at}`);
+  // kereta hanya bergeser saat filling frame di bawah dan louvre tertutup
+  if (s.cart > 0 && s.cart < 1) assert.ok(near(s.frameY, 0) && near(s.louvre, 0), `kereta geser: ${at}`);
+  // frame terangkat hanya di bawah squeeze head
+  if (s.frameY > 1e-6) assert.ok(near(s.cart, 1), `frame naik: ${at}`);
+  // pasir jatuh hanya bila flask terjepit ke frame dan hopper di atasnya
+  if (s.pour) assert.ok(near(s.table, DIM.rest) && near(s.cart, 0), `tuang: ${at}`);
+  // permukaan pasir tidak menembus kaki squeeze, dan tidak lewat bibir frame
+  if (s.fillOn && s.cart > 0) assert.ok(s.table + s.sandH <= DIM.footZ + 1e-9, `kaki menembus pasir: ${at}`);
+  assert.ok(s.sandH <= DIM.flaskH + DIM.frameH + 1e-9, at);
+  assert.ok(!(s.fillOn && s.mouldOn), `dua pasir sekaligus: ${at}`);
 }
-// loop mulus: keadaan akhir siklus = keadaan awal (kecuali flask, yang diganti flask berikutnya)
-const a = mouldPose(0), b = mouldPose(T);
-for (const k of ["frameY", "headY", "hopperZ", "shutterZ", "hopperSand"]) assert.ok(near(a[k], b[k]), `loop ${k}`);
-assert.equal(stepAt(steps, 0), 0);
-assert.equal(stepAt(steps, 9.5), 5);
-assert.equal(stepAt(steps, T - 0.01), steps.length - 1);
+// pasir padat persis saat meja di puncak
+assert.ok(near(mouldPose(10.2).sandH, DIM.flaskH) && near(mouldPose(10.2).table, DIM.high));
+// loop mulus: akhir siklus = awal siklus (barisan flask sudah maju satu)
+const a = mouldPose(0), b = mouldPose(A.T);
+for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]) assert.ok(near(a[k], b[k]), `loop ${k}`);
+assert.equal(stepAt(A.steps, 0), 0);
+assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
+
+// kamera tidak boleh melompat, juga di sambungan loop
+let prev = shotAt(A, A.LOOP - 0.01).cam;
+for (let L = 0; L < A.LOOP; L += 0.01) {
+  const c = shotAt(A, L).cam;
+  assert.ok(Math.hypot(...c.pos.map((v, i) => v - prev.pos[i])) < 0.2, `kamera lompat: L=${L.toFixed(2)}`);
+  prev = c;
+}
+
+// ukuran gerak di animasi = parameter di skrip Blender
+const py = readFileSync(new URL("../asset/3d/mould_mc.py", import.meta.url), "utf8");
+const num = (n) => { const m = py.match(new RegExp(`^([A-Z_, ]*\\b${n}\\b[A-Z_, ]*) = ([-\\d., ]+)`, "m")); return +m[2].split(",")[m[1].split(",").findIndex((k) => k.trim() === n)] / 1000; };
+for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "TABLE_HIGH", rest: "FRAME_REST", flaskH: "FLASK_H", frameH: "FRAME_H", footZ: "FOOT_Z" })) assert.ok(near(DIM[k], num(n)), `${k} ≠ ${n}`);
 console.log("anim3d ok");

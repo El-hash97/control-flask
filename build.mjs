@@ -1,9 +1,11 @@
 // node build.mjs → index.html (satu file, offline)
 import { readFileSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import * as k from "./vendor/anatomy/iso-kit.mjs";
 import { makeIso } from "./src/iso3d.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const packed = (p) => gzipSync(readFileSync(new URL(p, import.meta.url)), { level: 9 }).toString("base64"); // dibuka DecompressionStream di anim3d.mjs
 const layout = JSON.parse(read("./data/layout.json"));
 
 // ---------- Koordinat Excel (pt) → layar (1920 × 950). Y direnggangkan supaya layar penuh tanpa scroll.
@@ -310,16 +312,27 @@ ${read("./src/style.css")}</style></head>
   <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
   <footer><div class="swap" data-swap></div><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
 
-<dialog id="dlg-anim" aria-labelledby="anim-title"><form method="dialog"><header><h2 id="anim-title">Mould M/C · animasi proses</h2><button aria-label="Tutup">${ICON.close}</button></header>
-  <div class="anim-body">
-    <div class="anim-stage"><canvas data-anim-canvas role="img" aria-label="Animasi 3D mesin Mould M/C: flask beroda di rel, pola di squeeze head, filling frame, hopper pasir"></canvas>
-      <span class="anim-half" data-anim-half></span><p class="anim-msg" data-anim-msg hidden></p></div>
-    <div class="anim-side"><span class="eyebrow">Urutan proses</span><ol class="anim-steps" data-anim-steps></ol>
-      <p class="anim-note">Animasi dipercepat: satu siklus ±15 detik, takt aktual 48 detik. Drag untuk memutar, scroll untuk zoom.</p></div>
+<dialog id="dlg-anim" aria-labelledby="anim-title"><form method="dialog">
+  <header><div><h2 id="anim-title">Mould M/C</h2>
+      <ul class="an-legend"><li style="--c:#d6d2c1">Rangka</li><li style="--c:#9da1a5">Baja</li><li style="--c:#5f6b77">Besi cor</li><li style="--c:#c98a3c">Pola</li><li style="--c:#3f464c">Pasir</li><li style="--c:#d9432b">Muka potong</li></ul></div>
+    <div class="an-intro"><h3>Bagaimana setengah cetakan pasir dibuat?</h3>
+      <p>Flask kosong berhenti di mesin, pola masuk dari bawah, pasir jatuh dari hopper, lalu meja menekan pasir ke 24 kaki squeeze. Drag dan cope dibuat bergantian.</p></div>
+    <button aria-label="Tutup">${ICON.close}</button></header>
+  <div class="an-grid">
+    <div class="an-stage"><canvas data-anim-canvas role="img" aria-label="Animasi 3D mesin Mould M/C: flask beroda di rel, meja tekan dengan pola, filling frame, hopper pasir, dan squeeze head"></canvas>
+      <div class="an-pins" data-anim-pins aria-hidden="true"></div><span class="an-half" data-anim-half></span><p class="an-msg" data-anim-msg hidden></p></div>
+    <div class="an-read" data-anim-read></div>
+    <section class="an-card an-prog"><h3>Diagram waktu</h3><div data-anim-time></div></section>
+    <section class="an-card an-cut"><h3>Skema penampang <span data-anim-where></span></h3><div data-anim-sec></div>
+      <div class="an-lamps" data-anim-lamps></div><p data-anim-event></p></section>
+    <ol class="an-parts" data-anim-parts></ol>
   </div>
-  <footer><p class="anim-cap" data-anim-cap aria-live="polite"></p>
-    <label class="anim-speed">Kecepatan <select data-anim-speed><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-    <button type="button" class="primary" data-anim-play aria-pressed="false">Jeda</button></footer>
+  <p class="an-live" data-anim-cap aria-live="polite"></p>
+  <footer><p class="an-note">Dipercepat: 16 detik per setengah flask, takt aktual 48 detik. Ukuran diperkirakan dari foto. Drag untuk memutar, scroll untuk zoom.</p>
+    <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
+    <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
+    <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="primary" data-anim-play>Jeda</button></footer>
 </form></dialog>
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
@@ -360,8 +373,8 @@ ${read("./src/style.css")}</style></head>
 </form></dialog>
 
 <!-- animasi proses 3D: three.js (vendor/three) dan model glb, baru dibaca saat popup animasi dibuka -->
-<script type="text/plain" id="src-three">${read("./vendor/three/three-anim.min.js").replace(/<\/script/gi, "<\\/script")}</script>
-<script type="text/plain" id="glb-mould">${readFileSync(new URL("./asset/3d/mould-mc.glb", import.meta.url)).toString("base64")}</script>
+<script type="text/plain" id="src-three">${packed("./vendor/three/three-anim.min.js")}</script>
+<script type="text/plain" id="glb-mould">${packed("./asset/3d/mould-mc.glb")}</script>
 <script>
 const LAYOUT = ${JSON.stringify(layout)};
 const G = ${JSON.stringify(G)};

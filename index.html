@@ -779,6 +779,7 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
     <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
     <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
     <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="secondary" data-anim-sound aria-pressed="true">Suara</button>
     <button type="button" class="primary" data-anim-play>Jeda</button></footer>
 </form></dialog>
 
@@ -2004,6 +2005,114 @@ function shotAt(A, L) {
     built: L >= A.IN && L < A.IN + run, paint: clamp((L - A.PAINT[0]) / (A.PAINT[1] - A.PAINT[0]), 0, 1) };
 }
 
+// detik kejadian satu loop (dengan sampel 1/120 s dari pose yang sama dengan gambar): dipakai suara popup dan video
+function timelineMould(A) {
+  const dt = 1 / 120, r = (v) => Math.round(v * 1000) / 1000;
+  const moving = { index: [], table: [], louvre: [], cart: [], feet: [] }, flags = { pour: [], press: [] };
+  const camera = [], sectionOn = [], sectionOff = [];
+  let prev = null, prevShot = null;
+  for (let L = 0; L < A.LOOP; L += dt) {
+    const shot = shotAt(A, L), s = mouldPose(shot.t);
+    if (prev) {
+      for (const f in moving) { // rentang saat nilai berubah; up = arah gerak
+        const on = Math.abs(s[f] - prev[f]) > 1e-6, list = moving[f], last = list.at(-1);
+        if (on && (!last || last.end !== null)) list.push({ start: r(L - dt), end: null, up: s[f] > prev[f] });
+        if (!on && last && last.end === null) last.end = r(L - dt);
+      }
+      for (const f in flags) {
+        const list = flags[f], last = list.at(-1);
+        if (s[f] && !prev[f]) list.push([r(L), null]);
+        if (!s[f] && prev[f] && last) last[1] = r(L);
+      }
+      if (shot.part >= 0 && shot.part !== prevShot.part) camera.push(r(L));
+      if (shot.cycle !== prevShot.cycle && L > A.IN) camera.push(r(L));
+      if (shot.section && !prevShot.section) sectionOn.push(r(L));
+      if (!shot.section && prevShot.section) sectionOff.push(r(L));
+    }
+    prev = s; prevShot = shot;
+  }
+  const done = (list) => list.map((m) => ({ ...m, end: m.end ?? r(A.LOOP) }));
+  return {
+    duration: A.LOOP, fps: 60,
+    assemble: Array.from({ length: 21 }, (_, i) => r(0.7 + 2.6 * (i / 20))), // bagian k = 0..1 mendarat di L = 0.1 + 2.6k + 0.6 (builtAt)
+    paint: A.PAINT, camera, sectionOn, sectionOff, outro: [A.IN + 2 * A.T],
+    index: done(moving.index), table: done(moving.table), louvre: done(moving.louvre), cart: done(moving.cart), feet: done(moving.feet),
+    pour: flags.pour, press: flags.press,
+  };
+}
+
+// daftar bunyi berurutan dari timeline; tour = hanya saat tur kamera (pembuka, kamera, penampang, penutup)
+function cuesMould(tl) {
+  const c = [], add = (t, k, d = 0, tour = false, i = 0) => c.push({ t, k, d, tour, i });
+  tl.assemble.forEach((t, i) => add(t, "land", 0, true, i));
+  add(tl.paint[0], "paint", tl.paint[1] - tl.paint[0], true);
+  tl.camera.forEach((t) => add(t - 0.1, "cam", 0, true));
+  tl.sectionOn.forEach((t) => add(t, "cutOn", 0, true));
+  tl.sectionOff.forEach((t) => add(t, "cutOff", 0, true));
+  add(tl.outro[0], "outro", 0, true);
+  for (const m of tl.index) add(m.start, "rail", m.end - m.start);
+  for (const m of tl.table) { add(m.start, "ram", m.end - m.start); if (m.up) add(m.end, "clamp"); }
+  for (const m of tl.louvre) add(m.start, "louvre");
+  for (const [a, b] of tl.pour) add(a, "sand", b - a);
+  for (const m of tl.cart) { add(m.start, "cart", m.end - m.start); add(m.end, "stop"); }
+  for (const m of tl.feet) add(m.up ? m.end : m.start, m.up ? "squeeze" : "release");
+  return c.sort((a, b) => a.t - b.t);
+}
+
+// efek suara dengan Web Audio, tiruan sfx/ skill teardown yang membuat suara video (tools/suara-anim.py).
+// Bandpass di sana SVF Chamberlin: q = 1/Q dan puncaknya 1/q, jadi Q = 1/q dan gain dikali 1/q.
+function sfx(ctx, out) {
+  const sr = ctx.sampleRate, white = ctx.createBuffer(1, sr * 2, sr), wd = white.getChannelData(0);
+  for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+  const gainAt = (t, g, a, d, r) => { // naik a detik, tahan, turun r detik sampai t + d
+    const n = ctx.createGain(); n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(g, t + a);
+    n.gain.setValueAtTime(g, t + Math.max(a, d - r)); n.gain.linearRampToValueAtTime(0, t + d); n.connect(out); return n;
+  };
+  const tone = (t, f, g, decay, pan = 0, type = "sine") => { // dentum/klik: nada yang meluruh
+    const o = ctx.createOscillator(), n = ctx.createGain(), p = ctx.createStereoPanner();
+    o.type = type; o.frequency.value = f; p.pan.value = pan;
+    n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(g, t + 0.002); n.gain.setTargetAtTime(0, t + 0.002, decay);
+    o.connect(n).connect(p).connect(out); o.start(t); o.stop(t + 0.002 + decay * 7);
+  };
+  const noise = (t, d, f0, f1, q, g, a, r) => { // desis/desau: derau melewati bandpass yang bergeser f0 -> f1
+    const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter();
+    src.buffer = white; src.loop = true; bp.type = "bandpass"; bp.Q.value = 1 / q;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+    src.connect(bp).connect(gainAt(t, g / q, a, d, r)); src.start(t, Math.random()); src.stop(t + d);
+  };
+  const hum = (t, d, f, g, type, a, r) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(gainAt(t, g, a, d, r)); o.start(t); o.stop(t + d); };
+  // banyak benda kecil (roda di sambungan rel, butir pasir): 2 s ketukan acak dihitung sekali saat popup dibuka, lalu diputar berulang
+  const ticks = (rate, f) => {
+    const b = ctx.createBuffer(1, 2 * sr, sr), x = b.getChannelData(0), n = Math.round(0.03 * sr);
+    const shapes = [0.75, 1, 1.25].map((p) => Float32Array.from({ length: n }, (_, j) => Math.sin(2 * Math.PI * f * p * j / sr) * Math.exp(-j / (0.004 * sr))));
+    for (let u = 0; u < 2; u += -Math.log(1 - Math.random()) / rate) {
+      const sh = shapes[Math.floor(Math.random() * 3)], v = 0.4 + 0.6 * Math.random(), i0 = Math.floor(u * sr);
+      for (let j = 0; j < n; j++) x[(i0 + j) % x.length] += v * sh[j];
+    }
+    return b;
+  };
+  const rail = ticks(7, 800), grains = ticks(40, 2400);
+  const rattle = (t, d, b, g) => { const src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(gainAt(t, g, d / 2, d, d / 2)); src.start(t, Math.random() * 2); src.stop(t + d); };
+  const click = (t, f, g, pan) => { tone(t, f, g, 0.012, pan); noise(t, 0.01, 3000, 3000, 0.5, g * 0.3, 0.0005, 0.008); };
+  return (k, t, d, i = 0) => ({
+    land: () => { const pan = 0.5 - i / 20; tone(t, 150, 0.03, 0.025, pan); click(t, 2600, 0.012, pan); },
+    paint: () => noise(t, d + 0.3, 500, 3200, 0.9, 0.03 * 1.6, (d + 0.3) * 0.7, (d + 0.3) * 0.3),
+    cam: () => noise(t, 1.2, 700, 1500, 0.7, 0.018 * 0.6 * 1.4, 0.6, 0.6),
+    cutOn: () => click(t, 1800, 0.05),
+    cutOff: () => click(t, 1200, 0.04),
+    outro: () => noise(t, 1.2, 3000, 400, 0.9, 0.03 * 1.6, 0.35, 0.85),
+    rail: () => { hum(t, d, 55, 0.02, "sine", 0.3, 0.4); rattle(t, d, rail, 0.012); },
+    ram: () => { hum(t, d, 110, 0.01 * 0.35, "sawtooth", 0.06, 0.1); noise(t, d, 500, 500, 0.8, 0.01 * 0.5, 0.06, 0.1); },
+    clamp: () => tone(t, 70, 0.05, 0.06),
+    louvre: () => { tone(t, 260, 0.035, 0.02); click(t, 900, 0.025); },
+    sand: () => { noise(t, d, 1800, 1800, 0.5, 0.02 * 1.3, 0.15, 0.25); rattle(t, d, grains, 0.01); },
+    cart: () => { hum(t, d, 110, 0.014 * 0.35, "sawtooth", 0.06, 0.1); noise(t, d, 1400, 1400, 0.8, 0.014 * 0.5, 0.06, 0.1); },
+    stop: () => tone(t, 90, 0.03, 0.04),
+    squeeze: () => tone(t, 55, 0.07, 0.08),
+    release: () => noise(t, 0.3, 900, 900, 0.6, 0.03 * 1.6, 0.03, 0.27),
+  })[k]();
+}
+
 // ---------- browser: three.js dan glb di-inline di index.html (gzip + base64), dibaca saat popup pertama dibuka
 let anim = null;
 async function openAnim3d(dlg) {
@@ -2324,10 +2433,31 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
 
   // ---------- kontrol
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), cap = $("cap"), badge = $("half");
+  const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), soundBtn = $("sound"), cap = $("cap"), badge = $("half");
   let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
   const pressed = (b, on) => b.setAttribute("aria-pressed", String(on));
-  const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; };
+  // suara: dibuat saat popup mulai (sesudah klik pengguna), dihentikan saat jeda, bisu, atau popup ditutup
+  const cues = cuesMould(timelineMould(A));
+  let sound = localStorage.getItem("anim-suara") !== "0", ac = null, play = null;
+  const audio = () => {
+    if (!ac && sound && window.AudioContext) {
+      ac = new AudioContext();
+      // keras kira-kira sama dengan video (RMS ±-21 dB); limiter menahan puncak hantaman seperti master tools/suara-anim.py
+      const master = ac.createGain(), limit = ac.createDynamicsCompressor();
+      master.gain.value = 10;
+      for (const [k, v] of [["threshold", -9], ["knee", 6], ["ratio", 12], ["attack", 0.002], ["release", 0.15]]) limit[k].value = v;
+      master.connect(limit).connect(ac.destination);
+      play = sfx(ac, master);
+    }
+    if (ac) (sound && playing && dlg.open ? ac.resume() : ac.suspend()).catch(() => {});
+  };
+  const hear = (a, b) => { // bunyi yang waktunya lewat di (a, b]; tanpa lompatan, jadi klik bagian tidak memicu bunyi yang dilewati
+    if (!ac || ac.state !== "running") return;
+    for (const c of cues) if (c.t > a && c.t <= b && (tour || !c.tour)) play(c.k, ac.currentTime, c.d / speed, c.i);
+  };
+  pressed(soundBtn, sound);
+  soundBtn.addEventListener("click", () => { sound = !sound; pressed(soundBtn, sound); localStorage.setItem("anim-suara", sound ? "1" : "0"); audio(); });
+  const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; audio(); };
   const setTour = (on) => { tour = on; pressed(tourBtn, on); if (on) manualCut = false; else manualCut = section; pressed(cutBtn, manualCut); };
   setPlaying(playing);
   setTour(true);
@@ -2337,7 +2467,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   $("speed").addEventListener("change", (e) => (speed = +e.target.value));
   controls.addEventListener("start", () => setTour(false)); // begitu diputar dengan tangan, kamera milik pengguna
   $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { L = A.IN + A.steps[+b.dataset.i][0] + 0.95; setTour(true); } });
-  dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; });
+  dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; audio(); });
 
   // ukuran dari ResizeObserver, bukan clientWidth per frame: membacanya sesudah DOM berubah memaksa layout ulang
   let sized = false;
@@ -2382,9 +2512,10 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     const dt = clamp((now - last) / 1000, 0, 0.1); // frame pertama bisa bercap waktu sebelum start()
     last = now;
     if (playing) {
+      const from = L;
       L += dt * speed;
       const end = tour ? A.LOOP : A.IN + 2 * A.T; // kamera di tangan pengguna: mesin jalan terus tanpa dibongkar-pasang
-      if (L >= end) { L = tour ? L - end : A.IN; loops++; }
+      if (L >= end) { hear(from, end); L = tour ? L - end : A.IN; loops++; hear(tour ? -1 : A.IN - 1e-6, L); } else hear(from, L);
     }
     draw();
   }
@@ -2394,7 +2525,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   const L0 = L;
   for (L of [A.IN + A.T + 5, 1.5]) { draw(); for (const b of built) if (L < A.IN) setBuilt(b, 0.5); renderer.render(scene, camera); }
   L = L0;
-  return { start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
+  return { start() { audio(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
 }
 
 // ---------- angka, diagram waktu, skema penampang, daftar bagian: semua dari pose yang sama dengan 3D

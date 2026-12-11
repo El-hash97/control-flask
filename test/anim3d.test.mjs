@@ -2,7 +2,7 @@
 // (jarak bebas bentuknya dicek di asset/3d/mould_mc.py sepanjang lintasan yang sama)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { keyAt, mouldPose, stepAt, shotAt, builtAt, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
+import { keyAt, mouldPose, stepAt, shotAt, builtAt, timelineMould, cuesMould, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -57,4 +57,16 @@ assert.equal(shotAt(A, A.IN).t, 0);
 const py = readFileSync(new URL("../asset/3d/mould_mc.py", import.meta.url), "utf8");
 const num = (n) => { const m = py.match(new RegExp(`^([A-Z_, ]*\\b${n}\\b[A-Z_, ]*) = ([-\\d., ]+)`, "m")); return +m[2].split(",")[m[1].split(",").findIndex((k) => k.trim() === n)] / 1000; };
 for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "TABLE_HIGH", rest: "FRAME_REST", flaskH: "FLASK_H", frameH: "FRAME_H", footZ: "FOOT_Z" })) assert.ok(near(DIM[k], num(n)), `${k} ≠ ${n}`);
+// suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
+{
+  const tl = timelineMould(A), cues = cuesMould(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < A.LOOP && (!i || cues[i - 1].t <= c.t)), "cue berurutan di dalam loop");
+  for (const c of cues.filter((c) => c.k === "squeeze")) {
+    const L = c.t - A.IN, s = mouldPose(L % A.T);
+    assert.ok(Math.abs(s.table - DIM.high) < 0.005, `squeeze di ${c.t}: meja ${s.table}`);
+  }
+  assert.equal(tl.camera.length, A.steps.length + 1, "kamera: tiap bagian + awal siklus 2");
+  assert.equal(tl.sectionOn.length, A.steps.filter((s) => s[4]).length, "penampang sekali per adegan dalam");
+}
+
 console.log("anim3d ok");

@@ -332,6 +332,7 @@ ${read("./src/style.css")}</style></head>
     <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
     <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
     <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="secondary" data-anim-sound aria-pressed="true">Suara</button>
     <button type="button" class="primary" data-anim-play>Jeda</button></footer>
 </form></dialog>
 

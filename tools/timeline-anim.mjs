@@ -1,8 +1,11 @@
-// Detik-detik kejadian satu loop animasi Mould M/C, dari fungsi pose yang sama dengan gambarnya.
-//   node tools/timeline-anim.mjs  -> asset/3d/mould-mc-timeline.json (dibaca tools/suara-anim.py)
+// Detik-detik kejadian satu loop animasi tiap mesin, dari fungsi pose yang sama dengan gambarnya.
+//   node tools/timeline-anim.mjs  -> asset/3d/<mesin>-timeline.json (dibaca tools/suara-anim.py)
 import { writeFileSync } from "node:fs";
-import { ANIM_MOULD, timelineMould } from "../src/anim3d.mjs";
+import { MOULD, timeline } from "../src/anim3d.mjs";
+import { FCLOSING } from "../src/anim-fclosing.mjs";
 
-const tl = timelineMould(ANIM_MOULD);
-writeFileSync(new URL("../asset/3d/mould-mc-timeline.json", import.meta.url), JSON.stringify(tl, null, 1));
-console.log("timeline", Object.entries(tl).map(([k, v]) => `${k}:${Array.isArray(v) ? v.length : v}`).join(" "));
+for (const M of [MOULD, FCLOSING]) {
+  const tl = { ...timeline(M), cues: M.cues(timeline(M)).filter((c) => !c.tour) }; // bunyi gerak mesin; bunyi tur dibuat suara-anim.py dari kolom lain
+  writeFileSync(new URL(`../asset/3d/${M.file}-timeline.json`, import.meta.url), JSON.stringify(tl, null, 1));
+  console.log(M.file, Object.entries(tl).map(([k, v]) => `${k}:${Array.isArray(v) ? v.length : v}`).join(" "));
+}

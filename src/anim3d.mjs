@@ -1,10 +1,11 @@
-// Popup animasi proses per line (docs/plan-animasi-line.md). Baru Mould M/C.
-// Satu timeline (mouldPose) menggerakkan model 3D, angka, diagram waktu, dan skema penampang 2D.
+// Popup animasi proses per line (docs/plan-animasi-line.md): bagian umum + mesin Mould M/C. F/Closing di anim-fclosing.mjs.
+// Satu timeline (fungsi pose mesin) menggerakkan model 3D, angka, diagram waktu, dan skema penampang 2D.
 // Bagian murni diuji di test/anim3d.test.mjs; openAnim3d hanya jalan di browser.
-// Model: asset/3d/mould-mc.glb dari asset/3d/mould_mc.py (meter, Y-up, z=0 bidang tengah, +z = sisi operator).
+// Mesin = { A, pose, file, glb, data, watch, cues, build, panel }; model glb meter, Y-up, z=0 bidang tengah, +z = sisi operator.
+// Mould M/C: asset/3d/mould-mc.glb dari asset/3d/mould_mc.py.
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ease = (u) => u * u * (3 - 2 * u);
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const ease = (u) => u * u * (3 - 2 * u);
 // nilai keyframe [[t, v], ...] pada waktu t: ease antar key, ditahan di luar rentang
 export function keyAt(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
@@ -87,19 +88,20 @@ export function shotAt(A, L) {
     built: L >= A.IN && L < A.IN + run, paint: clamp((L - A.PAINT[0]) / (A.PAINT[1] - A.PAINT[0]), 0, 1) };
 }
 
-// detik kejadian satu loop (dengan sampel 1/120 s dari pose yang sama dengan gambar): dipakai suara popup dan video
-export function timelineMould(A) {
-  const dt = 1 / 120, r = (v) => Math.round(v * 1000) / 1000;
-  const moving = { index: [], table: [], louvre: [], cart: [], feet: [] }, flags = { pour: [], press: [] };
+// detik kejadian satu loop (dengan sampel 1/120 s dari pose yang sama dengan gambar): dipakai suara popup dan video.
+// watch.moving: rentang saat nilai berubah ({start, end, up = arah, to = nilai akhir}); watch.flags: rentang saat bendera menyala
+export function timeline(M) {
+  const { A, pose, watch } = M, dt = 1 / 120, r = (v) => Math.round(v * 1000) / 1000;
+  const moving = Object.fromEntries(watch.moving.map((f) => [f, []])), flags = Object.fromEntries((watch.flags ?? []).map((f) => [f, []]));
   const camera = [], sectionOn = [], sectionOff = [];
   let prev = null, prevShot = null;
   for (let L = 0; L < A.LOOP; L += dt) {
-    const shot = shotAt(A, L), s = mouldPose(shot.t);
+    const shot = shotAt(A, L), s = pose(shot.t);
     if (prev) {
-      for (const f in moving) { // rentang saat nilai berubah; up = arah gerak
+      for (const f in moving) {
         const on = Math.abs(s[f] - prev[f]) > 1e-6, list = moving[f], last = list.at(-1);
         if (on && (!last || last.end !== null)) list.push({ start: r(L - dt), end: null, up: s[f] > prev[f] });
-        if (!on && last && last.end === null) last.end = r(L - dt);
+        if (!on && last && last.end === null) Object.assign(last, { end: r(L - dt), to: r(s[f]) });
       }
       for (const f in flags) {
         const list = flags[f], last = list.at(-1);
@@ -113,18 +115,17 @@ export function timelineMould(A) {
     }
     prev = s; prevShot = shot;
   }
-  const done = (list) => list.map((m) => ({ ...m, end: m.end ?? r(A.LOOP) }));
+
   return {
     duration: A.LOOP, fps: 60,
     assemble: Array.from({ length: 21 }, (_, i) => r(0.7 + 2.6 * (i / 20))), // bagian k = 0..1 mendarat di L = 0.1 + 2.6k + 0.6 (builtAt)
     paint: A.PAINT, camera, sectionOn, sectionOff, outro: [A.IN + 2 * A.T],
-    index: done(moving.index), table: done(moving.table), louvre: done(moving.louvre), cart: done(moving.cart), feet: done(moving.feet),
-    pour: flags.pour, press: flags.press,
+    ...Object.fromEntries(Object.entries(moving).map(([f, list]) => [f, list.map((m) => ({ ...m, end: m.end ?? r(A.LOOP), to: m.to ?? r(prev[f]) }))])), ...flags,
   };
 }
 
-// daftar bunyi berurutan dari timeline; tour = hanya saat tur kamera (pembuka, kamera, penampang, penutup)
-export function cuesMould(tl) {
+// daftar bunyi berurutan: bunyi tur (pembuka, kamera, penampang, penutup; hanya saat tur kamera) + bunyi gerak mesin dari more(add)
+export function cueList(tl, more) {
   const c = [], add = (t, k, d = 0, tour = false, i = 0) => c.push({ t, k, d, tour, i });
   tl.assemble.forEach((t, i) => add(t, "land", 0, true, i));
   add(tl.paint[0], "paint", tl.paint[1] - tl.paint[0], true);
@@ -132,14 +133,24 @@ export function cuesMould(tl) {
   tl.sectionOn.forEach((t) => add(t, "cutOn", 0, true));
   tl.sectionOff.forEach((t) => add(t, "cutOff", 0, true));
   add(tl.outro[0], "outro", 0, true);
-  for (const m of tl.index) add(m.start, "rail", m.end - m.start);
-  for (const m of tl.table) { add(m.start, "ram", m.end - m.start); if (m.up) add(m.end, "clamp"); }
-  for (const m of tl.louvre) add(m.start, "louvre");
-  for (const [a, b] of tl.pour) add(a, "sand", b - a);
-  for (const m of tl.cart) { add(m.start, "cart", m.end - m.start); add(m.end, "stop"); }
-  for (const m of tl.feet) add(m.up ? m.end : m.start, m.up ? "squeeze" : "release");
+  more(add);
   return c.sort((a, b) => a.t - b.t);
 }
+
+export function cuesMould(tl) {
+  return cueList(tl, (add) => {
+    for (const m of tl.index) add(m.start, "rail", m.end - m.start);
+    for (const m of tl.table) { add(m.start, "ram", m.end - m.start); if (m.up) add(m.end, "clamp"); }
+    for (const m of tl.louvre) add(m.start, "louvre");
+    for (const [a, b] of tl.pour) add(a, "sand", b - a);
+    for (const m of tl.cart) { add(m.start, "cart", m.end - m.start); add(m.end, "stop"); }
+    for (const m of tl.feet) add(m.up ? m.end : m.start, m.up ? "squeeze" : "release");
+  });
+}
+
+export const MOULD = { A: ANIM_MOULD, pose: mouldPose, file: "mould-mc", glb: "glb-mould", data: "pattern", cues: cuesMould, build: mouldBuild, panel: mouldPanel,
+  watch: { moving: ["index", "table", "louvre", "cart", "feet"], flags: ["pour", "press"] } };
+
 
 // efek suara dengan Web Audio, tiruan sfx/ skill teardown yang membuat suara video (tools/suara-anim.py).
 // Bandpass di sana SVF Chamberlin: q = 1/Q dan puncaknya 1/q, jadi Q = 1/q dan gain dikali 1/q.
@@ -196,20 +207,21 @@ export function sfx(ctx, out) {
 }
 
 // ---------- browser: three.js dan glb di-inline di index.html (gzip + base64), dibaca saat popup pertama dibuka
-let anim = null;
-export async function openAnim3d(dlg) {
+const anims = new Map(); // satu scene per dialog mesin
+let three = null;
+export async function openAnim3d(dlg, M) {
   if (!dlg.open) dlg.showModal();
   // peta di belakang popup berhenti berkedip. Sengaja bukan body:has(...): itu menghitung ulang gaya seluruh dashboard tiap frame (30 ms)
   document.body.classList.add("anim-open");
   dlg.addEventListener("close", () => document.body.classList.remove("anim-open"), { once: true });
   const msg = dlg.querySelector("[data-anim-msg]");
-  if (!anim) {
+  if (!anims.has(dlg)) {
     msg.hidden = false;
     msg.textContent = "Memuat model 3D…";
-    try { anim = await buildAnim(dlg, ANIM_MOULD); } catch (e) { msg.textContent = `Animasi 3D tidak bisa dimuat: ${e.message}`; return; }
+    try { anims.set(dlg, await buildAnim(dlg, M)); } catch (e) { msg.textContent = `Animasi 3D tidak bisa dimuat: ${e.message}`; return; }
     msg.hidden = true;
   }
-  anim.start();
+  anims.get(dlg).start();
 }
 
 const inlined = (id) => {
@@ -217,12 +229,12 @@ const inlined = (id) => {
   return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip")));
 };
 
-async function buildAnim(dlg, A) {
-  const $ = (s) => dlg.querySelector(`[data-anim-${s}]`);
-  const T3 = await import(URL.createObjectURL(new Blob([await inlined("src-three").text()], { type: "text/javascript" })));
-  const gltf = await new T3.GLTFLoader().parseAsync(await inlined("glb-mould").arrayBuffer(), "");
+async function buildAnim(dlg, M) {
+  const A = M.A, $ = (s) => dlg.querySelector(`[data-anim-${s}]`);
+  const T3 = await (three ??= inlined("src-three").text().then((src) => import(URL.createObjectURL(new Blob([src], { type: "text/javascript" })))));
+  const gltf = await new T3.GLTFLoader().parseAsync(await inlined(M.glb).arrayBuffer(), "");
   const N = (n) => { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
-  const data = JSON.parse(N("pattern").userData.data);
+  const data = JSON.parse(N(M.data).userData.data);
 
   const canvas = $("canvas");
   const renderer = new T3.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -270,8 +282,8 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   Object.assign(body, { name: "body", vertexColors: true, onBeforeCompile: paintShader });
   // di bidang potong, muka pola digambar di atas muka pasir yang sebidang
   const overSand = variant({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  // barisan flask dipotong bersih di tepi lantai
-  const edge = [new T3.Plane(new T3.Vector3(1, 0, 0), 2.62), new T3.Plane(new T3.Vector3(-1, 0, 0), 2.62)];
+  // barisan flask dipotong bersih di tepi lantai (dan bidang tambahan mesin, mis. tepi belakang)
+  const edge = [[1, 0, 0, 2.62], [-1, 0, 0, 2.62], ...(M.clip ?? [])].map(([x, y, z, c]) => new T3.Plane(new T3.Vector3(x, y, z), c));
   const atEdge = variant({ clippingPlanes: edge, clipShadows: true, side: T3.DoubleSide });
 
   function fuse(node, mat) {
@@ -335,27 +347,8 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     }
   };
 
-  for (const [n, k, from] of [
-    ["floor", 0, [0, -0.3, 0]], ["base", 0.1], ["rail", 0.17], ["post", 0.24], ["cab", 0.3, [-0.9, 0, 0]], ["hyd", 0.34, [0.9, 0, 0]], ["guide", 0.36], ["pipe", 0.42, [0, 0, 0.8]],
-    ["track", 0.5], ["cyl", 0.6], ["bunker", 0.66], ["roof", 0.76], ["belt", 0.8], ["sign", 0.84, [0, 0, 0.8]], ["guard", 0.86], ["valve", 0.9], ["hose", 0.93],
-  ]) use(`s_${n}`, part(k, from));
-  const panelPart = part(0.94, [0, 0, 0.9]), mast = part(1);
-  use("s_panel", panelPart);
-  use("s_mast", mast);
-  const lamps = [0, 1, 2].map((i) => use(`lamp${i}`, mast)), lampMats = lamps.map((l) => l.children[0].material);
-  for (const l of lamps) l.traverse((o) => { if (o.isMesh) o.userData.color = o.material.color.clone(); });
-  // pintu: materialnya sendiri karena ikut memudar saat kamera masuk ke mesin
-  const doorPart = part(0.97, [0, 0, 0.9]), doorMats = [];
-  const door = use("door", doorPart, ...N("door").position.toArray());
-  door.traverse((o) => { if (o.isMesh) { o.userData = { solo: true, op: o.material.opacity }; o.material = Object.assign(o.material.clone(), { onBeforeCompile: o.material.onBeforeCompile, transparent: true }); o.castShadow = false; doorMats.push(o); } });
-
-  // barisan flask: slot -1 keluar, 0 di mesin, 1 menunggu, 2 masuk
-  const flasks = [-1, 0, 1, 2].map((slot) => {
-    const g = new T3.Group();
-    part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
-    const [full, half] = pair("flask", g, atEdge), [mould, mouldCut] = pair("sand_mould", g, atEdge);
-    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    // nomor flask di dinding, seperti cat hijau di flask asli
+  // nomor flask di dinding depan, seperti cat hijau di flask asli; flip = terbalik (cope yang nanti dibalik)
+  const label = (g, flip = false) => {
     const cv = Object.assign(document.createElement("canvas"), { width: 256, height: 128 });
     const tex = new T3.CanvasTexture(cv);
     tex.colorSpace = T3.SRGBColorSpace;
@@ -369,6 +362,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
       p.position.set(i ? 0.175 : -0.175, 0.145, 0.4695);
       label.add(p);
     }
+    if (flip) { label.position.y = 0.29; label.rotation.z = Math.PI; }
     g.add(label);
     let no = null;
     const setNo = (v) => {
@@ -382,7 +376,158 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
       [...String(v).padStart(2, "0")].forEach((d, i) => c.fillText(d, 64 + 128 * i, 108));
       tex.needsUpdate = true;
     };
-    return { slot, g, full, half, mould, mouldCut, wheels, label, lm, setNo };
+    return { label, lm, setNo };
+  };
+  // lampu menara: putih seperti mesin sampai warna menyapu titik x, lalu menyala sesuai on[i]
+  const lamps = (parent, x) => {
+    const ls = [0, 1, 2].map((i) => use(`lamp${i}`, parent)), mats = ls.map((l) => l.children[0].material);
+    for (const l of ls) l.traverse((o) => { if (o.isMesh) o.userData.color = o.material.color.clone(); });
+    return (on) => { const lit = paintAt(x); ls.forEach((l, i) => l.traverse((o) => { if (o.isMesh) { const m = mats[i], c = o.userData.color; m.color.copy(clayColor).lerp(c, lit); m.emissive.copy(c).multiplyScalar(on[i] ? 2.4 * lit : 0); } })); };
+  };
+
+  const camera = new T3.PerspectiveCamera(30, 1, 0.05, 60);
+  const controls = new T3.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.minDistance = 0.8;
+  controls.maxDistance = 14;
+  const m = M.build({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, edge, variant, paintAt, clayColor, label, lamps, camera, controls });
+
+  // ---------- panel 2D
+  const ui = panels(dlg, M, data);
+
+  // ---------- pin bagian: titik 3D diproyeksikan ke atas canvas
+  const pins = $("pins");
+  pins.innerHTML = A.steps.map(([, n], i) => `<span class="an-pin"><b>${i + 1}</b><i>${n}</i></span>`).join("");
+  const v3 = new T3.Vector3(), pinEls = [...pins.children].map((el) => ({ el, key: "" }));
+  let w = 0, h = 0;
+  function placePins(s, part, show) {
+    pinEls.forEach((p, i) => {
+      let key = "";
+      if (show && (part < 0 || i === part)) {
+        const a = m.anchor(i, s, section);
+        v3.set(...a).project(camera);
+        const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h;
+        if (a[0] <= 2.5 && v3.z <= 1 && x >= 8 && x <= w - 8 && y >= 8 && y <= h - 8) key = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      }
+      if (key !== p.key) { p.el.hidden = !key; if (key) p.el.style.transform = key; p.key = key; }
+      if (p.on !== (i === part)) p.el.classList.toggle("on", (p.on = i === part));
+    });
+  }
+  for (const p of pinEls) p.el.hidden = true;
+
+  // ---------- kontrol
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), soundBtn = $("sound"), cap = $("cap"), badge = $("half");
+  let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
+  const pressed = (b, on) => b.setAttribute("aria-pressed", String(on));
+  // suara: dibuat saat popup mulai (sesudah klik pengguna), dihentikan saat jeda, bisu, atau popup ditutup
+  const cues = M.cues(timeline(M));
+  let sound = localStorage.getItem("anim-suara") !== "0", ac = null, play = null;
+  const audio = () => {
+    if (!ac && sound && window.AudioContext) {
+      ac = new AudioContext();
+      // keras kira-kira sama dengan video (RMS ±-21 dB); limiter menahan puncak hantaman seperti master tools/suara-anim.py
+      const master = ac.createGain(), limit = ac.createDynamicsCompressor();
+      master.gain.value = 10;
+      for (const [k, v] of [["threshold", -9], ["knee", 6], ["ratio", 12], ["attack", 0.002], ["release", 0.15]]) limit[k].value = v;
+      master.connect(limit).connect(ac.destination);
+      play = sfx(ac, master);
+    }
+    if (ac) (sound && playing && dlg.open ? ac.resume() : ac.suspend()).catch(() => {});
+  };
+  const hear = (a, b) => { // bunyi yang waktunya lewat di (a, b]; tanpa lompatan, jadi klik bagian tidak memicu bunyi yang dilewati
+    if (!ac || ac.state !== "running") return;
+    for (const c of cues) if (c.t > a && c.t <= b && (tour || !c.tour)) play(c.k, ac.currentTime, c.d / speed, c.i);
+  };
+  pressed(soundBtn, sound);
+  soundBtn.addEventListener("click", () => { sound = !sound; pressed(soundBtn, sound); localStorage.setItem("anim-suara", sound ? "1" : "0"); audio(); });
+  const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; audio(); };
+  const setTour = (on) => { tour = on; pressed(tourBtn, on); if (on) manualCut = false; else manualCut = section; pressed(cutBtn, manualCut); };
+  setPlaying(playing);
+  setTour(true);
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  tourBtn.addEventListener("click", () => setTour(!tour));
+  cutBtn.addEventListener("click", () => { const on = !section; setTour(false); manualCut = on; pressed(cutBtn, on); });
+  $("speed").addEventListener("change", (e) => (speed = +e.target.value));
+  controls.addEventListener("start", () => setTour(false)); // begitu diputar dengan tangan, kamera milik pengguna
+  $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { L = A.IN + A.steps[+b.dataset.i][0] + 0.95; setTour(true); } });
+  dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; audio(); });
+
+  // ukuran dari ResizeObserver, bukan clientWidth per frame: membacanya sesudah DOM berubah memaksa layout ulang
+  let sized = false;
+  new ResizeObserver(([e]) => { const b = e.contentRect; if (b.width && (b.width !== w || b.height !== h)) { w = b.width; h = b.height; sized = false; } }).observe(canvas);
+  w = canvas.clientWidth;
+  h = canvas.clientHeight;
+  function draw() {
+    if (!sized && w) {
+      sized = true;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      // layar sempit: bidang pandang mendatar dipertahankan supaya mesin tidak terpotong
+      camera.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.62 / camera.aspect)) * 180 / Math.PI;
+      camera.updateProjectionMatrix();
+    }
+    const shot = shotAt(A, L), s = M.pose(shot.t), cycle = loops * 2 + shot.cycle, part = tour ? shot.part : -1;
+    section = tour ? shot.section : manualCut;
+    if (tour) { camera.position.set(...shot.cam.pos); controls.target.set(...shot.cam.tgt); camera.lookAt(controls.target); } else controls.update();
+    front.value = 2.7 - 6.3 * shot.paint; // tepi lantai x = ±2,65; lebar sapuan 0,9
+    const name = m.name(cycle);
+    m.apply(s, { t: shot.t, cycle, section, L, tour, step: shot.step, name });
+    for (const b of built) setBuilt(b, shot.built ? 1 : builtAt(A, L, b.k));
+    const key = [section, cycle, shot.built ? 1 : L, ...Object.values(s)].join(); // semua nilai pose: bayangan dihitung ulang bila ada yang bergerak
+    if (key !== shadowKey) { shadowKey = key; renderer.shadowMap.needsUpdate = true; }
+    renderer.render(scene, camera);
+    placePins(s, part, shot.pins);
+    const intro = L < A.IN;
+    ui.draw(s, shot.t, shot.step, part, name, intro ? "Mesin dirakit dari bagian-bagiannya." : A.steps[shot.step][3]);
+    if (!intro && shot.step !== step) { step = shot.step; cap.textContent = `${step + 1}/${A.steps.length} · ${A.steps[step][3]}`; }
+    if (badge.textContent !== name) badge.textContent = name;
+  }
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const dt = clamp((now - last) / 1000, 0, 0.1); // frame pertama bisa bercap waktu sebelum start()
+    last = now;
+    if (playing) {
+      const from = L;
+      L += dt * speed;
+      const end = tour ? A.LOOP : A.IN + 2 * A.T; // kamera di tangan pengguna: mesin jalan terus tanpa dibongkar-pasang
+      if (L >= end) { hear(from, end); L = tour ? L - end : A.IN; loops++; hear(tour ? -1 : A.IN - 1e-6, L); } else hear(from, L);
+    }
+    draw();
+  }
+  // dipakai perekam video (tools/rekam-anim.mjs): berhenti, lompat ke detik tertentu, gambar satu frame
+  dlg.animSeek = (t) => { cancelAnimationFrame(raf); raf = 0; setTour(true); L = t % A.LOOP; draw(); };
+  dlg.animInfo = () => renderer.info.render; // draw call dan segitiga, untuk mengukur beban
+  // siapkan semua shader (terpasang dan sedang muncul) sebelum frame pertama, supaya pembukanya tidak tersendat
+  const L0 = L;
+  for (L of [A.IN + A.T + 5, 1.5]) { draw(); for (const b of built) if (L < A.IN) setBuilt(b, 0.5); renderer.render(scene, camera); }
+  L = L0;
+  return { start() { audio(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
+}
+
+// ---------- Mould M/C: susunan bagian dan gerak per frame
+function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, paintAt, label, lamps, camera, controls }) {
+  for (const [n, k, from] of [
+    ["floor", 0, [0, -0.3, 0]], ["base", 0.1], ["rail", 0.17], ["post", 0.24], ["cab", 0.3, [-0.9, 0, 0]], ["hyd", 0.34, [0.9, 0, 0]], ["guide", 0.36], ["pipe", 0.42, [0, 0, 0.8]],
+    ["track", 0.5], ["cyl", 0.6], ["bunker", 0.66], ["roof", 0.76], ["belt", 0.8], ["sign", 0.84, [0, 0, 0.8]], ["guard", 0.86], ["valve", 0.9], ["hose", 0.93],
+  ]) use(`s_${n}`, part(k, from));
+  const panelPart = part(0.94, [0, 0, 0.9]), mast = part(1);
+  use("s_panel", panelPart);
+  use("s_mast", mast);
+  const setLamps = lamps(mast, 0.82);
+  // pintu: materialnya sendiri karena ikut memudar saat kamera masuk ke mesin
+  const doorPart = part(0.97, [0, 0, 0.9]), doorMats = [];
+  const door = use("door", doorPart, ...N("door").position.toArray());
+  door.traverse((o) => { if (o.isMesh) { o.userData = { solo: true, op: o.material.opacity }; o.material = Object.assign(o.material.clone(), { onBeforeCompile: o.material.onBeforeCompile, transparent: true }); o.castShadow = false; doorMats.push(o); } });
+
+  // barisan flask: slot -1 keluar, 0 di mesin, 1 menunggu, 2 masuk
+  const flasks = [-1, 0, 1, 2].map((slot) => {
+    const g = new T3.Group();
+    part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
+    const [full, half] = pair("flask", g, atEdge), [mould, mouldCut] = pair("sand_mould", g, atEdge);
+    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
+    return { slot, g, full, half, mould, mouldCut, wheels, ...label(g) };
   });
 
   const framePart = part(0.56), frame = pair("frame", framePart, body), press = new T3.Group(), cart = new T3.Group();
@@ -452,14 +597,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     });
     stex.needsUpdate = true;
   }
-
-  const camera = new T3.PerspectiveCamera(30, 1, 0.05, 60);
-  const controls = new T3.OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.minDistance = 0.8;
-  controls.maxDistance = 14;
-
-  function apply(s, t, cycle, section) {
+  function apply(s, { t, cycle, section, L, tour, step, name }) {
     const half = (p, on = true) => { p[0].visible = on && !section; p[1].visible = on && section; };
     for (const f of flasks) {
       const x = (f.slot - s.index) * DIM.pitch, inMc = Math.abs(x) < 1e-6, cutIt = section && inMc;
@@ -481,185 +619,50 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     for (const f of feet) { f.o.position.y = -f.d * s.feet; f.o.visible = !(section && f.front); }
     pour(s.pour, t, 0, 0.94, 0.76, 0.69, s.table + s.sandH, section);
     refill(s.refill, t, cart.position.x, 0.56, 0.42, 1.52, 0.76 + 0.62 * s.stock, false);
-    const lit = paintAt(0.82);
-    lamps.forEach((l, i) => l.traverse((o) => { if (o.isMesh) { const m = lampMats[i], c = o.userData.color; m.color.copy(clayColor).lerp(c, lit); m.emissive.copy(c).multiplyScalar((i === 0 && !s.press) || (i === 1 && s.press) ? 2.4 * lit : 0); } }));
-  }
-
-  // ---------- panel 2D
-  const ui = panels(dlg, A, data);
-
-  // ---------- pin bagian: titik 3D diproyeksikan ke atas canvas
-  const pins = $("pins");
-  pins.innerHTML = A.steps.map(([, n], i) => `<span class="an-pin"><b>${i + 1}</b><i>${n}</i></span>`).join("");
-  const anchor = (i, s) => [
-    () => [(2 - s.index) * DIM.pitch - 0.35, 0.28, 0.5], () => [0.35, s.table - 0.14, 0.41], () => [-s.cart * DIM.pitch - 0.2, 0.8, section ? 0 : 0.44],
-    () => [-s.cart * DIM.pitch + 0.9, 1.22, 0.65], () => [(1 - s.cart) * DIM.pitch + 0.24, 0.7, section ? 0 : 0.38], () => [-0.7, 0.47 + s.frameY, 0.63],
-    () => [-0.1, s.table + 0.1, section ? 0 : 0.3], () => [-1.75, 0.29, 0.1],
-  ][i]();
-  const v3 = new T3.Vector3(), pinEls = [...pins.children].map((el) => ({ el, key: "" }));
-  let w = 0, h = 0;
-  function placePins(s, part, show) {
-    pinEls.forEach((p, i) => {
-      let key = "";
-      if (show && (part < 0 || i === part)) {
-        const a = anchor(i, s);
-        v3.set(...a).project(camera);
-        const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h;
-        if (a[0] <= 2.5 && v3.z <= 1 && x >= 8 && x <= w - 8 && y >= 8 && y <= h - 8) key = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-      }
-      if (key !== p.key) { p.el.hidden = !key; if (key) p.el.style.transform = key; p.key = key; }
-      if (p.on !== (i === part)) p.el.classList.toggle("on", (p.on = i === part));
-    });
-  }
-  for (const p of pinEls) p.el.hidden = true;
-
-  // ---------- kontrol
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), soundBtn = $("sound"), cap = $("cap"), badge = $("half");
-  let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
-  const pressed = (b, on) => b.setAttribute("aria-pressed", String(on));
-  // suara: dibuat saat popup mulai (sesudah klik pengguna), dihentikan saat jeda, bisu, atau popup ditutup
-  const cues = cuesMould(timelineMould(A));
-  let sound = localStorage.getItem("anim-suara") !== "0", ac = null, play = null;
-  const audio = () => {
-    if (!ac && sound && window.AudioContext) {
-      ac = new AudioContext();
-      // keras kira-kira sama dengan video (RMS ±-21 dB); limiter menahan puncak hantaman seperti master tools/suara-anim.py
-      const master = ac.createGain(), limit = ac.createDynamicsCompressor();
-      master.gain.value = 10;
-      for (const [k, v] of [["threshold", -9], ["knee", 6], ["ratio", 12], ["attack", 0.002], ["release", 0.15]]) limit[k].value = v;
-      master.connect(limit).connect(ac.destination);
-      play = sfx(ac, master);
-    }
-    if (ac) (sound && playing && dlg.open ? ac.resume() : ac.suspend()).catch(() => {});
-  };
-  const hear = (a, b) => { // bunyi yang waktunya lewat di (a, b]; tanpa lompatan, jadi klik bagian tidak memicu bunyi yang dilewati
-    if (!ac || ac.state !== "running") return;
-    for (const c of cues) if (c.t > a && c.t <= b && (tour || !c.tour)) play(c.k, ac.currentTime, c.d / speed, c.i);
-  };
-  pressed(soundBtn, sound);
-  soundBtn.addEventListener("click", () => { sound = !sound; pressed(soundBtn, sound); localStorage.setItem("anim-suara", sound ? "1" : "0"); audio(); });
-  const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; audio(); };
-  const setTour = (on) => { tour = on; pressed(tourBtn, on); if (on) manualCut = false; else manualCut = section; pressed(cutBtn, manualCut); };
-  setPlaying(playing);
-  setTour(true);
-  playBtn.addEventListener("click", () => setPlaying(!playing));
-  tourBtn.addEventListener("click", () => setTour(!tour));
-  cutBtn.addEventListener("click", () => { const on = !section; setTour(false); manualCut = on; pressed(cutBtn, on); });
-  $("speed").addEventListener("change", (e) => (speed = +e.target.value));
-  controls.addEventListener("start", () => setTour(false)); // begitu diputar dengan tangan, kamera milik pengguna
-  $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { L = A.IN + A.steps[+b.dataset.i][0] + 0.95; setTour(true); } });
-  dlg.addEventListener("close", () => { cancelAnimationFrame(raf); raf = 0; audio(); });
-
-  // ukuran dari ResizeObserver, bukan clientWidth per frame: membacanya sesudah DOM berubah memaksa layout ulang
-  let sized = false;
-  new ResizeObserver(([e]) => { const b = e.contentRect; if (b.width && (b.width !== w || b.height !== h)) { w = b.width; h = b.height; sized = false; } }).observe(canvas);
-  w = canvas.clientWidth;
-  h = canvas.clientHeight;
-  function draw() {
-    if (!sized && w) {
-      sized = true;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      // layar sempit: bidang pandang mendatar dipertahankan supaya mesin tidak terpotong
-      camera.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.62 / camera.aspect)) * 180 / Math.PI;
-      camera.updateProjectionMatrix();
-    }
-    const shot = shotAt(A, L), s = mouldPose(shot.t), cycle = loops * 2 + shot.cycle, part = tour ? shot.part : -1;
-    section = tour ? shot.section : manualCut;
-    if (tour) { camera.position.set(...shot.cam.pos); controls.target.set(...shot.cam.tgt); camera.lookAt(controls.target); } else controls.update();
-    front.value = 2.7 - 6.3 * shot.paint; // tepi lantai x = ±2,65; lebar sapuan 0,9
-    apply(s, shot.t, cycle, section);
-    for (const b of built) setBuilt(b, shot.built ? 1 : builtAt(A, L, b.k));
+    setLamps([!s.press, s.press, false]);
     // pintu jendela memudar saat kamera masuk ke mesin
     const near = (tour ? clamp((camera.position.distanceTo(controls.target) - 5) / 2.2, 0, 1) : 0) * builtAt(A, L, 0.97);
     door.visible = near > 0.01;
     for (const o of doorMats) o.material.opacity = o.userData.op * near;
     for (const f of flasks) f.lm.opacity = paintAt(f.g.position.x);
     screen.material.opacity = paintAt(1.04);
-    const name = cycle % 2 ? "COPE" : "DRAG"; // cope dan drag dicetak bergantian
-    drawScreen(s, shot.step, name);
-    const key = [section, cycle, shot.built ? 1 : L, s.index, s.table, s.cart, s.louvre, s.feet, s.stock, s.sandH, s.fillOn, s.mouldOn].join();
-    if (key !== shadowKey) { shadowKey = key; renderer.shadowMap.needsUpdate = true; }
-    renderer.render(scene, camera);
-    placePins(s, part, shot.pins);
-    const intro = L < A.IN;
-    ui.draw(s, shot.t, shot.step, part, name, intro ? "Mesin dirakit dari bagian-bagiannya." : A.steps[shot.step][3]);
-    if (!intro && shot.step !== step) { step = shot.step; cap.textContent = `${step + 1}/${A.steps.length} · ${A.steps[step][3]}`; }
-    if (badge.textContent !== name) badge.textContent = name;
+    drawScreen(s, step, name);
   }
-  function tick(now) {
-    raf = requestAnimationFrame(tick);
-    const dt = clamp((now - last) / 1000, 0, 0.1); // frame pertama bisa bercap waktu sebelum start()
-    last = now;
-    if (playing) {
-      const from = L;
-      L += dt * speed;
-      const end = tour ? A.LOOP : A.IN + 2 * A.T; // kamera di tangan pengguna: mesin jalan terus tanpa dibongkar-pasang
-      if (L >= end) { hear(from, end); L = tour ? L - end : A.IN; loops++; hear(tour ? -1 : A.IN - 1e-6, L); } else hear(from, L);
-    }
-    draw();
-  }
-  // dipakai perekam video (tools/rekam-anim.mjs): berhenti, lompat ke detik tertentu, gambar satu frame
-  dlg.animSeek = (t) => { cancelAnimationFrame(raf); raf = 0; setTour(true); L = t % A.LOOP; draw(); };
-  // siapkan semua shader (terpasang dan sedang muncul) sebelum frame pertama, supaya pembukanya tidak tersendat
-  const L0 = L;
-  for (L of [A.IN + A.T + 5, 1.5]) { draw(); for (const b of built) if (L < A.IN) setBuilt(b, 0.5); renderer.render(scene, camera); }
-  L = L0;
-  return { start() { audio(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };
+  const anchor = (i, s, section) => [
+    () => [(2 - s.index) * DIM.pitch - 0.35, 0.28, 0.5], () => [0.35, s.table - 0.14, 0.41], () => [-s.cart * DIM.pitch - 0.2, 0.8, section ? 0 : 0.44],
+    () => [-s.cart * DIM.pitch + 0.9, 1.22, 0.65], () => [(1 - s.cart) * DIM.pitch + 0.24, 0.7, section ? 0 : 0.38], () => [-0.7, 0.47 + s.frameY, 0.63],
+    () => [-0.1, s.table + 0.1, section ? 0 : 0.3], () => [-1.75, 0.29, 0.1],
+  ][i]();
+  return { apply, anchor, name: (cycle) => cycle % 2 ? "COPE" : "DRAG" }; // cope dan drag dicetak bergantian
 }
 
-// ---------- angka, diagram waktu, skema penampang, daftar bagian: semua dari pose yang sama dengan 3D
-function panels(dlg, A, data) {
-  const $ = (s) => dlg.querySelector(`[data-anim-${s}]`);
-  const R = [ // [label, satuan, min, max, desimal, nilai, sedang bergerak?]
-    ["Meja Z", "mm", -260, 300, 0, (s) => s.table * 1000], ["Kereta X", "mm", 0, 1750, 0, (s) => s.cart * 1750], ["Louvre", "°", 0, 90, 0, (s) => s.louvre * 90],
-    ["Tinggi pasir", "mm", 0, 500, 0, (s) => s.sandH * 1000], ["Tekan", "mm", 0, 200, 0, (s, t) => (t >= 8.4 && t < A.T ? (LOOSE - s.sandH) * 1000 : 0)], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
-  ];
+
+// ---------- angka, diagram waktu, skema penampang, daftar bagian: semua dari pose yang sama dengan 3D. Isi khusus mesin dari M.panel(data)
+function panels(dlg, M, data) {
+  const A = M.A, mp = M.panel(data), R = mp.R, $ = (s) => dlg.querySelector(`[data-anim-${s}]`);
   $("read").innerHTML = R.map(([n, u, a, b]) => `<div class="an-cell"><p><strong></strong><small>${u}</small></p><span><i></i>${n}<em>${String(a).replace("-", "−")}…${b}</em></span><div class="an-bar"><b></b></div></div>`).join("");
   const cells = [...$("read").children].map((c) => ({ c, v: c.querySelector("strong"), bar: c.querySelector("b"), last: null, key: "" }));
 
   // diagram waktu: kurva tiap gerak diambil dari keyframe yang menggerakkan model
-  const tall = matchMedia("(max-aspect-ratio: 1/1)").matches, RH = tall ? 58 : 33, AH = RH - 13, Y1 = 5 * RH + 9; // layar tegak: baris lebih tinggi
-  const W = 560, X0 = 80, X = (t) => X0 + (W - X0 - 8) * t / A.T, rows = [["Flask", K.index, 0, 1], ["Meja", K.table, DIM.low, DIM.high], ["Louvre", K.louvre, 0, 1], ["Kereta", K.cart, 0, 1], ["Isi hopper", K.stock, 0, 1]];
+  const tall = matchMedia("(max-aspect-ratio: 1/1)").matches, RH = tall ? 58 : 33, AH = RH - 13, Y1 = mp.rows.length * RH + 9; // layar tegak: baris lebih tinggi
+  const W = 560, X0 = 80, X = (t) => X0 + (W - X0 - 8) * t / A.T, rows = mp.rows;
   const line = (k, a, b, y) => Array.from({ length: 161 }, (_, i) => { const t = A.T * i / 160; return `${X(t).toFixed(1)} ${(y + AH + 4 - AH * (keyAt(k, t) - a) / (b - a)).toFixed(1)}`; }).join("L");
-  $("time").innerHTML = `<svg viewBox="0 0 ${W} ${Y1 + 48}" role="img" aria-label="Diagram waktu gerak flask, meja, louvre, kereta, dan isi hopper dalam satu siklus">
+  const ticks = Array.from({ length: Math.floor(A.T / 4) + 1 }, (_, i) => i * 4);
+  $("time").innerHTML = `<svg viewBox="0 0 ${W} ${Y1 + 48}" role="img" aria-label="Diagram waktu gerak ${rows.map(([n]) => n.toLowerCase()).join(", ")} dalam satu siklus">
     ${rows.map(([n, k, a, b], r) => { const y = 4 + r * RH, d = line(k, a, b, y); return `<text x="0" y="${y + AH + 1}">${n}</text><path class="an-area" d="M${X(0)} ${y + AH + 4}L${d}L${X(A.T)} ${y + AH + 4}Z"/><path class="an-line" d="M${d}"/>`; }).join("")}
     ${A.steps.map(([s], i) => { const e = A.steps[i + 1]?.[0] ?? A.T; return `<rect data-s="${i}" x="${X(s) + 1}" y="${Y1}" width="${X(e) - X(s) - 2}" height="18" rx="3"/><text class="an-n" data-s="${i}" x="${(X(s) + X(e)) / 2}" y="${Y1 + 14}">${i + 1}</text>`; }).join("")}
-    ${[0, 4, 8, 12, 16].map((t) => `<text class="an-tick" x="${X(t)}" y="${Y1 + 38}" text-anchor="${t === 16 ? "end" : "middle"}">${t}${t === 16 ? " s" : ""}</text>`).join("")}
+    ${ticks.map((t) => `<text class="an-tick" x="${X(t)}" y="${Y1 + 38}" text-anchor="${t === A.T ? "end" : "middle"}">${t}${t === A.T ? " s" : ""}</text>`).join("")}
     <path class="an-now" data-now d="M0 0V${Y1 + 22}"/></svg>`;
   const now = $("time").querySelector("[data-now]"), segs = [...$("time").querySelectorAll("[data-s]")];
 
-  // skema penampang y=0 (mm, y ke bawah = -z)
-  const P = (pts) => "M" + pts.map(([x, z]) => `${x} ${-z}`).join("L") + "Z";
-  const both = (pts) => P(pts) + P(pts.map(([x, z]) => [-x, z]));
-  const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-  const footRow = data.feet.filter(([, y]) => y > 0).filter(([, y], _, a) => y === Math.min(...a.map((f) => f[1])));
-  $("sec").innerHTML = `<svg viewBox="-960 -930 1920 1330" role="img" aria-label="Penampang tengah mesin: hopper atau kaki squeeze di atas, filling frame, flask berisi pasir, pola, dan meja tekan">
-    <defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
-    <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs>
-    <path class="an-axis" d="M0 -930V400M-960 0H960"/>
-    <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
-      <path class="an-sand" data-g="sand"/><path class="an-pat" d="${P([...data.profile, [500, 0]])}"/></g>
-    <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
-    <path class="an-hatch" data-g="frame" d="${both([[500, 360], [555, 360], [555, 560], [500, 560]])}"/>
-    <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
-      ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
-      ${footRow.map(([x, , d]) => `<g data-f="${d}"><path class="an-ch" d="${P(rect(1750 + x - 22, 1750 + x + 22, 770, 1300))}"/><path class="an-st" d="${P(rect(1750 + x - 75, 1750 + x + 75, 600, 770))}"/></g>`).join("")}</g>
-    <path class="an-fall" data-g="fall" d="${[-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V0`).join("")}"/>
-    <g data-g="dim" class="an-dim"><path data-g="dimp"/><text data-g="dimt" x="-690"></text></g>
-    <g class="an-lab"><text x="930" y="-640" data-g="top"></text><text x="930" y="-450">FRAME</text><text x="930" y="-130">FLASK</text><text x="930" y="250">MEJA</text></g></svg>`;
-  const sec = $("sec"), G = (n) => sec.querySelector(`[data-g="${n}"]`);
-  const g = Object.fromEntries(["press", "sand", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
-  const bl = [...sec.querySelectorAll("[data-b]")], ft = [...sec.querySelectorAll("[data-f]")];
-
-  const L4 = [["Flask", (s) => s.index > 0 && s.index < 1], ["Pasir", (s) => s.pour || s.refill], ["Kereta", (s) => s.cart > 0 && s.cart < 1], ["Squeeze", (s) => s.press]];
+  $("sec").innerHTML = mp.sec.svg;
+  const drawSec = mp.sec.init($("sec"));
+  const L4 = mp.lamps;
   $("lamps").innerHTML = L4.map(([n]) => `<span><i></i>${n}</span>`).join("");
   const lampEls = [...$("lamps").children];
   $("parts").innerHTML = A.steps.map(([, n, d], i) => `<li><button type="button" data-i="${i}"><b>${String(i + 1).padStart(2, "0")}</b><span><strong>${n}</strong>${d}</span></button></li>`).join("");
   const parts = [...$("parts").querySelectorAll("button")];
-  const evt = $("event"), where = $("where"), put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+  const evt = $("event"), where = $("where");
 
   return {
     draw(s, t, step, part, half, event) {
@@ -672,38 +675,85 @@ function panels(dlg, A, data) {
       });
       now.setAttribute("transform", `translate(${X(t).toFixed(2)} 0)`);
       segs.forEach((e) => e.classList.toggle("on", +e.dataset.s === step));
-      const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1;
-      g.press.setAttribute("transform", `translate(0 ${-mm(s.table)})`);
-      g.flask.setAttribute("transform", `translate(${-s.index * 1750} ${-mm(s.flaskY)})`); // flask lama dan flask berikutnya
-      g.frame.setAttribute("transform", `translate(0 ${-mm(s.frameY)})`);
-      g.cart.setAttribute("transform", `translate(${-s.cart * 1750} 0)`);
-      // pasir: bawahnya mengikuti profil pola, atasnya rata atau bekas kaki squeeze
-      const top = mould ? footRow.flatMap(([x, , d]) => [[x - 75, 300], [x - 75, 300 - d], [x + 75, 300 - d], [x + 75, 300]]) : [];
-      const lvl = mould ? 300 : h;
-      // selama pola masih di dalam pasir cukup kotak: pola digambar di atasnya. (Profil yang dipotong setinggi pasir
-      // membuat sisi-sisi path berimpit dan proses GPU Chrome crash.)
-      g.sand.setAttribute("d", lvl <= 0 ? "" : mould ? P([[-498, 300], ...top, [498, 300], ...[...data.profile].reverse().map(([x, z]) => [clamp(x, -498, 498), z])]) : P(rect(-498, 498, 0, lvl)));
-      // sesudah pola dicabut, pasir tinggal di flask (bukan ikut meja)
-      const inFlask = mould && s.table < s.flaskY;
-      g.sand.setAttribute("transform", s.index < 1 ? `translate(${-s.index * 1750} ${mm(s.table)})` : inFlask ? `translate(0 ${mm(s.table - s.flaskY)})` : "");
-      g.stock.setAttribute("d", P(rect(-510, 510, 760, 760 + 620 * s.stock)));
-      bl.forEach((b) => b.setAttribute("transform", `translate(${b.dataset.b} ${-data.bladeZ}) rotate(${(-s.louvre * 87).toFixed(1)})`));
-      ft.forEach((f) => f.setAttribute("transform", `translate(0 ${(f.dataset.f * s.feet).toFixed(1)})`));
-      g.fall.style.display = s.pour ? "" : "none";
-      g.fall.setAttribute("d", [-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V${-mm(s.table + s.sandH)}`).join(""));
-      g.fall.style.strokeDashoffset = -t * 700;
-      const b0 = (mould ? s.flaskY : s.table) * 1000, show = s.index >= 1 && lvl > 20;
-      g.dimp.parentNode.style.display = show ? "" : "none";
-      g.dimp.setAttribute("d", `M-850 ${-b0}H-800M-850 ${-b0 - lvl}H-800M-825 ${-b0}V${-b0 - lvl}`);
-      g.dimt.setAttribute("x", -930);
-      g.dimt.setAttribute("y", -b0 + 66);
-      put(g.dimt, `${Math.round(lvl)} mm`);
-      put(g.top, s.cart < 0.5 ? "HOPPER" : "KAKI");
+      drawSec(s, t);
       lampEls.forEach((e, i) => e.classList.toggle("on", L4[i][1](s)));
       parts.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
       $("parts").classList.toggle("tour", part >= 0);
       put(evt, event);
       put(where, `${half} · ${t.toFixed(1).replace(".", ",")} s`);
     },
+  };
+}
+
+function mouldPanel(data) {
+  const A = ANIM_MOULD;
+  return {
+    R: [ // [label, satuan, min, max, desimal, nilai, sedang bergerak?]
+      ["Meja Z", "mm", -260, 300, 0, (s) => s.table * 1000], ["Kereta X", "mm", 0, 1750, 0, (s) => s.cart * 1750], ["Louvre", "°", 0, 90, 0, (s) => s.louvre * 90],
+      ["Tinggi pasir", "mm", 0, 500, 0, (s) => s.sandH * 1000], ["Tekan", "mm", 0, 200, 0, (s, t) => (t >= 8.4 && t < A.T ? (LOOSE - s.sandH) * 1000 : 0)], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+    ],
+    rows: [["Flask", K.index, 0, 1], ["Meja", K.table, DIM.low, DIM.high], ["Louvre", K.louvre, 0, 1], ["Kereta", K.cart, 0, 1], ["Isi hopper", K.stock, 0, 1]],
+    lamps: [["Flask", (s) => s.index > 0 && s.index < 1], ["Pasir", (s) => s.pour || s.refill], ["Kereta", (s) => s.cart > 0 && s.cart < 1], ["Squeeze", (s) => s.press]],
+    sec: { svg: mouldSection(data), init: mouldSectionDraw(data) },
+  };
+}
+
+// skema penampang y=0 (mm, y ke bawah = -z)
+const P = (pts) => "M" + pts.map(([x, z]) => `${x} ${-z}`).join("L") + "Z";
+const both = (pts) => P(pts) + P(pts.map(([x, z]) => [-x, z]));
+const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+export const svgPath = { P, both, rect };
+export const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const footRowOf = (data) => data.feet.filter(([, y]) => y > 0).filter(([, y], _, a) => y === Math.min(...a.map((f) => f[1])));
+function mouldSection(data) {
+  const footRow = footRowOf(data);
+  return `<svg viewBox="-960 -930 1920 1330" role="img" aria-label="Penampang tengah mesin: hopper atau kaki squeeze di atas, filling frame, flask berisi pasir, pola, dan meja tekan">
+    <path class="an-axis" d="M0 -930V400M-960 0H960"/>
+    <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
+      <path class="an-sand" data-g="sand"/><path class="an-pat" d="${P([...data.profile, [500, 0]])}"/></g>
+    <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
+    <path class="an-hatch" data-g="frame" d="${both([[500, 360], [555, 360], [555, 560], [500, 560]])}"/>
+    <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
+      ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
+      ${footRow.map(([x, , d]) => `<g data-f="${d}"><path class="an-ch" d="${P(rect(1750 + x - 22, 1750 + x + 22, 770, 1300))}"/><path class="an-st" d="${P(rect(1750 + x - 75, 1750 + x + 75, 600, 770))}"/></g>`).join("")}</g>
+    <path class="an-fall" data-g="fall" d="${[-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V0`).join("")}"/>
+    <g data-g="dim" class="an-dim"><path data-g="dimp"/><text data-g="dimt" x="-690"></text></g>
+    <g class="an-lab"><text x="930" y="-640" data-g="top"></text><text x="930" y="-450">FRAME</text><text x="930" y="-130">FLASK</text><text x="930" y="250">MEJA</text></g></svg>`;
+}
+function mouldSectionDraw(data) {
+  const footRow = footRowOf(data);
+  return (sec) => {
+    const G = (n) => sec.querySelector(`[data-g="${n}"]`);
+    const g = Object.fromEntries(["press", "sand", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
+    const bl = [...sec.querySelectorAll("[data-b]")], ft = [...sec.querySelectorAll("[data-f]")];
+    return (s, t) => {
+          const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1;
+          g.press.setAttribute("transform", `translate(0 ${-mm(s.table)})`);
+          g.flask.setAttribute("transform", `translate(${-s.index * 1750} ${-mm(s.flaskY)})`); // flask lama dan flask berikutnya
+          g.frame.setAttribute("transform", `translate(0 ${-mm(s.frameY)})`);
+          g.cart.setAttribute("transform", `translate(${-s.cart * 1750} 0)`);
+          // pasir: bawahnya mengikuti profil pola, atasnya rata atau bekas kaki squeeze
+          const top = mould ? footRow.flatMap(([x, , d]) => [[x - 75, 300], [x - 75, 300 - d], [x + 75, 300 - d], [x + 75, 300]]) : [];
+          const lvl = mould ? 300 : h;
+          // selama pola masih di dalam pasir cukup kotak: pola digambar di atasnya. (Profil yang dipotong setinggi pasir
+          // membuat sisi-sisi path berimpit dan proses GPU Chrome crash.)
+          g.sand.setAttribute("d", lvl <= 0 ? "" : mould ? P([[-498, 300], ...top, [498, 300], ...[...data.profile].reverse().map(([x, z]) => [clamp(x, -498, 498), z])]) : P(rect(-498, 498, 0, lvl)));
+          // sesudah pola dicabut, pasir tinggal di flask (bukan ikut meja)
+          const inFlask = mould && s.table < s.flaskY;
+          g.sand.setAttribute("transform", s.index < 1 ? `translate(${-s.index * 1750} ${mm(s.table)})` : inFlask ? `translate(0 ${mm(s.table - s.flaskY)})` : "");
+          g.stock.setAttribute("d", P(rect(-510, 510, 760, 760 + 620 * s.stock)));
+          bl.forEach((b) => b.setAttribute("transform", `translate(${b.dataset.b} ${-data.bladeZ}) rotate(${(-s.louvre * 87).toFixed(1)})`));
+          ft.forEach((f) => f.setAttribute("transform", `translate(0 ${(f.dataset.f * s.feet).toFixed(1)})`));
+          g.fall.style.display = s.pour ? "" : "none";
+          g.fall.setAttribute("d", [-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V${-mm(s.table + s.sandH)}`).join(""));
+          g.fall.style.strokeDashoffset = -t * 700;
+          const b0 = (mould ? s.flaskY : s.table) * 1000, show = s.index >= 1 && lvl > 20;
+          g.dimp.parentNode.style.display = show ? "" : "none";
+          g.dimp.setAttribute("d", `M-850 ${-b0}H-800M-850 ${-b0 - lvl}H-800M-825 ${-b0}V${-b0 - lvl}`);
+          g.dimt.setAttribute("x", -930);
+          g.dimt.setAttribute("y", -b0 + 66);
+          put(g.dimt, `${Math.round(lvl)} mm`);
+          put(g.top, s.cart < 0.5 ? "HOPPER" : "KAKI");
+    };
   };
 }

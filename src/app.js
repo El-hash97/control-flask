@@ -699,9 +699,9 @@ layer.addEventListener("pointercancel", endDrag);
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
 // label stasiun yang punya animasi proses 3D (Mould M/C) membuka popup animasi
-const dlgAnim = $("#dlg-anim");
-svgMap.addEventListener("click", (e) => { if (e.target.closest("[data-anim]")) ANIM3D.openAnim3d(dlgAnim); });
-svgMap.addEventListener("keydown", (e) => { if (e.target.closest("[data-anim]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ANIM3D.openAnim3d(dlgAnim); } });
+const openAnim = (e) => { const k = e.target.closest("[data-anim]")?.dataset.anim; if (k) ANIM3D.openAnim3d($(`#dlg-anim-${k}`), ANIM3D.MESIN[k]); return !!k; };
+svgMap.addEventListener("click", openAnim);
+svgMap.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-anim]")) { e.preventDefault(); openAnim(e); } });
 function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) { fillNow(); fillShots(); } }
 const shotText = (no) => { const n = shots[no] ?? 0, l = shotLevel(n); return `${n} / ${SHOT_MAX}${l ? ` <span class="badge shot-${l}">${l === "max" ? "Batas tercapai" : "Mendekati batas"}</span>` : ""}`; };
 

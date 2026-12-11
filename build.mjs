@@ -118,7 +118,8 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 for (const l of layout.labels) {
   const big = !stations.includes(l);
   // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
-  const anim = l.text === "Mould M/C" ? ' data-anim="mould" role="button" tabindex="0" aria-label="Mould M/C: buka animasi proses 3D"' : "";
+  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing" }[l.text];
+  const anim = key ? ` data-anim="${key}" role="button" tabindex="0" aria-label="${l.text.replace("/ ", "/")}: buka animasi proses 3D"` : "";
   const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
   out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
 }
@@ -202,7 +203,46 @@ function flask3d(className = "flask3d") {
 const ISO3 = makeIso(k, W, H, 66, 38);
 G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el };
 
-const strip = (src) => src.replace(/^export /gm, "");
+const strip = (src) => src.replace(/^export /gm, "").replace(/^import .*$/gm, ""); // import antar modul: semua sudah satu skrip
+
+// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs); isinya sama, teksnya per mesin
+const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id="dlg-anim-${key}" class="dlg-anim" aria-labelledby="anim-title-${key}"><form method="dialog">
+  <header><div><h2 id="anim-title-${key}">${title}</h2>
+      <ul class="an-legend">${legend.map(([n, c]) => `<li style="--c:${c}">${n}</li>`).join("")}</ul></div>
+    <div class="an-intro"><h3>${ask}</h3>
+      <p>${intro}</p></div>
+    <button aria-label="Tutup">${ICON.close}</button></header>
+  <div class="an-grid">
+    <div class="an-stage"><canvas data-anim-canvas role="img" aria-label="${aria}"></canvas>
+      <div class="an-pins" data-anim-pins aria-hidden="true"></div><span class="an-half" data-anim-half></span><p class="an-msg" data-anim-msg hidden></p></div>
+    <div class="an-read" data-anim-read></div>
+    <section class="an-card an-prog"><h3>Diagram waktu</h3><div data-anim-time></div></section>
+    <section class="an-card an-cut"><h3>Skema penampang <span data-anim-where></span></h3><div data-anim-sec></div>
+      <div class="an-lamps" data-anim-lamps></div><p data-anim-event></p></section>
+    <ol class="an-parts" data-anim-parts></ol>
+  </div>
+  <p class="an-live" data-anim-cap aria-live="polite"></p>
+  <footer><p class="an-note">${note} <span class="an-hint">Drag untuk memutar, scroll untuk zoom.</span></p>
+    <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
+    <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
+    <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="secondary" data-anim-sound aria-pressed="true">Suara</button>
+    <button type="button" class="primary" data-anim-play>Jeda</button></footer>
+</form></dialog>`;
+const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
+  mould: animDlg("mould", { title: "Mould M/C",
+    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Besi cor", "#5f6b77"], ["Pola", "#c98a3c"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
+    ask: "Bagaimana setengah cetakan pasir dibuat?",
+    intro: "Flask kosong berhenti di mesin, pola masuk dari bawah, pasir jatuh dari hopper, lalu meja menekan pasir ke 24 kaki squeeze. Drag dan cope dibuat bergantian.",
+    aria: "Animasi 3D mesin Mould M/C: flask beroda di rel, meja tekan dengan pola, filling frame, hopper pasir, dan squeeze head",
+    note: "Dipercepat: 16 detik per setengah flask, takt aktual 48 detik. Ukuran diperkirakan dari foto." }),
+  fclosing: animDlg("fclosing", { title: "F/Closing",
+    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Lengan", "#e98a4f"], ["Pasir", "#3f464c"], ["Inti", "#ae7c4b"], ["Muka potong", "#d9432b"]],
+    ask: "Bagaimana cope dan drag menjadi satu cetakan?",
+    intro: "Cope datang lebih dulu, dijepit di bush kedua sisinya, diangkat, lalu dibalik 180°. Drag berinti masuk di bawahnya, cope diturunkan lewat pin pemandu, dan flask tertutup dibawa transfer car.",
+    aria: "Animasi 3D mesin F/Closing: rol line, lengan pembalik dengan penjepit bush, cope, drag berinti, dan transfer car",
+    note: "Dipercepat: 16 detik per flask tertutup. Ukuran dan waktu diperkirakan dari video." }),
+});
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
 const kitNames = [...kitRaw.matchAll(/^export (?:function|const|let|class) (\w+)/gm)].map((m) => m[1]);
@@ -312,29 +352,9 @@ ${read("./src/style.css")}</style></head>
   <div class="detail"><div class="fig">${flask3d()}</div><dl></dl></div>
   <footer><div class="swap" data-swap></div><button type="button" class="primary" data-edit>Ubah</button></footer></form></dialog>
 
-<dialog id="dlg-anim" aria-labelledby="anim-title"><form method="dialog">
-  <header><div><h2 id="anim-title">Mould M/C</h2>
-      <ul class="an-legend"><li style="--c:#d6d2c1">Rangka</li><li style="--c:#9da1a5">Baja</li><li style="--c:#5f6b77">Besi cor</li><li style="--c:#c98a3c">Pola</li><li style="--c:#3f464c">Pasir</li><li style="--c:#d9432b">Muka potong</li></ul></div>
-    <div class="an-intro"><h3>Bagaimana setengah cetakan pasir dibuat?</h3>
-      <p>Flask kosong berhenti di mesin, pola masuk dari bawah, pasir jatuh dari hopper, lalu meja menekan pasir ke 24 kaki squeeze. Drag dan cope dibuat bergantian.</p></div>
-    <button aria-label="Tutup">${ICON.close}</button></header>
-  <div class="an-grid">
-    <div class="an-stage"><canvas data-anim-canvas role="img" aria-label="Animasi 3D mesin Mould M/C: flask beroda di rel, meja tekan dengan pola, filling frame, hopper pasir, dan squeeze head"></canvas>
-      <div class="an-pins" data-anim-pins aria-hidden="true"></div><span class="an-half" data-anim-half></span><p class="an-msg" data-anim-msg hidden></p></div>
-    <div class="an-read" data-anim-read></div>
-    <section class="an-card an-prog"><h3>Diagram waktu</h3><div data-anim-time></div></section>
-    <section class="an-card an-cut"><h3>Skema penampang <span data-anim-where></span></h3><div data-anim-sec></div>
-      <div class="an-lamps" data-anim-lamps></div><p data-anim-event></p></section>
-    <ol class="an-parts" data-anim-parts></ol>
-  </div>
-  <p class="an-live" data-anim-cap aria-live="polite"></p>
-  <footer><p class="an-note">Dipercepat: 16 detik per setengah flask, takt aktual 48 detik. Ukuran diperkirakan dari foto. Drag untuk memutar, scroll untuk zoom.</p>
-    <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
-    <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
-    <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-    <button type="button" class="secondary" data-anim-sound aria-pressed="true">Suara</button>
-    <button type="button" class="primary" data-anim-play>Jeda</button></footer>
-</form></dialog>
+${ANIM_DLG().mould}
+
+${ANIM_DLG().fclosing}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -376,6 +396,10 @@ ${read("./src/style.css")}</style></head>
 <!-- animasi proses 3D: three.js (vendor/three) dan model glb, baru dibaca saat popup animasi dibuka -->
 <script type="text/plain" id="src-three">${packed("./vendor/three/three-anim.min.js")}</script>
 <script type="text/plain" id="glb-mould">${packed("./asset/3d/mould-mc.glb")}</script>
+<script type="text/plain" id="glb-fclosing">${packed("./asset/3d/f-closing.glb")}</script>
+<!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
+<svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
+<pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
 <script>
 const LAYOUT = ${JSON.stringify(layout)};
 const G = ${JSON.stringify(G)};
@@ -392,7 +416,8 @@ ${strip(read("./src/engine.mjs"))}
 ${strip(read("./src/shikake.mjs"))}
 const ANIM3D = (() => {
 ${strip(read("./src/anim3d.mjs"))}
-return { openAnim3d };
+${strip(read("./src/anim-fclosing.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING } };
 })();
 ${read("./src/app.js")}
 </script>

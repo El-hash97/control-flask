@@ -56,110 +56,130 @@
   {
    "start": 4.8,
    "end": 6.8,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 20.8,
    "end": 22.8,
-   "up": false
+   "up": false,
+   "to": 1
   }
  ],
  "table": [
   {
    "start": 6.9,
    "end": 8.3,
-   "up": true
+   "up": true,
+   "to": 0.06
   },
   {
    "start": 13.2,
    "end": 15,
-   "up": true
+   "up": true,
+   "to": 0.3
   },
   {
    "start": 15.7,
    "end": 18.8,
-   "up": false
+   "up": false,
+   "to": -0.26
   },
   {
    "start": 22.9,
    "end": 24.3,
-   "up": true
+   "up": true,
+   "to": 0.06
   },
   {
    "start": 29.2,
    "end": 31,
-   "up": true
+   "up": true,
+   "to": 0.3
   },
   {
    "start": 31.7,
    "end": 34.8,
-   "up": false
+   "up": false,
+   "to": -0.26
   }
  ],
  "louvre": [
   {
    "start": 8.5,
    "end": 8.9,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 11,
    "end": 11.4,
-   "up": false
+   "up": false,
+   "to": 0
   },
   {
    "start": 24.5,
    "end": 24.9,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 27,
    "end": 27.4,
-   "up": false
+   "up": false,
+   "to": 0
   }
  ],
  "cart": [
   {
    "start": 11.6,
    "end": 13,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 17.1,
    "end": 18.5,
-   "up": false
+   "up": false,
+   "to": 0
   },
   {
    "start": 27.6,
    "end": 29,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 33.1,
    "end": 34.5,
-   "up": false
+   "up": false,
+   "to": 0
   }
  ],
  "feet": [
   {
    "start": 13.2,
    "end": 15,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 15.7,
    "end": 16.1,
-   "up": false
+   "up": false,
+   "to": 0
   },
   {
    "start": 29.2,
    "end": 31,
-   "up": true
+   "up": true,
+   "to": 1
   },
   {
    "start": 31.7,
    "end": 32.1,
-   "up": false
+   "up": false,
+   "to": 0
   }
  ],
  "pour": [
@@ -181,5 +201,217 @@
    29.208,
    31.708
   ]
+ ],
+ "cues": [
+  {
+   "t": 4.8,
+   "k": "rail",
+   "d": 2,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 6.9,
+   "k": "ram",
+   "d": 1.4000000000000004,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 8.3,
+   "k": "clamp",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 8.5,
+   "k": "louvre",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 8.7,
+   "k": "sand",
+   "d": 2.5,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 11,
+   "k": "louvre",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 11.6,
+   "k": "cart",
+   "d": 1.4000000000000004,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 13,
+   "k": "stop",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 13.2,
+   "k": "ram",
+   "d": 1.8000000000000007,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 15,
+   "k": "clamp",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 15,
+   "k": "squeeze",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 15.7,
+   "k": "ram",
+   "d": 3.1000000000000014,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 15.7,
+   "k": "release",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 17.1,
+   "k": "cart",
+   "d": 1.3999999999999986,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 18.5,
+   "k": "stop",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 20.8,
+   "k": "rail",
+   "d": 2,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 22.9,
+   "k": "ram",
+   "d": 1.4000000000000021,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 24.3,
+   "k": "clamp",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 24.5,
+   "k": "louvre",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 24.708,
+   "k": "sand",
+   "d": 2.5,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 27,
+   "k": "louvre",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 27.6,
+   "k": "cart",
+   "d": 1.3999999999999986,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 29,
+   "k": "stop",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 29.2,
+   "k": "ram",
+   "d": 1.8000000000000007,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 31,
+   "k": "clamp",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 31,
+   "k": "squeeze",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 31.7,
+   "k": "ram",
+   "d": 3.099999999999998,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 31.7,
+   "k": "release",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 33.1,
+   "k": "cart",
+   "d": 1.3999999999999986,
+   "tour": false,
+   "i": 0
+  },
+  {
+   "t": 34.5,
+   "k": "stop",
+   "d": 0,
+   "tour": false,
+   "i": 0
+  }
  ]
 }

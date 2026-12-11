@@ -73,10 +73,15 @@ blender --background --factory-startup --python-exit-code 1 --python asset/3d/mo
 
 ```
 node build.mjs
-node tools/rekam-anim.mjs asset/3d/mould-mc.mp4
+node tools/rekam-anim.mjs bisu.mp4
+node tools/timeline-anim.mjs
+python ~/.claude/skills/teardown/run_sfx.py tools/suara-anim.py --out suara.wav
+ffmpeg -i bisu.mp4 -i suara.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart asset/3d/mould-mc.mp4
 ```
 
 Perekam membuka popup di Chrome tanpa jendela dan mengambil gambar satu per satu, jadi video selalu sama dengan popup. Hasilnya 1080×1530, 60 fps.
+
+Suara mengikuti gaya `referensi-blend.mp4`: musik lo-fi pelan (A minor, 96 bpm) dengan aksen kecil pada tiap gerak mesin, sekitar 10 dB di bawah musik. `timeline-anim.mjs` mengambil detik kejadian dari `mouldPose`/`shotAt`, jadi suara tidak bisa meleset dari gambar. Kenop keseimbangannya `FX` di `suara-anim.py`. Popup di dashboard tetap tanpa suara.
 
 ## Integrasi di aplikasi
 

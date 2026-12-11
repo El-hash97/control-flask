@@ -133,11 +133,16 @@ Urutan satu siklus (16 s per flask tertutup, dua kali maju line):
 | 7 | Lepas | 11,7–13,8 | Penjepit mundur, lengan turun dan berputar kembali |
 | 8 | Flask tertutup | 13,9–16 | Cetakan lengkap menunggu transfer car |
 
+Hasil (2026-12-11):
+- Model: `asset/3d/f_closing.py` menghasilkan `f-closing.glb`. Alat bentuk bersama ada di `asset/3d/bentuk.py`.
+- Gerak dan popup: `src/anim-fclosing.mjs`, memakai kerangka di `src/anim3d.mjs`. Popup dibuka dengan klik label "F/Closing" di peta.
+- Video: `MESIN=fclosing node tools/rekam-anim.mjs …`, dengan suara dari `asset/3d/f-closing-timeline.json`.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.
 
-Sesudah Mould M/C disetujui, `anim3d.mjs` dipakai ulang untuk line lain. Tiap line cukup punya satu `.glb` dan satu tabel keyframe. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → F/Closing → Barashi → Transfer car.
+`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → Barashi → Transfer car.
 
 ## Aset yang diminta dari lapangan (agar lebih akurat)
 

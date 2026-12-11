@@ -1,6 +1,7 @@
 // Rekam popup animasi mesin jadi video, frame demi frame (hasil sama di komputer lambat sekalipun).
 //   node build.mjs && node tools/rekam-anim.mjs asset/3d/mould-mc.mp4      (MESIN=fclosing untuk F/Closing)
 //   node tools/rekam-anim.mjs folder/ 1.5 5 9        -> PNG pada detik itu saja, untuk cek cepat
+//   node tools/rekam-anim.mjs fps                    -> beban popup di ukuran laptop (1440x810, skala 1,5), dengan suara
 // Butuh Chrome dan ffmpeg. CHROME=... bila Chrome tidak di lokasi standar.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,11 +13,11 @@ import { MOULD } from "../src/anim3d.mjs";
 import { FCLOSING } from "../src/anim-fclosing.mjs";
 
 const [out, ...at] = process.argv.slice(2), KEY = process.env.MESIN ?? "mould", M = { mould: MOULD, fclosing: FCLOSING }[KEY], DLG = `#dlg-anim-${KEY}`;
-if (!out) throw new Error("pakai: node tools/rekam-anim.mjs <video.mp4 | folder/ detik...>");
+if (!out) throw new Error("pakai: node tools/rekam-anim.mjs <video.mp4 | folder/ detik... | fps>");
 const W = 1080, H = 1530, FPS = 60;
 const profile = mkdtempSync(join(tmpdir(), "rekam-"));
 const chrome = spawn(process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+  ["--headless=new", ...(out === "fps" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit", "--autoplay-policy=no-user-gesture-required"] : []), "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 try {
   const portFile = join(profile, "DevToolsActivePort");
   for (let i = 0; !existsSync(portFile); i++) { if (i > 100) throw new Error("Chrome tidak mau jalan"); await wait(100); }
@@ -41,11 +42,11 @@ try {
     }
   };
 
-  await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", out === "fps" ? { width: 1440, height: 810, deviceScaleFactor: 1.5, mobile: false } : { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.navigate", { url: new URL("../index.html", import.meta.url).href });
   for (let i = 0; !(await js(`document.readyState === "complete" && !!document.querySelector("[data-anim]")`)); i++) { if (i > 100) throw new Error("halaman tidak selesai dimuat"); await wait(100); }
   // poster penuh satu layar, tanpa tombol
-  await js(`document.head.insertAdjacentHTML("beforeend", "<style>.dlg-anim{width:100vw!important;max-width:none!important;height:100vh;max-height:none!important;border:0;border-radius:0;overflow:hidden}.dlg-anim form{display:flex;flex-direction:column;height:100%;padding:34px 40px 22px}.dlg-anim footer>:not(.an-note),.dlg-anim header>button,.an-hint{display:none!important}.dlg-anim h2{font-size:64px;line-height:66px}.an-grid{flex:1;grid-template-rows:1fr auto auto auto}.an-stage{height:auto}.dlg-anim footer{border:0}</style>");
+  await js(`${out === "fps" ? "" : `document.head.insertAdjacentHTML("beforeend", "<style>.dlg-anim{width:100vw!important;max-width:none!important;height:100vh;max-height:none!important;border:0;border-radius:0;overflow:hidden}.dlg-anim form{display:flex;flex-direction:column;height:100%;padding:34px 40px 22px}.dlg-anim footer>:not(.an-note),.dlg-anim header>button,.an-hint{display:none!important}.dlg-anim h2{font-size:64px;line-height:66px}.an-grid{flex:1;grid-template-rows:1fr auto auto auto}.an-stage{height:auto}.dlg-anim footer{border:0}</style>");`}
     document.querySelector('[data-anim="${KEY}"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))`);
   for (let i = 0; !(await js(`!!document.querySelector("${DLG}").animSeek`)); i++) {
     if (i > 300) throw new Error("animasi tidak dimuat: " + (await js(`document.querySelector("${DLG} [data-anim-msg]").textContent`)));
@@ -53,7 +54,21 @@ try {
   }
   await js(`document.activeElement?.blur()`);
 
-  if (at.length) {
+  if (out === "fps") {
+    // fps = laju nyata tanpa batas layar; cpu = kerja JS per frame; total = cpu + gpu (readPixels menunggu GPU selesai)
+    console.log(await js(`(async () => {
+      const d = document.querySelector("${DLG}"), o = [], g = d.querySelector("canvas").getContext("webgl2"), px = new Uint8Array(4);
+      const sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px), ms = (v) => v.toFixed(1).padStart(5);
+      for (let i = 0; i < 4; i++) { let n = 0; const a = performance.now(); await new Promise((r) => { (function f() { n++; performance.now() - a < 3000 ? requestAnimationFrame(f) : r(); })(); }); o.push("fps " + Math.round(n / 3)); }
+      for (const t of [2, ${M.A.IN + 3}, ${M.A.IN + 10}, ${M.A.IN + M.A.T + 5}]) {
+        d.animSeek(t); sync();
+        const a = performance.now(); for (let i = 0; i < 60; i++) d.animSeek(t + i / 60);
+        const b = performance.now(); sync();
+        o.push("t=" + t.toFixed(1) + " s  cpu " + ms((b - a) / 60) + " ms  total " + ms((performance.now() - a) / 60) + " ms  " + JSON.stringify(d.animInfo()));
+      }
+      return o.join(String.fromCharCode(10));
+    })()`));
+  } else if (at.length) {
     for (const t of at) writeFileSync(join(out, `t${t}.png`), await shot(+t, "png"));
   } else {
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", FPS, "-i", "-", "-c:v", "libx264", "-crf", "21", "-preset", "slow", "-vf", "scale=out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });

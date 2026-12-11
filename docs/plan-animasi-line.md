@@ -81,7 +81,7 @@ ffmpeg -i bisu.mp4 -i suara.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -
 
 Perekam membuka popup di Chrome tanpa jendela dan mengambil gambar satu per satu, jadi video selalu sama dengan popup. Hasilnya 1080×1530, 60 fps.
 
-Suara mengikuti gaya `referensi-blend.mp4`: musik lo-fi pelan (A minor, 96 bpm) dengan aksen kecil pada tiap gerak mesin, sekitar 10 dB di bawah musik. `timeline-anim.mjs` mengambil detik kejadian dari `mouldPose`/`shotAt`, jadi suara tidak bisa meleset dari gambar. Kenop keseimbangannya `FX` di `suara-anim.py`. Popup di dashboard tetap tanpa suara.
+Suara hanya efek tiap gerak mesin, tanpa musik latar (permintaan user 2026-12-11), pada −18 LUFS. `timeline-anim.mjs` mengambil detik kejadian dari `mouldPose`/`shotAt`, jadi suara tidak bisa meleset dari gambar. Popup di dashboard tetap tanpa suara.
 
 ## Integrasi di aplikasi
 

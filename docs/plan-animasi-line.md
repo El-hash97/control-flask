@@ -185,6 +185,31 @@ Hasil (2026-12-11):
 - Video: `asset/3d/drill.mp4` (`MESIN=drill`), suara dari `asset/3d/drill-timeline.json`.
 - fps popup: cpu ≤ 0,9 ms, total ≤ 4,1 ms, ≤ 107 draw call.
 
+## S/Cutter (ditambahkan 2026-12-11)
+
+Stasiun line atas sesudah Drill, sebelum V/Check. Belum ada foto: bentuk, ukuran, dan waktu perkiraan.
+Jawaban pengguna: sand cutter; cope dan drag sama-sama dipotong.
+
+Perkiraan: sesudah squeeze pasir menonjol 18 mm di atas bibir flask, dengan bekas kaki squeeze di lapisan itu. Di model stasiun sebelumnya pasir digambar rata dengan bibir; selisih ini belum diselaraskan.
+Pisau datar 1040 mm digantung dua silinder pada kereta portal yang berjalan searah Y (belakang → depan), sehingga pasir lebih terdorong jatuh dari tepi depan flask ke talang dan bak. Cawan dan sprue cope ikut terpotong rata di bibir.
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Flask beroda | 0–2 | Line maju 1,75 m, cope masuk |
+| 2 | Sensor flask | 1,9 | Sensor membaca flask |
+| 3 | Pisau turun | 2,6–3,1 | Pisau turun 150 mm di belakang pasir, berhenti 1 mm di atas bibir flask |
+| 4 | Pisau pasir | 3,1–5,5 | Kereta maju 930 mm; pasir lebih terpotong |
+| 5 | Talang pasir | 4,3–6,0 | Pasir jatuh dari tepi depan ke talang, lalu ke bak |
+| 6 | Kereta kembali | 5,5–7,3 | Pisau naik, kereta kembali ke belakang |
+| 7 | Muka rata | 7,3–8 | Muka pasir rata, sisa 1 mm di atas bibir |
+| 8 | Drag dipotong | 8–15,1 | Line maju: cope ke V/Check, drag masuk dan dipotong dengan gerak yang sama |
+
+Hasil (2026-12-11):
+- Model: `asset/3d/s_cutter.py` menghasilkan `s-cutter.glb`. Pasir lebih adalah node terpisah yang dipotong bidang klip yang ikut pisau.
+- Gerak dan popup: `src/anim-scutter.mjs`. Popup dibuka dengan klik label "S/ Cutter" di peta.
+- Video: `asset/3d/s-cutter.mp4` (`MESIN=scutter`), suara dari `asset/3d/s-cutter-timeline.json`.
+- fps popup: cpu ≤ 0,7 ms, total ≤ 4,1 ms, ≤ 105 draw call.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.

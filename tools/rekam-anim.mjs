@@ -1,5 +1,5 @@
 // Rekam popup animasi mesin jadi video, frame demi frame (hasil sama di komputer lambat sekalipun).
-//   node build.mjs && node tools/rekam-anim.mjs asset/3d/mould-mc.mp4      (MESIN=fclosing / pouringcup / drill)
+//   node build.mjs && node tools/rekam-anim.mjs asset/3d/mould-mc.mp4      (MESIN=fclosing / pouringcup / drill / scutter)
 //   node tools/rekam-anim.mjs folder/ 1.5 5 9        -> PNG pada detik itu saja, untuk cek cepat (LAYAR=1366x768: popup biasa di ukuran layar itu)
 //   node tools/rekam-anim.mjs fps                    -> beban popup di ukuran laptop (1440x810, skala 1,5), dengan suara
 // Butuh Chrome dan ffmpeg. CHROME=... bila Chrome tidak di lokasi standar.
@@ -13,8 +13,9 @@ import { MOULD } from "../src/anim3d.mjs";
 import { FCLOSING } from "../src/anim-fclosing.mjs";
 import { POURINGCUP } from "../src/anim-pouringcup.mjs";
 import { DRILL } from "../src/anim-drill.mjs";
+import { SCUTTER } from "../src/anim-scutter.mjs";
 
-const [out, ...at] = process.argv.slice(2), KEY = process.env.MESIN ?? "mould", M = { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL }[KEY], DLG = `#dlg-anim-${KEY}`;
+const [out, ...at] = process.argv.slice(2), KEY = process.env.MESIN ?? "mould", M = { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER }[KEY], DLG = `#dlg-anim-${KEY}`;
 if (!out) throw new Error("pakai: node tools/rekam-anim.mjs <video.mp4 | folder/ detik... | fps>");
 const LAYAR = process.env.LAYAR?.split("x").map(Number), [W, H] = LAYAR ?? [1080, 1530], FPS = 60;
 const profile = mkdtempSync(join(tmpdir(), "rekam-"));

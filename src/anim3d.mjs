@@ -417,7 +417,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     p.frustumCulled = false;
     root.add(p);
     return (on, t, x, w, d, top, bottom, half, z0 = 0) => {
-      p.visible = on && top > bottom;
+      p.visible = Boolean(on) && top > bottom; // three hanya menyembunyikan visible === false: bendera 0/1 harus jadi boolean
       if (!p.visible) return;
       const a = g.attributes.position;
       for (let i = 0; i < n; i++) {

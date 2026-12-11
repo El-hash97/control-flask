@@ -34,7 +34,7 @@ def score(mix, tl):
     for t in tl["sectionOff"]:
         mix.put(t, click(1200, 0.04), 0.04)
 
-    # mesin: satu bunyi per kejadian; daftarnya sama dengan suara popup (cues di src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs)
+    # mesin: satu bunyi per kejadian; daftarnya sama dengan suara popup (cues di src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs)
     sound = {
         "rail": lambda t, d: (mix.put(t, rumble(d, lambda u: 55, 1.0), 0.02), mix.put(t, rattle(d, rate=7, f=800, seed=1), 0.012)),  # roda/rol
         "ram": lambda t, d: mix.put(t, motor(d, f0=110, grit_hz=500, wobble=8), 0.01),  # hidrolik

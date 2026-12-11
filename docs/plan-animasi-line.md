@@ -210,11 +210,37 @@ Hasil (2026-12-11):
 - Video: `asset/3d/s-cutter.mp4` (`MESIN=scutter`), suara dari `asset/3d/s-cutter-timeline.json`.
 - fps popup: cpu ≤ 0,7 ms, total ≤ 4,1 ms, ≤ 105 draw call.
 
+## V/Check (ditambahkan 2026-12-11)
+
+Stasiun line atas sesudah S/Cutter, sebelum C/S Jig.
+Jawaban pengguna: flask dibalik di awal V/Check; pemeriksaan hanya air gun dan alat, tanpa orang.
+
+Terlihat di foto (`vc input.jpg`, `IMG_20261203_131515`, `IMG_20261203_131543`): rongga menghadap ke atas, kap gelap dengan lampu di belakang, air gun di selang anyaman, baki hijau berisi alat krom di depan, bibir flask berkarat.
+Disimpulkan: pembalik dua piringan menjepit bos di tengah dinding panjang flask dan memutar 180° pada sumbu Y; flask diperiksa satu pitch sesudah pembalik. Flask di model ini beroda (dari Mould M/C), sehingga sesudah dibalik rodanya di atas dan bibir atasnya yang duduk di rel; F/Closing memakai rol tanpa roda. Perbedaan ini perlu dicek di lapangan.
+Perkiraan: angkat 560 mm, jepit 80 mm, lintasan air gun, dan semua waktu.
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Flask beroda | 0–2 | Line maju 1,75 m: cope masuk pembalik, flask yang sudah dibalik maju ke kap |
+| 2 | Sensor flask | 1,9 | Sensor membaca flask |
+| 3 | Penjepit | 2,6–3,1 | Bantalan depan dan belakang menutup 80 mm ke bos dinding |
+| 4 | Balik 180° | 3,1–5,0 | Flask naik 560 mm lalu berputar 180° |
+| 5 | Turun ke rel | 5,0–6,1 | Flask turun ke rel, penjepit lepas |
+| 6 | Air gun | 4,6–7,95 | Air gun turun dari parkir, menyapu rongga dua lajur (5,2–6,3 dan 6,6–7,6), lalu kembali |
+| 7 | Rongga terbuka | 6,1–7,6 | Piringan kosong berputar kembali dan naik ke posisi jepit; rongga diperiksa |
+| 8 | Drag dibalik | 8–15,95 | Line maju: drag masuk dan dibalik dengan gerak yang sama |
+
+Hasil (2026-12-11):
+- Model: `asset/3d/v_check.py` menghasilkan `v-check.glb` (census ok, 216 solid, cek tabrakan lintasan lolos).
+- Gerak dan popup: `src/anim-vcheck.mjs`. Popup dibuka dengan klik label "V/ Check" di peta.
+- Video: `asset/3d/v-check.mp4` (`MESIN=vcheck`), suara dari `asset/3d/v-check-timeline.json`.
+- fps popup: cpu ≤ 0,6 ms, total ≤ 4,1 ms, ≤ 109 draw call.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.
 
-`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
+`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: C/S Jig → Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
 
 ## Aset yang diminta dari lapangan (agar lebih akurat)
 

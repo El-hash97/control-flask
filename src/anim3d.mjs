@@ -46,6 +46,16 @@ export const ANIM_MOULD = {
     [14.2, "Cetakan jadi", "Bekas 24 kaki terlihat di muka atas pasir.", "Setengah cetakan siap: lanjut ke Pouring cup.", 0, [-1.3, 1.7, 2.3], [-1.72, 0.17, 0], [-0.3, 0, 0]],
   ],
   wide: [[3.9, 2.4, 7.9], [0, 0.42, 0]],
+  icons: [
+    '<path d="M3 5h18v9H3zM3 9.5h18"/><circle cx="7.5" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>',
+    '<path d="M4 13h16M10 13v8h4v-8M12 10V3M9 6l3-3 3 3"/>',
+    '<path d="M4 3h16l-5 8v3H9v-3zM10 18v1M14 18v1M12 20.5v1"/>',
+    '<path d="M7 3h10v7H7zM3 13h18M5 18h14M7.5 15.5 5 18l2.5 2.5M16.5 15.5 19 18l-2.5 2.5"/>',
+    '<path d="M4 3h16v4H4zM7 7v6M12 7v6M17 7v6M5.5 13h3M10.5 13h3M15.5 13h3M3 17h18M3 21h18"/>',
+    '<path d="M5 4h14v7H5zM5 13h14v7H5zM2 2v20M22 2v20"/>',
+    '<path d="M3 7h18v10H3z"/><circle cx="6.9" cy="12" r="1.4"/><circle cx="10.3" cy="12" r="1.4"/><circle cx="13.7" cy="12" r="1.4"/><circle cx="17.1" cy="12" r="1.4"/>',
+    '<path d="M4 4h16v16H4zM8 12l3 3 5-6"/>',
+  ],
 };
 export const stepAt = (steps, t) => steps.findLastIndex(([s]) => t >= s);
 // diagram waktu sebagai jadwal: rentang bergerak (naik/turun) dan rentang tertahan di atas minimum, dari keyframe [[t, v], ...]
@@ -683,8 +693,12 @@ function panels(dlg, M, data) {
   const L4 = mp.lamps;
   $("lamps").innerHTML = L4.map(([n]) => `<span><i></i>${n}</span>`).join("");
   const lampEls = [...$("lamps").children];
-  $("parts").innerHTML = A.steps.map(([, n, d], i) => `<li><button type="button" data-i="${i}"><b>${String(i + 1).padStart(2, "0")}</b><span><strong>${n}</strong>${d}</span></button></li>`).join("");
-  const parts = [...$("parts").querySelectorAll("button")];
+  const flow = $("parts"), N = A.steps.length;
+  flow.style.setProperty("--n", N);
+  flow.innerHTML = `<div class="an-track" aria-hidden="true"><i></i><span><b></b></span></div>
+    <ol>${A.steps.map(([, n], i) => `<li><button type="button" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${A.icons[i]}</svg><span>${n}</span></button></li>`).join("")}</ol><p class="an-desc"></p>`;
+  const items = [...flow.querySelectorAll("li")], parts = items.map((li) => li.firstChild), desc = flow.querySelector(".an-desc");
+  let flowStep = -1, flowP = -1;
   const evt = $("event"), where = $("where");
 
   return {
@@ -702,7 +716,14 @@ function panels(dlg, M, data) {
       drawSec(s, t);
       lampEls.forEach((e, i) => e.classList.toggle("on", L4[i][1](s)));
       parts.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
-      $("parts").classList.toggle("tour", part >= 0);
+      const s0 = A.steps[step][0], p = clamp((step + clamp((t - s0) / ((A.steps[step + 1]?.[0] ?? A.T) - s0), 0, 1)) / (N - 1), 0, 1);
+      if (Math.abs(p - flowP) > 1e-3) flow.style.setProperty("--p", (flowP = p).toFixed(4));
+      flow.style.setProperty("--q", ((t / 1.6) % 1).toFixed(3)); // denyut langkah aktif ikut waktu animasi, jadi sama di video
+      if (step !== flowStep) {
+        items.forEach((li, i) => { li.classList.toggle("done", i < step); li.classList.toggle("on", i === step); });
+        desc.innerHTML = `<b>${A.steps[step][1]}:</b> ${A.steps[step][2]}`;
+        flowStep = step;
+      }
       put(evt, event);
       put(where, `${half} · ${t.toFixed(1).replace(".", ",")} s`);
     },

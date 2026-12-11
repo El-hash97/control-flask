@@ -27,6 +27,16 @@ export const ANIM_FC = {
     [13.9, "Flask tertutup", "Satu cetakan: rongga cope dan drag mengapit inti.", "Flask tertutup siap: lanjut ke pouring.", 1, [0.5, 1.0, 2.4], [0, 0.35, -0.2], [-0.3, 0, 0]],
   ],
   wide: [[3.6, 2.5, 6.9], [-0.35, 0.7, -0.2]],
+  icons: [
+    '<path d="M4 5h16v8H4z"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>',
+    '<path d="M2 8h12v7H2zM16 11.5h6M19.5 9l2.5 2.5-2.5 2.5"/><circle cx="5" cy="18.5" r="1.6"/><circle cx="11" cy="18.5" r="1.6"/>',
+    '<circle cx="12" cy="12" r="3"/><path d="M2 12h5M17 12h5M4.5 9.5 7 12l-2.5 2.5M19.5 9.5 17 12l2.5 2.5"/>',
+    '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 3v4h-4M9 10h6v4H9z"/>',
+    '<path d="M3 3h13v6H3zM3 14h13v6H3zM22 17h-4M20 15l-2 2 2 2"/>',
+    '<path d="M3 3h18v6H3zM3 15h18v6H3zM8 9v6M16 9v6"/>',
+    '<circle cx="12" cy="12" r="3"/><path d="M2 12h5M17 12h5M4.5 9.5 2 12l2.5 2.5M19.5 9.5 22 12l-2.5 2.5"/>',
+    '<path d="M4 5h16v14H4zM4 12h16M11 5V2h2v3"/>',
+  ],
 };
 
 export function fcPose(t) {

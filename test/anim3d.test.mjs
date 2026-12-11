@@ -94,6 +94,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
     assert.ok(Math.abs(s.table - DIM.high) < 0.005, `squeeze di ${c.t}: meja ${s.table}`);
   }
   assert.equal(tl.camera.length, A.steps.length + 1, "kamera: tiap bagian + awal siklus 2");
+  assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   assert.equal(tl.sectionOn.length, A.steps.filter((s) => s[4]).length, "penampang sekali per adegan dalam");
 }
 

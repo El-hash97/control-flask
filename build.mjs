@@ -219,7 +219,7 @@ const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id=
     <section class="an-card an-prog"><h3>Diagram waktu</h3><div data-anim-time></div></section>
     <section class="an-card an-cut"><h3>Skema penampang <span data-anim-where></span></h3><div data-anim-sec></div>
       <div class="an-lamps" data-anim-lamps></div><p data-anim-event></p></section>
-    <ol class="an-parts" data-anim-parts></ol>
+    <div class="an-flow" data-anim-parts></div>
   </div>
   <p class="an-live" data-anim-cap aria-live="polite"></p>
   <footer><p class="an-note">${note} <span class="an-hint">Drag untuk memutar, scroll untuk zoom.</span></p>

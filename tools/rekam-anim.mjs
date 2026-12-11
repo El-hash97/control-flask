@@ -1,6 +1,6 @@
 // Rekam popup animasi mesin jadi video, frame demi frame (hasil sama di komputer lambat sekalipun).
 //   node build.mjs && node tools/rekam-anim.mjs asset/3d/mould-mc.mp4      (MESIN=fclosing untuk F/Closing)
-//   node tools/rekam-anim.mjs folder/ 1.5 5 9        -> PNG pada detik itu saja, untuk cek cepat
+//   node tools/rekam-anim.mjs folder/ 1.5 5 9        -> PNG pada detik itu saja, untuk cek cepat (LAYAR=1366x768: popup biasa di ukuran layar itu)
 //   node tools/rekam-anim.mjs fps                    -> beban popup di ukuran laptop (1440x810, skala 1,5), dengan suara
 // Butuh Chrome dan ffmpeg. CHROME=... bila Chrome tidak di lokasi standar.
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { FCLOSING } from "../src/anim-fclosing.mjs";
 
 const [out, ...at] = process.argv.slice(2), KEY = process.env.MESIN ?? "mould", M = { mould: MOULD, fclosing: FCLOSING }[KEY], DLG = `#dlg-anim-${KEY}`;
 if (!out) throw new Error("pakai: node tools/rekam-anim.mjs <video.mp4 | folder/ detik... | fps>");
-const W = 1080, H = 1530, FPS = 60;
+const LAYAR = process.env.LAYAR?.split("x").map(Number), [W, H] = LAYAR ?? [1080, 1530], FPS = 60;
 const profile = mkdtempSync(join(tmpdir(), "rekam-"));
 const chrome = spawn(process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe",
   ["--headless=new", ...(out === "fps" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit", "--autoplay-policy=no-user-gesture-required"] : []), "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
@@ -46,7 +46,7 @@ try {
   await cdp("Page.navigate", { url: new URL("../index.html", import.meta.url).href });
   for (let i = 0; !(await js(`document.readyState === "complete" && !!document.querySelector("[data-anim]")`)); i++) { if (i > 100) throw new Error("halaman tidak selesai dimuat"); await wait(100); }
   // poster penuh satu layar, tanpa tombol
-  await js(`${out === "fps" ? "" : `document.head.insertAdjacentHTML("beforeend", "<style>.dlg-anim{width:100vw!important;max-width:none!important;height:100vh;max-height:none!important;border:0;border-radius:0;overflow:hidden}.dlg-anim form{display:flex;flex-direction:column;height:100%;padding:34px 40px 22px}.dlg-anim footer>:not(.an-note),.dlg-anim header>button,.an-hint{display:none!important}.dlg-anim h2{font-size:64px;line-height:66px}.an-grid{flex:1;grid-template-rows:1fr auto auto auto}.an-stage{height:auto}.dlg-anim footer{border:0}</style>");`}
+  await js(`${out === "fps" || LAYAR ? "" : `document.head.insertAdjacentHTML("beforeend", "<style>.dlg-anim{width:100vw!important;max-width:none!important;height:100vh;max-height:none!important;border:0;border-radius:0;overflow:hidden}.dlg-anim form{display:flex;flex-direction:column;height:100%;padding:34px 40px 22px}.dlg-anim footer>:not(.an-note),.dlg-anim header>button,.an-hint{display:none!important}.dlg-anim h2{font-size:64px;line-height:66px}.an-grid{flex:1;grid-template-rows:1fr auto auto auto}.an-stage{height:auto}.dlg-anim footer{border:0}</style>");`}
     document.querySelector('[data-anim="${KEY}"]').dispatchEvent(new MouseEvent("click", { bubbles: true }))`);
   for (let i = 0; !(await js(`!!document.querySelector("${DLG}").animSeek`)); i++) {
     if (i > 300) throw new Error("animasi tidak dimuat: " + (await js(`document.querySelector("${DLG} [data-anim-msg]").textContent`)));

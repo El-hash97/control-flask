@@ -163,6 +163,28 @@ Hasil (2026-12-11):
 - Video: `MESIN=pouringcup node tools/rekam-anim.mjs …`, dengan suara dari `asset/3d/pouring-cup-timeline.json`.
 - fps popup: cpu ≤ 0,6 ms, total ≤ 4 ms, ≤ 107 draw call.
 
+## Drill (ditambahkan 2026-12-11)
+
+Stasiun line atas sesudah Pouring cup, sebelum S/Cutter. Belum ada foto: bentuk, ukuran, dan waktu perkiraan.
+Jawaban pengguna: bor membuat lubang sprue di cope; drag hanya lewat. Rangka, spindel, selubung hisap, dan bak memakai susunan Pouring cup.
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Flask beroda | 0–2 | Line maju 1,75 m, cope masuk |
+| 2 | Sensor cope | 2,0 | Sensor membaca cope/drag |
+| 3 | Spindel turun | 2,9–4,2 | Bor mulai berputar (900 rpm, perkiraan), turun cepat 265 mm sampai 15 mm di atas dasar cawan |
+| 4 | Mata bor | 4,2–7,6 | Makan pelan 225 mm: sprue Ø48 mm dari dasar cawan (z 240) tembus ke saluran di muka bawah (z 40), x = −430 mm |
+| 5 | Hisap serpihan | 4,4–8,6 | Selubung di atas mata bor, pipa tegak, bak di depan mesin |
+| 6 | Lubang sprue | 7,9–9,6 | Bor naik kembali |
+| 7 | Spindel naik | 9,6–10 | Putaran berhenti |
+| 8 | Drag dilewati | 11,6–13,6 | Line maju: cope ke S/Cutter, drag lewat tanpa dibor |
+
+Hasil (2026-12-11):
+- Model: `asset/3d/drill.py` menghasilkan `drill.glb`. Tes memastikan sprue sejajar cawan Pouring cup dan sprue di `f_closing.py`.
+- Gerak dan popup: `src/anim-drill.mjs`. Popup dibuka dengan klik label "Drill" di peta.
+- Video: `asset/3d/drill.mp4` (`MESIN=drill`), suara dari `asset/3d/drill-timeline.json`.
+- fps popup: cpu ≤ 0,9 ms, total ≤ 4,1 ms, ≤ 107 draw call.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.

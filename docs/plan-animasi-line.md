@@ -94,6 +94,45 @@ Suara hanya efek tiap gerak mesin, tanpa musik latar (permintaan user 2026-12-11
 5. **Hemat sumber daya:** render loop berhenti saat dialog ditutup (dan otomatis saat tab tersembunyi, sifat `requestAnimationFrame`), `pixelRatio` maksimal 2. Bagian buram satu node digabung jadi satu draw call (warna dan bahan per vertex), peta bayangan dihitung ulang hanya bila ada yang bergerak, dan animasi kedip di peta dijeda lewat kelas `anim-open`. Jangan ganti kelas itu dengan `body:has(...)` atau membaca `clientWidth` di render loop: keduanya memaksa gaya dan tata letak seluruh dashboard dihitung ulang tiap frame (±27 ms). Scene disimpan setelah dimuat pertama kali supaya popup berikutnya langsung tampil.
 6. **Aksesibilitas:** label bisa difokus dan dibuka dengan Enter/Spasi, `prefers-reduced-motion` membuat popup mulai dalam keadaan jeda, dialog punya `aria-labelledby`, canvas punya `role="img"` + label, dan semua langkah tertulis sebagai teks.
 
+## F/Closing (ditambahkan 2026-12-11)
+
+Bukti: `f closing.mp4` (14 s, di folder `asset/` lokal), ditambah foto `cs jig.jpg` (inti coklat di drag) dan `vc input.jpg` (rongga menghadap ke atas di line). Model: `asset/3d/f_closing.py` → `f-closing.glb`; gerak: `src/anim-fclosing.mjs`.
+
+**Terlihat di video:**
+- Flask tertutup terdiri atas dua setengah flask yang bentuknya sama.
+- Di tengah dinding panjang tiap setengah flask ada bush bulat (bos berlubang dua).
+- Muka atas flask tertutup berpetak bekas kaki squeeze.
+- Flask tertutup bergerak keluar dari stasiun di atas rol.
+- Stasiun berangka, dengan balok atas berwarna krem dan pagar pipa kuning di sisi operator.
+
+**Dijawab pengguna (2026-12-11):**
+- Cope dijepit lewat bush, diangkat, lalu dibalik 180° pada sumbu bush.
+- Cope datang lebih dulu, lalu drag masuk di bawahnya.
+
+**Disimpulkan:**
+- Rongga di line menghadap ke atas (foto V/Check). Setelah dibalik, rongga cope menghadap ke bawah dan bekas kaki squeeze ada di atas.
+- Drag sudah berisi inti dari C/S Jig.
+- Empat pin pemandu dari drag masuk ke bush ujung cope. Di model hanya dua pin, di flens ujung.
+- Flask tertutup dibawa transfer car ke pouring line.
+
+**Diperkirakan:**
+- Semua ukuran dan waktu.
+- Arah transfer car: ke belakang mesin.
+- Flask berjalan di atas rol line, tanpa roda sendiri. Di video tidak terlihat roda di atas cope yang sudah dibalik. Ini berbeda dengan model Mould M/C dan **perlu dicek**.
+
+Urutan satu siklus (16 s per flask tertutup, dua kali maju line):
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Rol line | 0–2 | Line maju 1,75 m: flask tertutup naik ke transfer car, cope masuk ke stasiun |
+| 2 | Transfer car | 2,1–4,3 | Kereta lintang membawa flask tertutup ke belakang (kembali kosong 12,8–15,2) |
+| 3 | Penjepit bush | 3,9–5,8 | Pin penjepit masuk ke bush cope (80 mm), lalu lengan naik 700 mm |
+| 4 | Lengan balik | 6,0–7,4 | Cope diputar 180° pada sumbu bush; rongga kini di bawah |
+| 5 | Drag masuk | 7,6–9,6 | Line maju lagi: drag berinti berhenti di bawah cope |
+| 6 | Pin pemandu | 9,8–11,2 | Cope turun 400 mm ke drag; pin masuk, dua rongga bertemu |
+| 7 | Lepas | 11,7–13,8 | Penjepit mundur, lengan turun dan berputar kembali |
+| 8 | Flask tertutup | 13,9–16 | Cetakan lengkap menunggu transfer car |
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.

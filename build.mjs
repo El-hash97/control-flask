@@ -118,7 +118,7 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 for (const l of layout.labels) {
   const big = !stations.includes(l);
   // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
-  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter" }[l.text];
+  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter", "V/ Check": "vcheck" }[l.text];
   const anim = key ? ` data-anim="${key}" role="button" tabindex="0" aria-label="${l.text.replace("/ ", "/")}: buka animasi proses 3D"` : "";
   const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
   out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
@@ -205,7 +205,7 @@ G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el
 
 const strip = (src) => src.replace(/^export /gm, "").replace(/^import .*$/gm, ""); // import antar modul: semua sudah satu skrip
 
-// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs); isinya sama, teksnya per mesin
+// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs, src/anim-vcheck.mjs); isinya sama, teksnya per mesin
 const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id="dlg-anim-${key}" class="dlg-anim" aria-labelledby="anim-title-${key}"><form method="dialog">
   <header><div><h2 id="anim-title-${key}">${title}</h2>
       <ul class="an-legend">${legend.map(([n, c]) => `<li style="--c:${c}">${n}</li>`).join("")}</ul></div>
@@ -260,6 +260,12 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     intro: "Sesudah squeeze, pasir menonjol di atas bibir flask dengan bekas kaki squeeze. Pisau datar selebar flask turun sampai 1 mm di atas bibir, lalu kereta menyapu dari belakang ke depan; pasir lebih jatuh ke talang dan bak. Cope dan drag sama-sama dipotong.",
     aria: "Animasi 3D stasiun S/Cutter: flask beroda di rel, portal dengan kereta dan pisau datar, talang pasir, dan bak",
     note: "Dipercepat: 16 detik per pasang flask. Stasiun ini belum difoto: bentuk, ukuran, dan waktu adalah perkiraan." }),
+  vcheck: animDlg("vcheck", { title: "V/Check",
+    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Pembalik", "#e0612a"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
+    ask: "Bagaimana rongga flask diperiksa?",
+    intro: "Flask datang dengan rongga di bawah. Pembalik menjepit bos dinding, mengangkat, dan membalik flask 180° ke rel. Satu pitch sesudahnya, di bawah kap berlampu, air gun meniup sisa pasir dari rongga yang kini menghadap ke atas. Cope dan drag sama-sama dibalik.",
+    aria: "Animasi 3D stasiun V/Check: flask beroda di rel, pembalik dua piringan berpenjepit, kap hisap berlampu, air gun di selang gantung, dan baki alat",
+    note: "Dipercepat: 16 detik per pasang flask. Kap, air gun, dan baki alat dari foto; pembalik, ukuran, dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
@@ -376,6 +382,7 @@ ${ANIM_DLG().fclosing}
 ${ANIM_DLG().pouringcup}
 ${ANIM_DLG().drill}
 ${ANIM_DLG().scutter}
+${ANIM_DLG().vcheck}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -421,6 +428,7 @@ ${ANIM_DLG().scutter}
 <script type="text/plain" id="glb-pouringcup">${packed("./asset/3d/pouring-cup.glb")}</script>
 <script type="text/plain" id="glb-drill">${packed("./asset/3d/drill.glb")}</script>
 <script type="text/plain" id="glb-scutter">${packed("./asset/3d/s-cutter.glb")}</script>
+<script type="text/plain" id="glb-vcheck">${packed("./asset/3d/v-check.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -444,7 +452,8 @@ ${strip(read("./src/anim-fclosing.mjs"))}
 ${strip(read("./src/anim-pouringcup.mjs"))}
 ${strip(read("./src/anim-drill.mjs"))}
 ${strip(read("./src/anim-scutter.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER } };
+${strip(read("./src/anim-vcheck.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK } };
 })();
 ${read("./src/app.js")}
 </script>

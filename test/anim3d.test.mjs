@@ -2,12 +2,14 @@
 // (jarak bebas bentuknya dicek di asset/3d/mould_mc.py sepanjang lintasan yang sama)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { keyAt, mouldPose, stepAt, shotAt, builtAt, timeline, cuesMould, MOULD, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
+import { keyAt, ganttBars, mouldPose, stepAt, shotAt, builtAt, timeline, cuesMould, MOULD, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 import { FCLOSING, fcPose, FC, ANIM_FC } from "../src/anim-fclosing.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
 assert.equal(keyAt([[1, 0], [3, 10]], 9), 10);
+// jadwal: tertahan di atas minimum, naik, turun; diam di minimum tidak digambar
+assert.deepEqual(ganttBars([[1, 2], [3, 5], [4, 5], [6, 0]], 0, 8).map((g) => [g.t0, g.t1, g.kind]), [[0, 1, "hold"], [1, 3, "up"], [3, 4, "hold"], [4, 6, "down"]]);
 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 for (let t = 0; t < A.T; t += 0.01) {

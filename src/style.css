@@ -487,8 +487,11 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
 .an-cut > p { margin: 6px 0 0; min-height: 36px; font-size: 13px; line-height: 18px; }
 .an-prog text { fill: var(--text); font-size: 15px; }
 .an-prog .an-tick { fill: var(--text-2); font-size: 14px; }
-.an-area { fill: rgba(29,74,53,.1); }
-.an-line { fill: none; stroke: var(--forest); stroke-width: 2; }
+.an-track { stroke: var(--hair-strong); stroke-width: 1; }
+.an-bar.up rect, .an-bar.hold rect { fill: #1f8a5c; } .an-bar.down rect { fill: #bf5b22; } /* dataviz validator: lolos, termasuk buta warna */
+.an-bar.on rect { stroke: var(--forest-ink); stroke-width: 1.5; }
+.an-prog .an-dir { fill: #fff; font-size: 9px; text-anchor: middle; pointer-events: none; }
+.an-prog .an-key text:not(.an-dir) { fill: var(--text-2); font-size: 13px; }
 .an-prog rect { fill: #d9d2bf; }
 .an-prog rect.on { fill: var(--forest); }
 .an-prog .an-n { text-anchor: middle; font-size: 13px; font-weight: 600; }

@@ -138,11 +138,36 @@ Hasil (2026-12-11):
 - Gerak dan popup: `src/anim-fclosing.mjs`, memakai kerangka di `src/anim3d.mjs`. Popup dibuka dengan klik label "F/Closing" di peta.
 - Video: `MESIN=fclosing node tools/rekam-anim.mjs …`, dengan suara dari `asset/3d/f-closing-timeline.json`.
 
+## Pouring cup (ditambahkan 2026-12-11)
+
+Stasiun line atas sesudah Mould M/C, sebelum Drill. Belum ada foto atau video: seluruh bentuk, ukuran, dan waktu adalah perkiraan.
+Jawaban pengguna: stasiun Pouring cup, pisau putar dari atas (revisi dari usulan awal "dari bawah"). Drag diasumsikan hanya lewat.
+
+Flask datang langsung dari Mould M/C, jadi pasir masih seperti di sana: rongga produk di muka bawah, bekas kaki squeeze di muka atas.
+Cawan tuang dikeruk di muka atas (muka belakang cope). Berarti sebelum F/Closing ada pembalikan cope; di model F/Closing rongga sudah menghadap ke atas.
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Flask beroda | 0–2 | Line maju 1,75 m, cope masuk |
+| 2 | Sensor cope | 2,1 | Sensor membaca cope/drag |
+| 3 | Spindel turun | 2,9–4,6 | Pisau mulai berputar (1400 rpm, perkiraan), turun cepat 185 mm sampai 15 mm di atas pasir |
+| 4 | Pisau kerucut | 4,6–7,2 | Makan pelan 60 mm; cawan Ø100 → Ø48 mm, dalam 60 mm, di x = −430 mm |
+| 5 | Hisap serpihan | 4,8–8,4 | Selubung di sekeliling pisau, pipa tegak di samping, jatuh ke bak di depan mesin |
+| 6 | Cawan tuang | 7,8–9,4 | Spindel naik kembali |
+| 7 | Spindel naik | 9,4–10 | Putaran berhenti |
+| 8 | Drag dilewati | 11,6–13,6 | Line maju: cope ke Drill, drag lewat tanpa dikeruk |
+
+Hasil (2026-12-11):
+- Model: `asset/3d/pouring_cup.py` menghasilkan `pouring-cup.glb`.
+- Gerak dan popup: `src/anim-pouringcup.mjs`. Popup dibuka dengan klik label "Pouring cup" di peta.
+- Video: `MESIN=pouringcup node tools/rekam-anim.mjs …`, dengan suara dari `asset/3d/pouring-cup-timeline.json`.
+- fps popup: cpu ≤ 0,6 ms, total ≤ 4 ms, ≤ 107 draw call.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.
 
-`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → Barashi → Transfer car.
+`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
 
 ## Aset yang diminta dari lapangan (agar lebih akurat)
 

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { keyAt, ganttBars, mouldPose, stepAt, shotAt, builtAt, timeline, cuesMould, MOULD, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 import { FCLOSING, fcPose, FC, ANIM_FC } from "../src/anim-fclosing.mjs";
 import { POURINGCUP, pcPose, PC, KPC, ANIM_PC } from "../src/anim-pouringcup.mjs";
+import { DRILL, drPose, DR, KDR, ANIM_DR } from "../src/anim-drill.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -49,7 +50,7 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A]) {
   assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
@@ -108,6 +109,28 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.camera.length, ANIM_PC.steps.length + 1, "P/C kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_PC.steps.filter((s) => s[4]).length, "P/C penampang sekali per adegan dalam");
 }
+{ // Drill = drill.py; bor hanya turun saat cope di stasiun dan berputar, dan tembus saluran
+  const py = readFileSync(new URL("../asset/3d/drill.py", import.meta.url), "utf8");
+  const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
+  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
+  assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(DR.ductX, DR.cupX - 0.21), "Drill ductX ≠ DUCT_X");
+  const fcSprue = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8").match(/^sprue = cyl\((-?\d+), 0, -?\d+, (\d+),/m);
+  assert.ok(near(DR.cupX, PC.cupX) && near(DR.cupX, fcSprue[1] / 1000) && near(DR.sprueR, fcSprue[2] / 1000), "sprue di bawah cawan Pouring cup, sama dengan sprue F/Closing");
+  for (let t = 0; t < ANIM_DR.T; t += 0.01) {
+    const s = drPose(t);
+    if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `bor turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);
+    if (s.hole > 0 && s.hole < 1) assert.ok(s.spin > 0.999, `mengebor tanpa putaran penuh: t=${t.toFixed(2)}`);
+  }
+  assert.ok(drPose(KDR.lift[2][0]).tip < DR.runnerZ && drPose(KDR.lift[1][0]).hole === 0, "bor mulai di dasar cawan dan tembus saluran");
+  const a = drPose(0), b = drPose(ANIM_DR.T), tooth = (2 * Math.PI) / 3;
+  for (const k of ["spin", "lift"]) assert.ok(near(a[k], b[k]), `Drill loop ${k}`);
+  assert.ok(Math.abs(b.turn / tooth - Math.round(b.turn / tooth)) < 1e-6 && b.turn > 0, "bor berhenti di kelipatan 120°");
+  const tl = timeline(DRILL), cues = DRILL.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_DR.LOOP && (!i || cues[i - 1].t <= c.t)), "Drill cue berurutan");
+  assert.equal(cues.filter((c) => c.k === "sand").length, 2, "mengebor sekali per siklus");
+  assert.equal(tl.camera.length, ANIM_DR.steps.length + 1, "Drill kamera: tiap bagian + awal siklus 2");
+  assert.equal(tl.sectionOn.length, ANIM_DR.steps.filter((s) => s[4]).length, "Drill penampang sekali per adegan dalam");
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -122,7 +145,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 }
 
 { // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
-  const names = ["anim3d", "anim-fclosing", "anim-pouringcup"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
 }
 console.log("anim3d ok");

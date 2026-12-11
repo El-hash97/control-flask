@@ -408,7 +408,26 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   controls.enableDamping = true;
   controls.minDistance = 0.8;
   controls.maxDistance = 14;
-  const m = M.build({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, edge, variant, paintAt, clayColor, label, lamps, camera, controls });
+  // butir pasir (titik): grains(n) -> (nyala, t, x, lebar, dalam, atas, bawah, setengah, z) jatuh dari atas ke bawah
+  const rnd = Float32Array.from({ length: 2700 }, (_, i) => (Math.sin(i * 127.1 + 11.7) * 43758.5453 % 1 + 1) % 1);
+  const grains = (n) => {
+    const g = new T3.BufferGeometry();
+    g.setAttribute("position", new T3.BufferAttribute(new Float32Array(n * 3), 3));
+    const p = new T3.Points(g, new T3.PointsMaterial({ color: 0x3a4148, size: 0.017 }));
+    p.frustumCulled = false;
+    root.add(p);
+    return (on, t, x, w, d, top, bottom, half, z0 = 0) => {
+      p.visible = on && top > bottom;
+      if (!p.visible) return;
+      const a = g.attributes.position;
+      for (let i = 0; i < n; i++) {
+        const u = (t * 2.2 + rnd[3 * i + 1]) % 1, z = (rnd[3 * i + 2] - 0.5) * d;
+        a.setXYZ(i, x + (rnd[3 * i] - 0.5) * w, top - (top - bottom) * u * u, (half ? -Math.abs(z) - 0.004 : z) + z0);
+      }
+      a.needsUpdate = true;
+    };
+  };
+  const m = M.build({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, edge, variant, paintAt, clayColor, label, lamps, grains, camera, controls });
 
   // ---------- panel 2D
   const ui = panels(dlg, M, data);
@@ -525,7 +544,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
 }
 
 // ---------- Mould M/C: susunan bagian dan gerak per frame
-function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, paintAt, label, lamps, camera, controls }) {
+function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, paintAt, label, lamps, grains, camera, controls }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["base", 0.1], ["rail", 0.17], ["post", 0.24], ["cab", 0.3, [-0.9, 0, 0]], ["hyd", 0.34, [0.9, 0, 0]], ["guide", 0.36], ["pipe", 0.42, [0, 0, 0.8]],
     ["track", 0.5], ["cyl", 0.6], ["bunker", 0.66], ["roof", 0.76], ["belt", 0.8], ["sign", 0.84, [0, 0, 0.8]], ["guard", 0.86], ["valve", 0.9], ["hose", 0.93],
@@ -564,25 +583,6 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
   use("head", headPart, DIM.pitch);
   const feet = data.feet.map(([x, y, d], i) => ({ o: use("foot", part(0.78 + i * 0.006, [0, -0.6, 0], cart), DIM.pitch + x / 1000, 0, -y / 1000), d: d / 1000, front: y < 0 }));
 
-  // butir pasir: dari louvre ke flask, dan dari bunker ke hopper
-  const rnd = Float32Array.from({ length: 2700 }, (_, i) => (Math.sin(i * 127.1 + 11.7) * 43758.5453 % 1 + 1) % 1);
-  const grains = (n) => {
-    const g = new T3.BufferGeometry();
-    g.setAttribute("position", new T3.BufferAttribute(new Float32Array(n * 3), 3));
-    const p = new T3.Points(g, new T3.PointsMaterial({ color: 0x3a4148, size: 0.017 }));
-    p.frustumCulled = false;
-    root.add(p);
-    return (on, t, x, w, d, top, bottom, half) => {
-      p.visible = on && top > bottom;
-      if (!p.visible) return;
-      const a = g.attributes.position;
-      for (let i = 0; i < n; i++) {
-        const u = (t * 2.2 + rnd[3 * i + 1]) % 1, z = (rnd[3 * i + 2] - 0.5) * d;
-        a.setXYZ(i, x + (rnd[3 * i] - 0.5) * w, top - (top - bottom) * u * u, half ? -Math.abs(z) - 0.004 : z);
-      }
-      a.needsUpdate = true;
-    };
-  };
   const pour = grains(900), refill = grains(500);
 
   // layar panel operator

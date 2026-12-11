@@ -118,7 +118,7 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 for (const l of layout.labels) {
   const big = !stations.includes(l);
   // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
-  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing" }[l.text];
+  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup" }[l.text];
   const anim = key ? ` data-anim="${key}" role="button" tabindex="0" aria-label="${l.text.replace("/ ", "/")}: buka animasi proses 3D"` : "";
   const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
   out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
@@ -205,7 +205,7 @@ G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el
 
 const strip = (src) => src.replace(/^export /gm, "").replace(/^import .*$/gm, ""); // import antar modul: semua sudah satu skrip
 
-// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs); isinya sama, teksnya per mesin
+// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs); isinya sama, teksnya per mesin
 const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id="dlg-anim-${key}" class="dlg-anim" aria-labelledby="anim-title-${key}"><form method="dialog">
   <header><div><h2 id="anim-title-${key}">${title}</h2>
       <ul class="an-legend">${legend.map(([n, c]) => `<li style="--c:${c}">${n}</li>`).join("")}</ul></div>
@@ -242,6 +242,12 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     intro: "Cope datang lebih dulu, dijepit di bush kedua sisinya, diangkat, lalu dibalik 180°. Drag berinti masuk di bawahnya, cope diturunkan lewat pin pemandu, dan flask tertutup dibawa transfer car.",
     aria: "Animasi 3D mesin F/Closing: rol line, lengan pembalik dengan penjepit bush, cope, drag berinti, dan transfer car",
     note: "Dipercepat: 16 detik per flask tertutup. Ukuran dan waktu diperkirakan dari video." }),
+  pouringcup: animDlg("pouringcup", { title: "Pouring cup",
+    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Motor", "#2f6fb5"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
+    ask: "Bagaimana cawan tuang dibuat di cope?",
+    intro: "Cope datang dari Mould M/C dan berhenti di bawah spindel. Pisau kerucut berputar turun dari atas, mengeruk cawan tuang di muka atas cope, dan pasir kerukannya dihisap ke bak. Drag lewat tanpa dikeruk.",
+    aria: "Animasi 3D stasiun Pouring cup: flask beroda di rel, spindel dengan pisau kerucut dari atas, selubung hisap, pipa serpihan, dan bak",
+    note: "Dipercepat: 16 detik per pasang flask. Stasiun ini belum difoto: bentuk, ukuran, dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
@@ -355,6 +361,7 @@ ${read("./src/style.css")}</style></head>
 ${ANIM_DLG().mould}
 
 ${ANIM_DLG().fclosing}
+${ANIM_DLG().pouringcup}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -397,6 +404,7 @@ ${ANIM_DLG().fclosing}
 <script type="text/plain" id="src-three">${packed("./vendor/three/three-anim.min.js")}</script>
 <script type="text/plain" id="glb-mould">${packed("./asset/3d/mould-mc.glb")}</script>
 <script type="text/plain" id="glb-fclosing">${packed("./asset/3d/f-closing.glb")}</script>
+<script type="text/plain" id="glb-pouringcup">${packed("./asset/3d/pouring-cup.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -417,7 +425,8 @@ ${strip(read("./src/shikake.mjs"))}
 const ANIM3D = (() => {
 ${strip(read("./src/anim3d.mjs"))}
 ${strip(read("./src/anim-fclosing.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING } };
+${strip(read("./src/anim-pouringcup.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP } };
 })();
 ${read("./src/app.js")}
 </script>

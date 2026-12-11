@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt, ganttBars, mouldPose, stepAt, shotAt, builtAt, timeline, cuesMould, MOULD, ANIM_MOULD as A, DIM } from "../src/anim3d.mjs";
 import { FCLOSING, fcPose, FC, ANIM_FC } from "../src/anim-fclosing.mjs";
+import { POURINGCUP, pcPose, PC, KPC, ANIM_PC } from "../src/anim-pouringcup.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -48,7 +49,8 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A]) {
+  assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
   for (let L = 0; L < A.LOOP; L += 0.01) {
@@ -85,6 +87,27 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(seat.length, 2, "cope duduk sekali per siklus");
   for (const c of seat) assert.ok(near(fcPose((c.t - ANIM_FC.IN) % ANIM_FC.T).copeY, FC.close), `cope duduk di ${c.t}`);
 }
+{ // Pouring cup = pouring_cup.py; pisau hanya turun saat cope di stasiun dan berputar
+  const py = readFileSync(new URL("../asset/3d/pouring_cup.py", import.meta.url), "utf8");
+  const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
+  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", cupR0: "CUP_R0", cupR1: "CUP_R1", binX: "BIN_X" })) assert.ok(near(PC[k], n(p)), `P/C ${k} ≠ ${p}`);
+  assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(PC.ductX, PC.cupX - 0.21), "P/C ductX ≠ DUCT_X");
+  for (let t = 0; t < ANIM_PC.T; t += 0.01) {
+    const s = pcPose(t);
+    if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `pisau turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);
+    if (s.chips) assert.ok(near(s.index, 1), `serpihan saat line jalan: t=${t.toFixed(2)}`);
+    if (s.cup > 0 && s.cup < 1) assert.ok(s.spin > 0.999, `mengeruk tanpa putaran penuh: t=${t.toFixed(2)}`);
+  }
+  assert.ok(near(pcPose(KPC.lift[2][0]).cup, 1) && pcPose(KPC.lift[1][0]).cup === 0, "cawan mulai dikeruk sesudah pendekatan, penuh di puncak");
+  const a = pcPose(0), b = pcPose(ANIM_PC.T), tooth = (2 * Math.PI) / 3;
+  for (const k of ["spin", "lift"]) assert.ok(near(a[k], b[k]), `P/C loop ${k}`);
+  assert.ok(Math.abs(b.turn / tooth - Math.round(b.turn / tooth)) < 1e-6 && b.turn > 0, "pisau berhenti di kelipatan 120°");
+  const tl = timeline(POURINGCUP), cues = POURINGCUP.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_PC.LOOP && (!i || cues[i - 1].t <= c.t)), "P/C cue berurutan");
+  assert.equal(cues.filter((c) => c.k === "sand").length, 2, "mengeruk sekali per siklus");
+  assert.equal(tl.camera.length, ANIM_PC.steps.length + 1, "P/C kamera: tiap bagian + awal siklus 2");
+  assert.equal(tl.sectionOn.length, ANIM_PC.steps.filter((s) => s[4]).length, "P/C penampang sekali per adegan dalam");
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -98,4 +121,8 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.sectionOn.length, A.steps.filter((s) => s[4]).length, "penampang sekali per adegan dalam");
 }
 
+{ // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
+}
 console.log("anim3d ok");

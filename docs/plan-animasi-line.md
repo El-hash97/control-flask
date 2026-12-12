@@ -32,6 +32,10 @@ Konteks dari spec: flask kosong kembali dari Barashi ke Mould M/C (T11). Cope da
 
 **Perlu dikonfirmasi ulang: letak pola.** Di video, yang turun dari atas adalah 24 kaki squeeze, dan petak-petak di `flask isi.jpg` cocok dengan bekas kaki itu. Model sekarang membaca "pola di atas" sebagai petak kaki tersebut, sedangkan pola produk (blok mesin) ditaruh **di meja bawah**. Pola di bawah ini disimpulkan dari foto dan video, belum pernah terlihat langsung.
 
+**Jawaban pengguna (2026-12-12):** cope = flask atas, drag = flask bawah. Untuk drag, pola ada di squeeze head dan rongga terbentuk di muka atas. Untuk cope, pola tetap di meja bawah dan rongga ada di muka bawah.
+Di model, siklus drag memakai pelat pola drag (perkiraan: tebal 20 mm, naik 150 mm saat diam) yang digantung di bawah kaki squeeze. Pelat itu turun bersama naiknya meja, sementara meja tidak berpola.
+Mould M/C tetap beroda (dikonfirmasi 2026-12-09). Sesudahnya flask berjalan di atas rol tanpa roda, sesuai jawaban 2026-12-12; perbedaan ini **perlu dicek**.
+
 Urutan satu siklus (16 s per setengah flask, takt nyata 48 s):
 
 | # | Bagian | Detik | Gerak |
@@ -52,7 +56,7 @@ Loop 38 s, susunannya mengikuti `referensi-blend.mp4`:
 - **4,8–36,8 s:** dua siklus kerja (lihat di bawah).
 - **36,8–38 s:** bagian terangkat dan lenyap, kembali kosong. Bila kamera sedang diputar dengan tangan, pembuka dan penutup dilewati.
 
-Siklus pertama (DRAG) kamera berkeliling per bagian dan memotong mesin di adegan 3, 5, 7; siklus kedua (COPE) memperlihatkan mesin utuh.
+Pada siklus pertama (COPE), kamera berkeliling per bagian dan memotong mesin di adegan 3, 5, dan 7. Siklus kedua (DRAG) memperlihatkan mesin utuh dengan pola di squeeze head; teks kejadian adegan 2, 5, 7, dan 8 menyesuaikan.
 
 ## Model Blender
 
@@ -106,8 +110,10 @@ Bukti: `f closing.mp4` (14 s, di folder `asset/` lokal), ditambah foto `cs jig.j
 - Stasiun berangka, dengan balok atas berwarna krem dan pagar pipa kuning di sisi operator.
 
 **Dijawab pengguna (2026-12-11):**
-- Cope dijepit lewat bush, diangkat, lalu dibalik 180° pada sumbu bush.
+- ~~Cope dijepit lewat bush, diangkat, lalu dibalik 180° pada sumbu bush.~~ Dikoreksi 2026-12-12, lihat di bawah.
 - Cope datang lebih dulu, lalu drag masuk di bawahnya.
+
+**Koreksi pengguna (2026-12-12):** cope dibalik di Drill dan di C/S Jig, sehingga sampai di F/Closing sudah dengan rongga di bawah. F/Closing hanya menutup: cope dijepit lewat bush, diangkat 450 mm (perkiraan), drag lewat di bawahnya, lalu cope diturunkan ke pin. Tabel di bawah ini masih urutan lama; langkah 4 kini "Lengan angkat", tanpa putaran.
 
 **Disimpulkan:**
 - Rongga di line menghadap ke atas (foto V/Check). Setelah dibalik, rongga cope menghadap ke bawah dan bekas kaki squeeze ada di atas.
@@ -143,8 +149,8 @@ Hasil (2026-12-11):
 Stasiun line atas sesudah Mould M/C, sebelum Drill. Belum ada foto atau video: seluruh bentuk, ukuran, dan waktu adalah perkiraan.
 Jawaban pengguna: stasiun Pouring cup, pisau putar dari atas (revisi dari usulan awal "dari bawah"). Drag diasumsikan hanya lewat.
 
-Flask datang langsung dari Mould M/C, jadi pasir masih seperti di sana: rongga produk di muka bawah, bekas kaki squeeze di muka atas.
-Cawan tuang dikeruk di muka atas (muka belakang cope). Berarti sebelum F/Closing ada pembalikan cope; di model F/Closing rongga sudah menghadap ke atas.
+Flask datang langsung dari Mould M/C, jadi pasir masih seperti di sana. Cope: rongga produk di muka bawah, bekas kaki squeeze di muka atas. Drag (koreksi 2026-12-12): rongga sudah di muka atas.
+Cawan tuang dikeruk di muka atas cope (muka belakangnya). Cope dibalik di Drill sesudah dibor. Flask berjalan di atas rol tanpa roda (2026-12-12), dan tabel memakai nama langkah lama "Flask beroda".
 
 | # | Bagian | Detik | Gerak |
 |---|---|---|---|
@@ -179,6 +185,10 @@ Jawaban pengguna: bor membuat lubang sprue di cope; drag hanya lewat. Rangka, sp
 | 7 | Spindel naik | 9,6–10 | Putaran berhenti |
 | 8 | Drag dilewati | 11,6–13,6 | Line maju: cope ke S/Cutter, drag lewat tanpa dibor |
 
+Koreksi 2026-12-12 (jawaban pengguna "sesudah dibor"): cope dibalik 180° di stasiun Drill pada sumbu bush. Pembalik berada satu jarak di hilir bor (x = −1,75 m).
+Urutannya: penjepit masuk ke bush (80 mm, 11,4–11,8 s), cope naik 700 mm, diputar 180° (12,6–13,7 s), turun ke rol dengan rongga di atas, lalu penjepit lepas (14,5–14,9 s).
+Semua ukuran pembalik diperkirakan. Drag lewat tanpa dibalik dan tanpa roda, rongganya di atas.
+
 Hasil (2026-12-11):
 - Model: `asset/3d/drill.py` menghasilkan `drill.glb`. Tes memastikan sprue sejajar cawan Pouring cup dan sprue di `f_closing.py`.
 - Gerak dan popup: `src/anim-drill.mjs`. Popup dibuka dengan klik label "Drill" di peta.
@@ -190,7 +200,10 @@ Hasil (2026-12-11):
 Stasiun line atas sesudah Drill, sebelum V/Check. Belum ada foto: bentuk, ukuran, dan waktu perkiraan.
 Jawaban pengguna: sand cutter; cope dan drag sama-sama dipotong.
 
-Perkiraan: sesudah squeeze pasir menonjol 18 mm di atas bibir flask, dengan bekas kaki squeeze di lapisan itu. Di model stasiun sebelumnya pasir digambar rata dengan bibir; selisih ini belum diselaraskan.
+Koreksi 2026-12-12: kedua setengah flask datang dengan rongga di atas (cope sudah dibalik di Drill), di atas rol tanpa roda. Pisau memotong muka atas keduanya.
+Kulit yang dipotong kini berupa lapisan rata 18 mm (perkiraan) dengan rongga dan saluran yang tembus, tanpa bekas kaki. Kalimat di bawah ini masih versi lama.
+
+Perkiraan lama: sesudah squeeze pasir menonjol 18 mm di atas bibir flask, dengan bekas kaki squeeze di lapisan itu. Di model stasiun sebelumnya pasir digambar rata dengan bibir; selisih ini belum diselaraskan.
 Pisau datar 1040 mm digantung dua silinder pada kereta portal yang berjalan searah Y (belakang → depan), sehingga pasir lebih terdorong jatuh dari tepi depan flask ke talang dan bak. Cawan dan sprue cope ikut terpotong rata di bibir.
 
 | # | Bagian | Detik | Gerak |
@@ -239,6 +252,8 @@ Hasil (2026-12-12):
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.
+
+Belum dibuat: stasiun C/S Jig, termasuk pembalikan cope kedua (jawaban 2026-12-12) yang membawa rongga cope ke bawah sebelum F/Closing.
 
 `anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: C/S Jig → Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
 

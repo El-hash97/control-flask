@@ -284,22 +284,23 @@ Stasiun sesudah F/Closing. Closed mould dituang molten iron dari ladle yang terg
 
 Terlihat di foto (`pouring1 (1..4).jpg`, `IMG_20261201_075242.jpg`): ladle bertutup dengan spout, bail bernomor "10" pada hook chain hoist, handwheel di gearbox untuk memiringkan ladle, deretan closed mould di bawah hood berjaring yang menyala jingga, pouring cup yang menyala sesudah dituang.
 Disimpulkan: hoist berjalan di monorail di atas pouring line; trunnion ladle diputar oleh worm gear dari handwheel; ladle dimiringkan sebagian di atas, diturunkan, lalu dimiringkan penuh sampai spout tepat di atas pouring cup; logam turun lewat sprue dan runner dan mengisi cavity dari bawah.
-Perkiraan: semua ukuran (pitch 1,6 m, sumbu trunnion 1,35 m di atas lantai line, turun 300 mm, miring 40° lalu 50°, rasio handwheel 12:1, bibir spout 200 mm di atas mould) dan semua waktu. Di lapangan ladle digeser di monorail dari mould ke mould; di animasi line yang maju satu pitch supaya loop menyambung. Video transfer car belum dipakai.
+Koreksi pengguna 2026-12-12 (foto operator menuang): ladle tergantung di samping flask (lorong operator), tidak di atasnya, dan sejajar tinggi mould; tutup ladle hanya setengah belakang; handwheel di belakang ladle. Karena pouring cup tetap di tengah lebar flask (y = 0, sama dengan stasiun sebelumnya), spout dibuat panjang (880 mm dari sumbu trunnion) supaya menjangkau cup dari samping, seperti spout di foto.
+Perkiraan: semua ukuran (pitch 1,6 m, sumbu trunnion 848 mm di luar sumbu line dan 1,06 m di atas dasar mould saat menuang, turun 150 mm, miring 25° lalu 40°, rasio handwheel 12:1, bibir spout 100 mm di atas mould) dan semua waktu. Di lapangan ladle digeser di monorail dari mould ke mould; di animasi line yang maju satu pitch supaya loop menyambung. Video transfer car belum dipakai.
 
 | # | Bagian | Detik | Gerak |
 |---|---|---|---|
 | 1 | Pouring line | 0–2,2 | Line maju satu pitch; mould berikutnya berhenti di bawah ladle |
 | 2 | Chain hoist | 2,0–3,0 | Ladle tegak tergantung di hook |
-| 3 | Handwheel | 3,0–4,2 | Ladle dimiringkan 40° di atas mould |
-| 4 | Hoist down | 4,3–5,5 | Ladle turun 300 mm |
-| 5 | Molten iron | 5,6–6,3 | Ladle miring 50°; aliran mulai 6,15 |
+| 3 | Handwheel | 3,0–4,2 | Ladle dimiringkan 25° di samping mould |
+| 4 | Hoist down | 4,3–5,5 | Ladle turun 150 mm, sejajar mould |
+| 5 | Molten iron | 5,6–6,3 | Ladle miring 40°; aliran mulai 6,15 |
 | 6 | Sprue | 7,0 | Logam turun lewat sprue ke runner (penampang) |
 | 7 | Cavity fill | 6,35–10,85 | Cavity terisi dari bawah sampai pouring cup penuh (penampang) |
-| 8 | Ladle back | 10,9–12,8 | Ladle ditegakkan ke 40°, aliran putus, hoist naik |
+| 8 | Ladle back | 10,9–12,8 | Ladle ditegakkan ke 25°, aliran putus, hoist naik |
 | 9 | Poured mould | 12,9–16 | Ladle tegak kembali; pouring cup menyala |
 
 Hasil (2026-12-12):
-- Model: `asset/3d/pouring.py` + `asset/3d/line.py` menghasilkan `pouring.glb` (census ok, 270 solid; cek tabrakan: mould lewat di bawah ladle tegak, jalur miring-turun-miring terhadap mould dan rangka, ladle terhadap bail; bibir spout di atas pouring cup). Logam cair dirakit dari bentuk rongga yang sama dengan pasir (`pocket`, runner, sprue, cup) dikurangi core.
+- Model: `asset/3d/pouring.py` + `asset/3d/line.py` menghasilkan `pouring.glb` (census ok, 272 solid; cek tabrakan: mould lewat di samping ladle tegak, jalur miring-turun-miring terhadap mould dan rangka, ladle terhadap bail; badan ladle tidak pernah di atas flask; bibir spout di atas pouring cup). Logam cair dirakit dari bentuk rongga yang sama dengan pasir (`pocket`, runner, sprue, cup) dikurangi core.
 - Gerak dan popup: `src/anim-pouring.mjs`. Popup dibuka dengan klik label "Pouring Line A" atau "Pouring Line B" di peta.
 - Video: `asset/3d/pouring.mp4` (`MESIN=pouring`), suara dari `asset/3d/pouring-timeline.json` dengan bunyi baru `pour`.
 

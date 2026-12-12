@@ -275,7 +275,7 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
   pouring: animDlg("pouring", { title: "Pouring",
     legend: [["Frame", "#d6d2c1"], ["Bail", "#e98a4f"], ["Ladle", "#8f8c87"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
     ask: "Bagaimana molten iron dituang ke mould?",
-    intro: "Closed mould dari F/Closing maju di pouring line sampai pouring cup-nya di bawah ladle. Ladle bertutup tergantung di bail pada hook chain hoist. Handwheel memiringkan ladle, hoist menurunkannya, lalu molten iron mengalir dari spout ke pouring cup, turun lewat sprue dan runner, dan mengisi cavity dari bawah.",
+    intro: "Closed mould dari F/Closing maju di pouring line. Ladle di hook chain hoist tergantung di samping flask; handwheel di belakangnya memiringkan ladle, hoist menurunkannya sejajar mould, lalu molten iron mengalir dari spout ke pouring cup dan mengisi cavity dari bawah.",
     aria: "Animasi 3D stasiun Pouring: closed mould di pouring line, chain hoist di monorail, ladle di bail dengan handwheel, aliran molten iron ke pouring cup, dan hood",
     note: "Dipercepat: 16 detik per mould. Ladle, hoist, dan hood dari foto; di animasi line yang maju, di lapangan ladle digeser di monorail. Ukuran, sudut, dan waktu adalah perkiraan." }),
 });

@@ -231,6 +231,7 @@ export function sfx(ctx, out) {
     stop: () => tone(t, 90, 0.03, 0.04),
     squeeze: () => tone(t, 55, 0.07, 0.08),
     release: () => noise(t, 0.3, 900, 900, 0.6, 0.03 * 1.6, 0.03, 0.27),
+    pour: () => { noise(t, d, 700, 700, 0.5, 0.03 * 1.3, 0.2, 0.3); hum(t, d, 40, 0.015, "sine", 0.2, 0.3); rattle(t, d, grains, 0.008); },
   })[k]();
 }
 

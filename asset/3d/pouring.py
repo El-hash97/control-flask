@@ -1,0 +1,218 @@
+# Model stasiun Pouring (pouring line) untuk popup animasi (src/anim-pouring.mjs). Target: Blender 5.2 LTS, Python 3.13.
+#   blender --background --factory-startup --python-exit-code 1 --python asset/3d/pouring.py -- --out asset/3d [--sheet]
+# Keluaran: pouring.glb (meter, Y-up) dan, dengan --sheet, sheet0..5.png (6 tampak).
+#
+# Sumbu sama dengan mould_mc.py: X = arah line (mould datang dari +X), -Y = sisi operator, Z = atas, z=0 = dasar drag di rel.
+# Terlihat di foto ("pouring1 (1..4).jpg", IMG_20261201_075242 di folder asset/ lokal): closed mould berderet rapat di pouring
+# line, hood berjaring di sisi belakang; ladle bertutup dengan spout, digantung bail di hook chain hoist, dimiringkan dengan
+# handwheel di gearbox sisi operator; pouring cup menyala sesudah dituang. Dari pengguna (2026-12-12): logam cair dituang ke
+# pouring cup dengan ladle yang bergantung di hoist; stasiun tanpa orang. Closed mould = F/Closing (cope dibalik duduk di drag).
+# Penyederhanaan: line maju satu pitch per mould dan ladle tetap di satu tempat (di lapangan ladle digeser di monorail).
+# Ukuran, sudut, dan waktu = perkiraan.
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/drag (sama dengan stasiun sebelumnya)
+
+# ---------- parameter (mm)
+FLOOR = -700
+PITCH = 1600                            # pouring line: closed mould hampir bersentuhan (foto)
+X_L = CUP_X                             # ladle tepat di atas pouring cup mould di stasiun
+Y_T, Z_T, DROP = -585, 1346, 300        # sumbu trunnion saat hoist di atas; hoist menurunkannya DROP untuk menuang
+TILT_PRE, TILT = 40, 50                 # ladle dimiringkan di atas (belum menuang), lalu dimiringkan penuh sesudah turun (°)
+LIP = (0, 565, 290)                     # bibir spout di bingkai ladle (origin = sumbu trunnion)
+HW = (560, -370, -60)                   # pusat handwheel di bingkai bail; sumbunya Y
+RATIO = 12                              # putaran handwheel per putaran trunnion (worm gear)
+HOOK_TOP, HOIST_Z, BEAM_Z = 1420, 3000, 3300   # ujung atas hook (bingkai bail), dasar badan hoist, dasar I-beam monorail
+MELT_TOP = 2 * FLASK_H - 16             # logam cair penuh: 16 mm di bawah bibir pouring cup
+MELT_BOT = FLASK_H - DRAG_D             # dasar cavity drag: logam naik dari sini
+RUNNER_TOP = FLASK_H + RUNNER_Z         # dasar sprue = atas runner di cope tertutup
+PROF_Y = 1                              # bidang skema 2D (tampak depan), di samping bidang potong 3D
+
+
+FLIP = Matrix.Translation(Vector((0, 0, 2 * FLASK_H)) * MM) @ Matrix.Rotation(math.pi, 4, "Y")  # cope: 180° pada sumbu Y, duduk di drag
+
+
+def flip_onto(src, dst):  # x -> -x, z -> 2*FLASK_H - z, seperti F/Closing
+    for b, mat in PARTS.pop(src):
+        b.transform(FLIP)
+        put(dst, mat, b)
+
+
+def flipped(bm):
+    bm.transform(FLIP)
+    return bm
+
+
+def yz_prism(pts, x0, x1):  # prisma dengan profil (y, z) memanjang searah X
+    bm = loft([(x0, pts), (x1, pts)])
+    bm.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    return bm
+
+
+# ---------- closed mould (= F/Closing sesudah ditutup): drag beroda di rel, cope terbalik di atasnya, core di antaranya
+M = "mould"
+flask_half(M)
+flask_half("tmp")
+flip_onto("tmp", M)
+put(M, "sand", drag_up())
+put("tmp", "sand", cope_up())
+flip_onto("tmp", M)
+core_z0 = FLASK_H - DRAG_D + 5
+core = fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in BORES])
+put(M, "core_sand", core.copy())
+put(M, "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])  # guide pin
+put(M, "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
+drag_wheels()
+
+# logam cair = rongga yang sama dengan pasir (line.py drag_up/cope_up): cavity drag + cope di sekeliling core, runner, sprue,
+# pouring cup; dirakit dari bentuk rongganya, bukan pasir dikurangi pasir (muka cope dan drag berimpit di bidang pisah)
+cx = -CUP_X
+put("melt", "lamp_melt", cut(fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D), flipped(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D)),
+                                  flipped(pocket(CAV_X - 10, 455, -32, 32, RUNNER_Z, FLASK_H, 3)),
+                                  flipped(cyl(cx, 0, CUP_D - 10, SPRUE_R, FLASK_H - RUNNER_Z - CUP_D + 20, seg=32)),
+                                  flipped(turn([(CUP_R0, -20), (CUP_R0, 0), (CUP_R1, CUP_D)], (cx, 0, 0), seg=36))),
+                             core, box(-600, 600, -600, 600, MELT_TOP, 2 * FLASK_H + 100)))
+put("stream", "lamp_melt", cyl(0, 0, -1000, 16, 1000, seg=16))  # aliran dari bibir spout ke bawah, panjang 1 m (diregang animasi)
+
+# ---------- ladle (origin = sumbu trunnion, spout ke +Y): badan berlapis refraktori, tutup bundar, spout, pena trunnion
+L = "ladle"
+put(L, "ladle", turn([(1, -560), (290, -560), (340, 250), (352, 254), (352, 300), (1, 300)], seg=48))
+put(L, "ladle", cyl(0, 0, 300, 358, 28, seg=48, b=4))                                   # tutup
+put(L, "ladle", yz_prism([(250, 100), (565, 262), (565, 300), (250, 300)], -70, 70))    # spout
+put(L, "dark", turn([(330, -70), (346, -60), (346, 60), (330, 70)], seg=48))             # sabuk trunnion
+put(L, "dark", cyl(300, 0, 0, 50, 140, "x", 24), cyl(-440, 0, 0, 50, 140, "x", 24))      # pena trunnion
+put(L, "steel", box(-180, 180, -14, 14, 370, 386, 3), *[box(x - 10, x + 10, -14, 14, 326, 372) for x in (-170, 170)])  # pegangan tutup
+
+# bail + hook + gearbox (tidak ikut miring); handwheel = node sendiri, berputar pada sumbunya
+B = "bail"
+put(B, "orange", box(442, 482, -60, 60, -90, 1000, 4), box(-482, -442, -60, 60, -90, 1000, 4))           # lengan
+put(B, "orange", box(-540, 540, -70, 70, 950, 1060, 6))                                                 # palang atas
+put(B, "orange", cut(cyl(-18, 0, 1110, 55, 36, "x", 28), cyl(-30, 0, 1110, 32, 60, "x", 20)))           # mata hook
+put(B, "dark", cyl(482, 0, 0, 72, 38, "x", 28, 3), cyl(-520, 0, 0, 72, 38, "x", 28, 3))                 # rumah bantalan trunnion
+put(B, "cast", box(482, 600, -230, 100, -140, 140, 8))                                                  # gearbox worm
+put(B, "chrome", cyl(HW[0], -350, HW[2], 22, 120, "y", 16))                                             # poros handwheel
+put(B, "steel", tube([(0, 0, HOOK_TOP), (0, 0, 1210), (-40, 0, 1135), (0, 0, 1092), (42, 0, 1130), (48, 0, 1180)], 13, 12))  # hook
+put(B, "steel", cyl(0, 0, HOOK_TOP - 10, 34, 60, seg=20))                                               # blok hook
+H = "hwheel"
+put(H, "steel", cut(cyl(0, -14, 0, 270, 28, "y", 56), cyl(0, -20, 0, 250, 40, "y", 56)), cyl(0, -20, 0, 45, 40, "y", 20))
+for a in (0, 60, 120):
+    sp = box(-252, 252, -8, 8, -12, 12)
+    sp.transform(Matrix.Rotation(math.radians(a), 4, "Y"))
+    put(H, "steel", sp)
+put(H, "black", cyl(0, -94, 260, 16, 80, "y", 16))                                                      # kenop
+put("chain", "steel", cyl(0, 0, -1000, 14, 1000, seg=12))                                               # rantai hoist, 1 m (diregang)
+
+# ---------- bagian diam (urutan muncul di pembuka: anim-pouring.mjs)
+put("s_floor", "floor", prism(rrect(5300, 3300, 60), FLOOR - 70, FLOOR))
+put("s_floor", "yellow", *[box(-2500, 2500, y - 22, y + 22, FLOOR, FLOOR + 3) for y in (-1480, 1480)], *[box(x - 22, x + 22, -1457, 1457, FLOOR, FLOOR + 3) for x in (-2500, 2500)])
+rollers("s_roll", -2600, 2600, FLOOR, (-2200, -1000, 1000, 2200))
+S = "s_hood"  # hood exhaust berjaring di sisi belakang line, miring ke arah operator (foto)
+A0, B0, N0 = Vector((390, 1000)), Vector((1300, 2350)), Vector((-1350, 910)).normalized() * 40
+put(S, "dark", yz_prism([tuple(A0), tuple(B0), tuple(B0 + N0), tuple(A0 + N0)], -2650, 2650))
+put(S, "dark", box(-2650, 2650, 1270, 1500, 2350, 2400), box(-2650, 2650, 1460, 1500, 300, 2350))
+put(S, "dark", box(-2650, 2650, 380, 400, 760, 1010))                                                  # rok depan
+put(S, "steel", *[box(x - 6, x + 6, 366, 380, 770, 1000) for x in range(-2600, 2601, 100)])            # jaring
+put(S, "steel", cyl(-2650, 330, 1060, 30, 5300, "x", 16))                                               # pipa depan
+S = "s_mono"  # I-beam monorail di atas sisi operator, digantung dua tiang di ujung lantai
+put(S, "steel", box(-2650, 2650, Y_T - 90, Y_T + 90, BEAM_Z, BEAM_Z + 20), box(-2650, 2650, Y_T - 8, Y_T + 8, BEAM_Z + 20, BEAM_Z + 180),
+    box(-2650, 2650, Y_T - 90, Y_T + 90, BEAM_Z + 180, BEAM_Z + 200))
+for x in (-2450, 2450):
+    put(S, "cream", box(x - 80, x + 80, -1080, -920, FLOOR, BEAM_Z + 260, 4), cbox(x, -1000, FLOOR + 12, 300, 300, 24, 4),
+        box(x - 60, x + 60, -1080, Y_T + 90, BEAM_Z + 200, BEAM_Z + 260, 3))
+S = "s_hoist"  # chain hoist listrik di trolley monorail
+put(S, "yellow", box(X_L - 230, X_L + 230, Y_T - 170, Y_T + 170, HOIST_Z, HOIST_Z + 240, 10),
+    cyl(X_L + 230, Y_T, HOIST_Z + 120, 110, 190, "x", 32, 6), cyl(X_L - 290, Y_T, HOIST_Z + 120, 100, 60, "x", 32, 6))
+put(S, "dark", box(X_L - 200, X_L + 200, Y_T + 95, Y_T + 110, HOIST_Z + 240, BEAM_Z + 120, 3), box(X_L - 200, X_L + 200, Y_T - 110, Y_T - 95, HOIST_Z + 240, BEAM_Z + 120, 3))
+put(S, "dark", *[cyl(x, Y_T + y, BEAM_Z + 60, 40, 50, "y", 20) for x in (X_L - 120, X_L + 120) for y in (30, -80)])  # roda trolley di flens
+put(S, "dark", cbox(X_L, Y_T, HOIST_Z - 20, 90, 90, 40, 4))                                              # pemandu rantai
+
+halves("mould", "melt", "wheel_bkt")
+check_census()
+
+# ---------- jarak bebas sepanjang lintasan
+static = tree("s_")
+
+
+def placed(n, m):  # node n dipindah matriks m (bingkai mm)
+    bms = []
+    for b, _ in PARTS[n]:
+        c = b.copy()
+        c.transform(m)
+        bms.append(c)
+    bm = join(*bms)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    return BVHTree.FromBMesh(bm, epsilon=0)
+
+
+def at(tilt=0, drop=0):  # bingkai bail dan ladle di stasiun
+    o = Matrix.Translation(Vector((X_L, Y_T, Z_T - drop)) * MM)
+    return o, o @ Matrix.Rotation(math.radians(-tilt), 4, "X")
+
+
+def rig(tilt=0, drop=0):
+    o, t = at(tilt, drop)
+    return [placed("ladle", t), placed("bail", o), placed("hwheel", o @ Matrix.Translation(Vector(HW) * MM))]
+
+
+def vs(lab, A, B):
+    for i, p in enumerate(A):
+        for j, q in enumerate(B):
+            clear(f"{lab} [{i},{j}]", p, q)
+
+
+up = rig()
+for x in range(-2 * PITCH, 2 * PITCH + 1, 100):  # mould di rel (diuji 1 mm di atasnya) lewat di bawah ladle yang tegak di atas
+    vs(f"mould x={x}", [tree("mould", x, 0, 1), gear_tree(x, 1)], [static, *up])
+here = [tree("mould", x) for x in (-PITCH, 0, PITCH)]
+for k in range(0, 21):  # miring di atas, turun, miring penuh; kembali dengan jalan yang sama
+    vs(f"miring atas {k}/20", rig(TILT_PRE * k / 20), [static, *here])
+    vs(f"turun {k}/20", rig(TILT_PRE, DROP * k / 20), [static, *here])
+    vs(f"miring tuang {k}/20", rig(TILT_PRE + (TILT - TILT_PRE) * k / 20, DROP), [static, *here])
+for k in range(0, 26):  # ladle tidak menabrak bail dan gearbox selama miring
+    o, t = at(TILT * k / 25)
+    clear(f"ladle vs bail {k}/25", placed("ladle", t), placed("bail", o))
+assert not hits, "tabrakan:\n" + "\n".join(hits)
+
+# bibir spout saat menuang tepat di atas pouring cup, dan aliran jatuh ke dalamnya
+lip = at(TILT, DROP)[1] @ (Vector(LIP) * MM) / MM
+assert abs(lip.x - CUP_X) < 1 and abs(lip.y) < 3 and 150 < lip.z - 2 * FLASK_H < 250, f"bibir spout {lip}"
+lip_pre = at(TILT_PRE, DROP)[1] @ (Vector(LIP) * MM) / MM
+assert lip_pre.z > lip.z + 60, "ladle sudah menuang sebelum dimiringkan penuh"
+print(f"bibir spout {lip.x:.0f}, {lip.y:.0f}, {lip.z:.0f}; sebelum miring penuh z {lip_pre.z:.0f}")
+
+
+# ---------- skema 2D: potongan y=PROF_Y (tampak depan) sebagai persegi [x0, x1, z0, z1]
+def strips(bm, x0=-500, x1=500, step=2):
+    bm = bm.copy()
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    t = BVHTree.FromBMesh(bm)
+
+    def spans(x):
+        z, hit = -1.0, []
+        while (h := t.ray_cast(Vector((x * MM + 1e-5, PROF_Y * MM, z)), Vector((0, 0, 1)))[0]):
+            hit.append(round(h.z / MM))
+            z = h.z + 1e-5
+        return tuple(zip(hit[0::2], hit[1::2]))
+    out, run = [], None
+    for x in [*range(x0, x1 + 1, step), None]:
+        s = spans(x) if x is not None else None
+        if run and s != run[1]:
+            out += [[run[0] - step // 2, (x if x is not None else x1 + step) - step // 2, a, b] for a, b in run[1]]
+            run = None
+        if s and not run:
+            run = (x, s)
+    return out
+
+
+objs, tris = make_objects()
+objs["mould"]["data"] = json.dumps({"melt": strips(PARTS["melt"][0][0]), "core": strips(core)}, separators=(",", ":"))
+export_glb(f"{OUT}/pouring.glb")
+print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tris} segitiga")
+
+if "--sheet" in argv:
+    sheet(objs, (), [("mould", 0, 0, 0), ("mould", PITCH, 0, 0), ("mould", -PITCH, 0, 0), ("melt", -PITCH, 0, 0),
+                     ("ladle", X_L, Y_T, Z_T), ("bail", X_L, Y_T, Z_T), ("hwheel", X_L + HW[0], Y_T + HW[1], Z_T + HW[2]),
+                     ("chain", X_L, Y_T, HOIST_Z)], scale=6.2, center_z=1.3)

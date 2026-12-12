@@ -45,6 +45,7 @@ def score(mix, tl):
         "stop": lambda t, d: mix.put(t, thud(90, 0.04, 0.3), 0.03),
         "squeeze": lambda t, d: mix.put(t, thud(55, 0.08, 0.45), 0.07),  # hantaman berat
         "release": lambda t, d: mix.put(t, puff(1.0), 0.03),  # udara dilepas
+        "pour": lambda t, d: (mix.put(t, hiss(d, fc=700), 0.03), mix.put(t, rumble(d, lambda u: 40, 1.0), 0.015), mix.put(t, rattle(d, rate=25, f=1500, seed=3), 0.008)),  # logam cair
     }
     for c in tl["cues"]:
         sound[c["k"]](c["t"], c["d"])

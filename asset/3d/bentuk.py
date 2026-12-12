@@ -25,8 +25,9 @@ MATS = {
     "lamp_r": ((.55, .03, .02), 0, .3), "lamp_y": ((.65, .38, .03), 0, .3), "lamp_g": ((.03, .42, .12), 0, .3), "lamp_w": ((.80, .78, .70), 0, .3),
     "cut_steel": ((.60, .10, .06), 0, .8), "cut_sand": ((.17, .19, .215), 0, 1), "cut_bronze": ((.90, .52, .14), 0, .7),
     "core_sand": ((.42, .20, .07), 0, 1), "cut_core": ((.75, .42, .18), 0, 1),
+    "ladle": ((.30, .29, .27), .3, .7), "lamp_melt": ((.95, .32, .04), 0, .35),  # lamp_*: mesh sendiri, menyala di animasi
 }
-CUT = {"sand": "cut_sand", "bronze": "cut_bronze", "chrome": "chrome", "core_sand": "cut_core"}  # warna muka potong; lainnya cut_steel. Poros tidak diarsir
+CUT = {"sand": "cut_sand", "bronze": "cut_bronze", "chrome": "chrome", "core_sand": "cut_core", "lamp_melt": "lamp_melt"}  # warna muka potong; lainnya cut_steel. Poros tidak diarsir
 
 
 # ---------- bentuk dasar: tiap fungsi mengembalikan satu solid bmesh

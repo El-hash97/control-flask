@@ -118,7 +118,7 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 for (const l of layout.labels) {
   const big = !stations.includes(l);
   // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
-  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter", "V/ Check": "vcheck", "C/S Jig": "csjig" }[l.text];
+  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter", "V/ Check": "vcheck", "C/S Jig": "csjig", "Pouring Line A": "pouring", "Pouring Line B": "pouring" }[l.text];
   const anim = key ? ` data-anim="${key}" role="button" tabindex="0" aria-label="${l.text.replace("/ ", "/")}: buka animasi proses 3D"` : "";
   const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
   out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
@@ -205,7 +205,7 @@ G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el
 
 const strip = (src) => src.replace(/^export /gm, "").replace(/^import .*$/gm, ""); // import antar modul: semua sudah satu skrip
 
-// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs, src/anim-vcheck.mjs, src/anim-csjig.mjs); isinya sama, teksnya per mesin
+// popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs, src/anim-vcheck.mjs, src/anim-csjig.mjs, src/anim-pouring.mjs); isinya sama, teksnya per mesin
 const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id="dlg-anim-${key}" class="dlg-anim" aria-labelledby="anim-title-${key}"><form method="dialog">
   <header><div><h2 id="anim-title-${key}">${title}</h2>
       <ul class="an-legend">${legend.map(([n, c]) => `<li style="--c:${c}">${n}</li>`).join("")}</ul></div>
@@ -272,6 +272,12 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     intro: "Core set dirakit di core jig yang miring di sisi operator, lalu jig didatarkan. Gripper setter di frame kuning mengangkat core, membawanya ke atas drag di line, dan menurunkannya ke cavity. Satu pitch kemudian cope dibalik 180° supaya cavity-nya di bawah untuk F/Closing.",
     aria: "Animasi 3D stasiun C/S Jig: core jig dengan lever, frame kuning dengan carriage dan gripper setter, drag di rail, dan cope flipper",
     note: "Dipercepat: 16 detik per pasang flask. Jig, guard rail, dan frame kuning dari foto; ukuran dan waktu adalah perkiraan." }),
+  pouring: animDlg("pouring", { title: "Pouring",
+    legend: [["Frame", "#d6d2c1"], ["Bail", "#e98a4f"], ["Ladle", "#8f8c87"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
+    ask: "Bagaimana molten iron dituang ke mould?",
+    intro: "Closed mould dari F/Closing maju di pouring line sampai pouring cup-nya di bawah ladle. Ladle bertutup tergantung di bail pada hook chain hoist. Handwheel memiringkan ladle, hoist menurunkannya, lalu molten iron mengalir dari spout ke pouring cup, turun lewat sprue dan runner, dan mengisi cavity dari bawah.",
+    aria: "Animasi 3D stasiun Pouring: closed mould di pouring line, chain hoist di monorail, ladle di bail dengan handwheel, aliran molten iron ke pouring cup, dan hood",
+    note: "Dipercepat: 16 detik per mould. Ladle, hoist, dan hood dari foto; di animasi line yang maju, di lapangan ladle digeser di monorail. Ukuran, sudut, dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
@@ -395,6 +401,7 @@ ${ANIM_DLG().drill}
 ${ANIM_DLG().scutter}
 ${ANIM_DLG().vcheck}
 ${ANIM_DLG().csjig}
+${ANIM_DLG().pouring}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -442,6 +449,7 @@ ${ANIM_DLG().csjig}
 <script type="text/plain" id="glb-scutter">${packed("./asset/3d/s-cutter.glb")}</script>
 <script type="text/plain" id="glb-vcheck">${packed("./asset/3d/v-check.glb")}</script>
 <script type="text/plain" id="glb-csjig">${packed("./asset/3d/c-s-jig.glb")}</script>
+<script type="text/plain" id="glb-pouring">${packed("./asset/3d/pouring.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -467,7 +475,8 @@ ${strip(read("./src/anim-drill.mjs"))}
 ${strip(read("./src/anim-scutter.mjs"))}
 ${strip(read("./src/anim-vcheck.mjs"))}
 ${strip(read("./src/anim-csjig.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG } };
+${strip(read("./src/anim-pouring.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING } };
 })();
 ${read("./src/app.js")}
 </script>

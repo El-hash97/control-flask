@@ -9,6 +9,7 @@ import { DRILL, drPose, DR, KDR, ANIM_DR } from "../src/anim-drill.mjs";
 import { SCUTTER, scPose, SC, KSC, ANIM_SC } from "../src/anim-scutter.mjs";
 import { VCHECK, vcPose, VC, VC_GUN, ANIM_VC } from "../src/anim-vcheck.mjs";
 import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
+import { POURING, poPose, PO, ANIM_PO } from "../src/anim-pouring.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -54,7 +55,7 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A, POURING.A]) {
   assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
@@ -211,6 +212,34 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.sectionOn.length, ANIM_CS.steps.filter((s) => s[4]).length, "C/S Jig penampang sekali per adegan dalam");
   assert.ok(KCS.index.length === 4);
 }
+{ // Pouring = pouring.py + line.py; ladle hanya bergerak di jalan yang dicek tabrakannya, logam hanya mengalir dari ladle yang turun dan miring penuh
+  const py = ["line.py", "pouring.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
+  const env = {}; // konstanta Python sederhana (angka dan + - * / dari konstanta sebelumnya), termasuk A, B = 1, 2
+  for (const [, names, vals] of py.matchAll(/^([A-Z_][A-Z0-9_, ]*?) = ([-\w.,*+/ ]+?)\s*(?:#|$)/gm)) {
+    const ns = names.split(",").map((x) => x.trim()), vs = vals.split(",");
+    if (ns.length === vs.length) ns.forEach((k, i) => { try { env[k] = Function(...Object.keys(env), `return ${vs[i]}`)(...Object.values(env)); } catch { /* bukan angka */ } });
+  }
+  const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
+  const tup = (k) => py.match(new RegExp(`^${k} = \\(([-\\d, ]+)\\)`, "m"))[1].split(",").map((v) => +v);
+  for (const [v, k] of [[PO.pitch, "PITCH"], [PO.xl, "CUP_X"], [PO.yt, "Y_T"], [PO.zt, "Z_T"], [PO.drop, "DROP"], [PO.hoistZ, "HOIST_Z"], [PO.hookTop, "HOOK_TOP"],
+    [PO.tilt / 1000, "TILT"], [PO.pre * PO.tilt / 1000, "TILT_PRE"], [PO.ratio / 1000, "RATIO"], [PO.flaskH, "FLASK_H"], [PO.melt[0], "MELT_BOT"], [PO.melt[1], "MELT_TOP"], [PO.runner, "RUNNER_TOP"]])
+    assert.ok(near(v, n(k)), `Pouring ${k} ≠ model`);
+  assert.deepEqual([PO.lip, PO.hw].map((a) => a.map((v) => Math.round(v * 1000))), [tup("LIP"), tup("HW")], "bibir spout / handwheel ≠ model");
+  for (let t = 0; t < ANIM_PO.T; t += 0.01) {
+    const s = poPose(t), u = poPose(t + 0.01), at = `Pouring t=${t.toFixed(2)}`;
+    if (s.index > 1e-9 && s.index < 1 - 1e-9) assert.ok(s.hoist === 0 && s.tilt === 0, `line maju di bawah ladle yang turun/miring: ${at}`);
+    if (s.hoist > 1e-9 && s.hoist < 1 - 1e-9) assert.ok(near(s.tilt, PO.pre), `hoist bergerak di luar sudut ${PO.pre * PO.tilt}°: ${at}`);
+    if (s.tilt > 1e-9 && s.tilt < PO.pre - 1e-9) assert.ok(s.hoist === 0, `ladle miring sebagian di bawah: ${at}`);
+    if (s.tilt > PO.pre + 1e-9) assert.ok(s.hoist === 1, `ladle miring penuh di atas: ${at}`);
+    if (s.pour) assert.ok(s.hoist === 1 && s.tilt > 0.95, `logam mengalir dari ladle yang belum siap: ${at}`);
+    if (Math.abs(u.level - s.level) > 1e-9) assert.ok(s.pour && u.pour, `cavity terisi tanpa aliran: ${at}`);
+  }
+  const a = poPose(0), b = poPose(ANIM_PO.T);
+  assert.ok(a.tilt === b.tilt && a.hoist === b.hoist && a.level === 0 && b.level === 1 && a.index === 0 && b.index === 1 && b.sB === 1, "Pouring loop: mould dituang penuh lalu line maju");
+  const tl = timeline(POURING), cues = POURING.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_PO.LOOP && (!i || cues[i - 1].t <= c.t)), "Pouring cue berurutan");
+  assert.equal(cues.filter((c) => c.k === "pour").length, 2, "satu tuang per siklus");
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -225,7 +254,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 }
 
 { // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
-  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig", "anim-pouring"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
 }
 console.log("anim3d ok");

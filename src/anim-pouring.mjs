@@ -1,0 +1,190 @@
+// Popup animasi stasiun Pouring (docs/plan-animasi-line.md): closed mould dari F/Closing maju di pouring line; ladle bertutup
+// di bail pada hook chain hoist monorail dimiringkan dengan handwheel, diturunkan, lalu menuang molten iron ke pouring cup.
+// Logam turun lewat sprue dan runner dan mengisi cavity dari bawah. Kerangka popup, suara, dan panel ada di anim3d.mjs.
+// Model: asset/3d/pouring.glb dari asset/3d/pouring.py. Dari foto pouring1; ukuran, sudut, dan waktu perkiraan.
+import { keyAt, clamp, svgPath, cueList } from "./anim3d.mjs";
+
+// ukuran gerak (m, °), sama dengan parameter di pouring.py / line.py
+export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, yt: -0.585, zt: 1.346, drop: 0.3, tilt: 50, pre: 0.8, ratio: 12, hw: [0.56, -0.37, -0.06],
+  lip: [0, 0.565, 0.29], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
+export const KPO = {
+  index: [[0, 0], [2.2, 1]],                                                                    // line maju satu pitch
+  tilt: [[3.0, 0], [4.2, PO.pre], [5.6, PO.pre], [6.3, 1], [10.9, 1], [11.5, PO.pre], [12.9, PO.pre], [14.1, 0]], // 1 = 50°
+  hoist: [[4.3, 0], [5.5, 1], [11.6, 1], [12.8, 0]],                                            // 1 = turun 300 mm
+  level: [[6.35, 0], [10.0, 0.72], [10.85, 1]],                                                 // muka logam: dasar cavity -> penuh
+};
+const PO_FLOW = [6.15, 10.9]; // aliran keluar spout: ladle hampir miring penuh sampai mulai ditegakkan
+
+export const ANIM_PO = {
+  T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
+  // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
+  steps: [
+    [0, "Pouring line", "Closed mould dari F/Closing (pouring cup di atas) maju satu pitch di rail pouring line.", "Pouring line maju 1,6 m; mould berikutnya berhenti di bawah ladle.", 0, [3.0, 1.9, 4.2], [0.6, 0.4, 0], [-0.5, 0, 0]],
+    [2.0, "Chain hoist", "Chain hoist di trolley monorail menggantung ladle lewat hook dan bail.", "Ladle tegak menggantung di hook.", 0, [1.8, 2.9, 3.6], [-0.43, 2.5, 0.5], [-0.3, 0, 0]],
+    [3.0, "Handwheel", "Handwheel memutar worm gear di gearbox; trunnion memiringkan ladle 40° sebelum turun.", "Ladle dimiringkan 40° di atas mould.", 0, [1.5, 1.6, 2.6], [0.13, 1.25, 0.9], [0, 0.05, 0.15]],
+    [4.3, "Hoist down", "Hoist menurunkan ladle 300 mm; spout tepat di atas pouring cup.", "Ladle turun; spout di atas pouring cup.", 0, [1.6, 2.2, 3.4], [-0.43, 1.5, 0.55], [-0.2, -0.2, 0]],
+    [5.6, "Molten iron", "Ladle miring 50°: molten iron mengalir dari spout ke pouring cup.", "Molten iron mengalir dari spout.", 0, [-2.1, 1.25, 0.35], [-0.43, 0.72, 0.1], [0.15, 0, 0.2]],
+    [7.0, "Sprue", "Logam turun lewat sprue ke runner di parting line, lalu masuk cavity.", "Logam turun lewat sprue dan runner.", 1, [-0.1, 0.75, 1.5], [-0.43, 0.42, 0], [0.1, 0, 0]],
+    [8.4, "Cavity fill", "Cavity drag dan cope terisi dari bawah, mengelilingi core, sampai pouring cup penuh.", "Cavity terisi dari bawah sampai pouring cup penuh.", 1, [0.3, 0.9, 2.3], [-0.05, 0.36, 0], [-0.2, 0, 0]],
+    [10.9, "Ladle back", "Ladle ditegakkan sedikit supaya aliran putus, lalu hoist mengangkatnya.", "Aliran putus; ladle naik.", 0, [2.0, 2.0, 3.4], [-0.43, 1.2, 0.5], [-0.3, 0.1, 0]],
+    [12.9, "Poured mould", "Pouring cup menyala: mould berisi molten iron mendingin di pouring line, lalu ke cooling.", "Mould sudah dituang; lanjut ke mould berikutnya.", 0, [0.2, 1.2, 0.5], [-0.43, 0.6, 0], [-0.1, 0, 0.05]],
+  ],
+  wide: [[3.9, 3.1, 8.2], [-0.1, 1.2, 0]],
+  icons: [
+    '<path d="M3 9h18v7H3z"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M10 5h4M12 3v4"/>',
+    '<path d="M3 3h18M9 3v4h6V3M12 7v5M10 14a2 2 0 1 0 4 0v-2"/>',
+    '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v6M12 14v6M4 12h6M14 12h6"/>',
+    '<path d="M12 3v12M8 11l4 4 4-4M5 20h14"/>',
+    '<path d="M4 6l9-2 3 7-9 3zM14 10c3 2 3 6 3 10"/>',
+    '<path d="M6 3h12l-4 5v8h-4V8zM6 20h12"/>',
+    '<path d="M4 4h16v16H4z"/><path d="M4 14h16" stroke-dasharray="2 2"/><path d="M4 17h16"/>',
+    '<path d="M12 21V9M8 13l4-4 4 4M6 3h12v3H6z"/>',
+    '<path d="M3 10h18v10H3zM9 10V7h2v3"/><circle cx="10" cy="6" r="1"/>',
+  ],
+};
+
+export function poPose(t) {
+  const k = (n) => keyAt(KPO[n], t), [a, b] = PO_FLOW;
+  // sA: ujung aliran turun dari bibir ke runner; sB: sesudah aliran putus, ekornya jatuh
+  return { index: k("index"), tilt: k("tilt"), hoist: k("hoist"), level: k("level"),
+    sA: clamp((t - a) / 0.2, 0, 1), sB: clamp((t - b) / 0.25, 0, 1), pour: t > a && t < b ? 1 : 0 };
+}
+
+export function cuesPO(tl) {
+  return cueList(tl, (add) => {
+    for (const m of tl.index) add(m.start, "rail", m.end - m.start);
+    for (const m of tl.hoist) { add(m.start, "cart", m.end - m.start); add(m.end, "stop"); }
+    for (const m of tl.tilt) add(m.start, "louvre"); // worm gear handwheel
+    for (const [a, b] of tl.pour) add(a, "pour", b - a);
+  });
+}
+
+const poNo = (i) => 41 + ((i % 40) + 40) % 40; // nomor flask: cope genap, drag ganjil
+
+function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) {
+  for (const [n, k, from] of [["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["hood", 0.32, [0, 0, -0.9]], ["mono", 0.5, [0, 0.9, 0]], ["hoist", 0.62, [0, 0.9, 0]]])
+    use(`s_${n}`, part(k, from));
+
+  // ladle: bail + gearbox di hook (turun-naik), ladle miring pada trunnion (sumbu x), handwheel berputar pada sumbunya
+  const rigPart = part(0.74, [0, 0.9, 0]), rig = new T3.Group(), tilt = new T3.Group(), lip = new T3.Group();
+  rigPart.add(rig);
+  use("bail", rig);
+  rig.add(tilt);
+  use("ladle", tilt);
+  lip.position.set(PO.lip[0], PO.lip[2], -PO.lip[1]);
+  tilt.add(lip);
+  const wheel = use("hwheel", rig);
+  wheel.position.set(PO.hw[0], PO.hw[2], -PO.hw[1]);
+  const chain = use("chain", rigPart), stream = use("stream"), v = new T3.Vector3();
+
+  // logam cair menyala; dipotong di tepi lantai; mould yang sedang dituang memotongnya juga di muka logam
+  let melt = null;
+  stream.traverse((o) => { if (o.isMesh) melt = o.material; });
+  melt.color.setRGB(0.12, 0.025, 0); // terang sendiri: emisi besar dipudarkan tone mapping jadi pucat
+  melt.emissive.setRGB(1, 0.36, 0.04);
+  melt.clippingPlanes = edge;
+  const level = new T3.Plane(new T3.Vector3(0, -1, 0), 0), filling = Object.assign(melt.clone(), { clippingPlanes: [...edge, level], side: T3.DoubleSide });
+
+  // closed mould di rel: k <= 0 sudah dituang, k = 1 dituang siklus ini, k >= 2 belum
+  const units = [-2, -1, 0, 1, 2, 3].map((k, i) => {
+    const g = new T3.Group(), top = new T3.Group();
+    part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
+    top.position.y = PO.flaskH;
+    g.add(top);
+    const m = pair("melt", g);
+    if (k === 1) for (const x of m) x.traverse((o) => { if (o.isMesh) o.material = filling; });
+    return { k, g, sets: [pair("mould", g, atEdge)], melt: m, wh: wheels(g), drag: label(g), cope: label(top) }; // hanya drag beroda
+  });
+
+  function apply(s, { cycle, section }) {
+    level.constant = PO.melt[0] + s.level * (PO.melt[1] - PO.melt[0]) + 0.002; // +2 mm: muka atas tidak ikut terpotong saat penuh
+    for (const u of units) {
+      const x = (u.k - s.index) * PO.pitch, cut = section && Math.abs(x) < 0.05, paint = paintAt(x);
+      const full = paint > 0.5 && (u.k <= 0 || (u.k === 1 && s.level > 0)), n = cycle + u.k - 1;
+      u.g.position.x = x;
+      for (const [a, b] of u.sets) { a.visible = !cut; b.visible = cut; }
+      u.melt[0].visible = full && !cut;
+      u.melt[1].visible = full && cut;
+      u.wh.set(x, cut);
+      for (const [L, no] of [[u.drag, 2 * n + 1], [u.cope, 2 * n]]) { L.label.visible = !cut; L.setNo(poNo(no)); L.lm.opacity = paint; }
+    }
+    const y = PO.zt - PO.drop * s.hoist, a = s.tilt * PO.tilt * Math.PI / 180;
+    rig.position.set(PO.xl, y, -PO.yt);
+    tilt.rotation.x = -a;
+    wheel.rotation.z = a * PO.ratio;
+    rig.visible = chain.visible = !section; // penampang: ladle di depan bidang potong disembunyikan, alirannya tetap
+    chain.position.set(PO.xl, PO.hoistZ, -PO.yt);
+    chain.scale.y = PO.hoistZ - y - PO.hookTop;
+    stream.visible = s.sA > 0 && s.sB < 1;
+    if (stream.visible) {
+      // bibir dari matriks lokal tilt dan rig (bingkai part = root): offset pembuka part bisa basi saat melompat waktu
+      tilt.updateMatrix();
+      rig.updateMatrix();
+      v.copy(lip.position).applyMatrix4(tilt.matrix).applyMatrix4(rig.matrix);
+      const fall = v.y - PO.runner, top = v.y - s.sB * fall, bot = v.y - s.sA * fall;
+      stream.position.set(v.x, top, v.z);
+      stream.scale.y = Math.max(top - bot, 1e-4);
+    }
+  }
+  const anchor = (i, s, section) => {
+    const y = PO.zt - PO.drop * s.hoist;
+    return [
+      [(1 - s.index) * PO.pitch + 0.45, 0.32, 0.52], [PO.xl, PO.hoistZ + 0.12, -PO.yt + 0.17], [PO.xl + PO.hw[0], y + PO.hw[2] + 0.27, -PO.yt - PO.hw[1]],
+      [PO.xl, (PO.hoistZ + y + PO.hookTop) / 2, -PO.yt], [PO.xl, 0.7, 0], [PO.xl, 0.45, section ? 0 : 0.1], [0.1, 0.38, section ? 0 : 0.2],
+      [PO.xl, y - 0.2, -PO.yt + 0.36], [(1 - s.index) * PO.pitch + PO.xl + 0.08, 0.6, 0.06],
+    ][i];
+  };
+  return { apply, anchor, name: (cycle) => `FLASK ${poNo(2 * cycle)}/${poNo(2 * cycle + 1)}` };
+}
+
+// skema tampak depan, penampang y=1 mm (mm, x ke kanan = arah datang mould, y svg = -z): mould dituang di x=0 sesudah line maju.
+// Ladle, bail, dan handwheel ada di depan bidang ini: garis putus. Handwheel tampak dari depan (sumbunya tegak lurus bidang).
+function poPanel(data) {
+  const A = ANIM_PO, { P, both, rect } = svgPath, mm = (v) => v * 1000;
+  const half = [[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]];
+  const wall = both(half) + both(half.map(([x, z]) => [x, 600 - z]));
+  const rects = (list, z1 = Infinity) => list.filter((r) => r[2] < z1).map(([x0, x1, a, b]) => P(rect(x0, x1, a, Math.min(b, z1)))).join("");
+  const cav = rects(data.melt), core = rects(data.core);
+  const unit = (k) => `<g data-u="${k}"><path class="an-sand" d="${P(rect(-498, 498, 0, 600))}"/><path class="an-wh" d="${cav}"/>
+    <path class="an-melt" data-g="m${k}" d="${k === 0 ? cav : ""}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/>
+    ${[-480, 480].map((x) => `<circle class="an-st" cx="${x}" cy="60" r="60"/>`).join("")}</g>`;
+  const spokes = [0, 60, 120].map((a) => { const c = Math.cos(a * Math.PI / 180) * 250, s = Math.sin(a * Math.PI / 180) * 250; return `M${-c} ${-s}L${c} ${s}`; }).join("");
+  const svg = `<svg viewBox="-1150 -1750 2300 1880" role="img" aria-label="Skema tampak depan stasiun Pouring: closed mould terpotong di tengah, ladle di depan bidang potong, aliran molten iron ke pouring cup, dan muka logam yang naik di cavity">
+    <path class="an-bl" d="M-1150 120H1150"/>
+    ${[0, 1, 2].map(unit).join("")}
+    <path class="an-hid" data-g="chain"/><path class="an-hid" data-g="rig"/>
+    <g data-g="wheel"><circle class="an-hid" r="270"/><path class="an-hid" d="${spokes}"/></g>
+    <path class="an-ms" data-g="flow"/></svg>`;
+  const corners = [[-290, -560], [290, -560], [-352, 254], [352, 254], [-358, 328], [358, 328], [565, 262], [565, 300]]; // profil ladle (y, z)
+  const init = (sec) => {
+    const g = Object.fromEntries(["chain", "rig", "wheel", "flow", "m1"].map((n) => [n, sec.querySelector(`[data-g="${n}"]`)]));
+    const us = [0, 1, 2].map((k) => sec.querySelector(`[data-u="${k}"]`));
+    let lv = -1;
+    return (s) => {
+      us.forEach((e, k) => e.setAttribute("transform", `translate(${((k - s.index) * 1600).toFixed(1)} 0)`));
+      const z = s.level > 0 ? mm(PO.melt[0] + s.level * (PO.melt[1] - PO.melt[0])) : 0;
+      if (z !== lv) { lv = z; g.m1.setAttribute("d", z ? rects(data.melt, z) : ""); }
+      const a = s.tilt * PO.tilt * Math.PI / 180, zt = mm(PO.zt - PO.drop * s.hoist), x = mm(PO.xl);
+      const zs = corners.map(([y, h]) => -y * Math.sin(a) + h * Math.cos(a)), z0 = zt + Math.min(...zs), z1 = zt + Math.max(...zs);
+      g.rig.setAttribute("d", P(rect(x - 352, x + 352, z0, z1)) + P(rect(x - 540, x + 540, zt + 950, zt + 1060)) + P(rect(x - 482, x - 442, zt - 90, zt + 950)) + P(rect(x + 442, x + 482, zt - 90, zt + 950)));
+      g.chain.setAttribute("d", `M${x} ${-(zt + 1420)}V-1750`);
+      g.wheel.setAttribute("transform", `translate(${x + 560} ${-(zt - 60)}) rotate(${(-a * PO.ratio * 180 / Math.PI).toFixed(1)})`);
+      const on = s.sA > 0 && s.sB < 1, lipZ = zt - 565 * Math.sin(a) + 290 * Math.cos(a), fall = lipZ - mm(PO.runner);
+      g.flow.style.display = on ? "" : "none";
+      if (on) g.flow.setAttribute("d", `M${x} ${-(lipZ - s.sB * fall)}V${-(lipZ - s.sA * fall)}`);
+    };
+  };
+  return {
+    R: [ // [label, satuan, min, max, desimal, nilai]
+      ["Tilt", "°", 0, PO.tilt, 0, (s) => s.tilt * PO.tilt], ["Hoist", "mm", 0, 300, 0, (s) => s.hoist * 300],
+      ["Handwheel", "rev", 0, 1.67, 2, (s) => s.tilt * PO.tilt * PO.ratio / 360],
+      ["Fill", "%", 0, 100, 0, (s) => s.level * 100], ["Line X", "mm", 0, 1600, 0, (s) => s.index * 1600], ["Time", "s", 0, A.T, 1, (s, t) => t],
+    ],
+    rows: [["Line", KPO.index, 0, 1], ["Tilt", KPO.tilt, 0, 1], ["Hoist", KPO.hoist, 0, 1], ["Fill", KPO.level, 0, 1]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Hoist down", (s) => s.hoist > 0.999], ["Pouring", (s) => s.pour > 0], ["Full", (s) => s.level >= 1]],
+    sec: { svg, init },
+  };
+}
+
+export const POURING = { A: ANIM_PO, pose: poPose, file: "pouring", glb: "glb-pouring", data: "mould", cues: cuesPO, build: poBuild, panel: poPanel,
+  watch: { moving: ["index", "hoist", "tilt"], flags: ["pour"] } };

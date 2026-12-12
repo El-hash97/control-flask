@@ -437,8 +437,8 @@ body[data-view="iso"] .map { cursor: grab; }
 .lot text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: .02em; }
 
 /* ---- animasi proses 3D per stasiun (src/anim3d.mjs) */
-.station[data-anim] { fill: var(--forest); font-weight: 600; text-decoration: underline; text-decoration-color: var(--tomato); cursor: pointer; }
-.station[data-anim]:hover, .station[data-anim]:focus-visible { fill: var(--tomato-ink); }
+.station[data-anim], .area-label[data-anim] { fill: var(--forest); font-weight: 600; text-decoration: underline; text-decoration-color: var(--tomato); cursor: pointer; }
+.station[data-anim]:hover, .station[data-anim]:focus-visible, .area-label[data-anim]:hover, .area-label[data-anim]:focus-visible { fill: var(--tomato-ink); }
 .anim-cue { fill: var(--tomato); font-size: 10px; }
 body.anim-open > :is(header, main) * { animation-play-state: paused !important; } /* kedip NG menggambar ulang seluruh peta; GPU dipakai popup dulu */
 .dlg-anim { --paper: #fbfaf6; width: min(1280px, 96vw); max-height: 96vh; background: var(--paper); }
@@ -502,9 +502,10 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
 .an-cut .an-axis { stroke: #b9b5a6; stroke-width: 3; stroke-dasharray: 40 12 8 12; }
 .an-defs .h0 { fill: #e9a08f; } .an-defs .h1 { stroke: #a5321d; stroke-width: 6; }
 .an-defs .g0 { fill: #8b9197; } .an-defs circle { fill: #4b5359; }
-.an-hatch { fill: url(#an-h); } .an-sand { fill: url(#an-g); } .an-pat { fill: #dda64f; } .an-st { fill: #c3c8cb; } .an-or { fill: #e98a4f; } .an-ch { fill: #e6e9ea; } .an-wh { fill: #fff; } .an-core { fill: #ae7c4b; }
+.an-hatch { fill: url(#an-h); } .an-sand { fill: url(#an-g); } .an-pat { fill: #dda64f; } .an-st { fill: #c3c8cb; } .an-or { fill: #e98a4f; } .an-ch { fill: #e6e9ea; } .an-wh { fill: #fff; } .an-core { fill: #ae7c4b; } .an-melt { fill: #f7a21b; }
 .an-cut .an-hid { fill: none; stroke: #e98a4f; stroke-width: 10; stroke-dasharray: 26 16; }
 .an-cut .an-bl { stroke: #33413a; stroke-width: 14; stroke-linecap: round; }
+.an-cut .an-ms { fill: none; stroke: #f7a21b; stroke-width: 30; stroke-linecap: round; }
 .an-cut .an-fall { fill: none; stroke: #5c646a; stroke-width: 12; stroke-dasharray: 14 34; stroke-linecap: round; }
 .an-cut .an-dim path { stroke: var(--tomato-deep); stroke-width: 5; fill: none; }
 .an-dim text { fill: var(--tomato-ink); font-size: 64px; font-weight: 600; }

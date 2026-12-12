@@ -6,6 +6,8 @@
 # Sumbu: X = arah line (flask masuk dari +X, keluar ke -X), -Y = sisi operator, Z = atas, z=0 = dasar flask di rel.
 # Sumber bentuk: foto "moulding mc", "flask isi", IMG_20261203_131515, dan video VID_20261203_131020 (satu kereta berisi
 # hopper + squeeze head, flask ditekan naik dari bawah). Ukuran = perkiraan dari foto, bukan gambar teknik.
+# Dari pengguna (2026-12-12): cope = pola di meja (rongga di muka bawah); drag = pola di squeeze head, rongga di muka atas.
+# Pelat pola drag (perkiraan) digantung di bawah kaki squeeze; meja tanpa pola di siklus drag.
 import json
 import os
 import sys
@@ -31,6 +33,7 @@ PANEL_X = 1100                          # panel operator, di depan kolom kanan s
 GUIDE_X, GUIDE_Y = 700, 580             # batang pemandu filling frame
 SAND_TOL = 2                            # celah pasir-dinding
 FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]  # dalam tekan tiap kaki
+PLATE_T, DRAG_UP = 20, 150              # pelat pola drag di bawah kaki: tebal, langkah turun saat squeeze (diam = terangkat)
 
 # ---------- flask: setengah flask terbuka atas-bawah, beroda (foto flask kosong + flask isi)
 def opening(z0, z1, grow=0):
@@ -111,6 +114,15 @@ pegholes = join(*[turn([(13, -5), (9, 34), (6, 38)], (x, y, 0), seg=12) for x, y
 put("sand_mould", "sand", cut(sand(0, FLASK_H), pattern, pegholes, stamp, dents))
 put("sand_loose", "sand", sand(0, 1000))  # tinggi 1 m, diskalakan animasi ke tinggi isi
 put("hopper_sand", "sand", box(-505, 505, -405, 405, 0, 1000))
+
+# drag: rongga + lubang baut di muka atas, dibentuk pelat pola di squeeze head (bentuk sama dengan stasiun line atas: line.py)
+import line  # noqa: E402
+drag_pat = line.fuse(line.pocket(-line.CAV_X, line.CAV_X, line.CAV_Y0, line.CAV_Y1, line.DRAG_D),
+                     *[line.turn([(54, FLASK_H - line.DRAG_D - 50), (60, FLASK_H - line.DRAG_D + 2)], (x, -10, 0), seg=28) for x in line.BORES])
+put("sand_drag", "sand", cut(sand(0, FLASK_H), drag_pat))
+drag_pat.transform(Matrix.Translation(Vector((0, 0, FOOT_Z - FLASK_H)) * MM))  # muka pelat = FOOT_Z (= muka kaki)
+put("pattern_top", "steel", prism(rrect(IN_X - 30, IN_Y - 30, IN_R - 15), FOOT_Z, FOOT_Z + PLATE_T))
+put("pattern_top", "bronze", drag_pat)
 
 # ---------- kereta: hopper di x=0, squeeze head di x=+PITCH
 for s in (-1, 1):
@@ -270,7 +282,7 @@ put("door", "steel", *[cyl(-4, -24, z, 13, 120, seg=14) for z in (-60, 900)])
 bolts("door", [(x, -24, z) for x in (-1545, -1190, -795, -400, -45) for z in (-145, 1095)], 8, 8, "y")
 
 # ---------- belahan y>CUT_Y untuk adegan penampang
-halves("flask", "frame", "table", "pattern", "sand_mould", "sand_loose", "hopper", "hopper_sand", "blade")
+halves("flask", "frame", "table", "pattern", "sand_mould", "sand_drag", "pattern_top", "sand_loose", "hopper", "hopper_sand", "blade")
 
 check_census()
 
@@ -281,8 +293,8 @@ for x in range(0, PITCH + 1, 125):
     f = tree("flask", x)  # flask berjalan: meja rendah, frame diam
     for lab, o in (("meja", table_low), ("pola", pattern_low), ("frame", frame0), ("rangka", static)):
         clear(f"flask x={x} vs {lab}", f, o)
-    for part, dx in (("carriage", 0), ("hopper", 0), ("head", PITCH), ("foot", PITCH)):  # kereta bergeser di atas frame yang diam
-        c = tree(part, dx - x)
+    for part, dx, dz in (("carriage", 0, 0), ("hopper", 0, 0), ("head", PITCH, 0), ("foot", PITCH, 0), ("pattern_top", PITCH, DRAG_UP)):  # kereta bergeser di atas frame yang diam
+        c = tree(part, dx - x, 0, dz)
         clear(f"{part} x={-x} vs rangka", c, static)
         clear(f"{part} x={-x} vs frame", c, frame0)
 feet = [tree("foot", x, y, -d) for x, y, d in foot_xy]
@@ -295,8 +307,11 @@ for z in range(TABLE_LOW, TABLE_HIGH + 1, 40):  # meja naik membawa flask lalu f
     clear(f"frame z={z} vs head", fr, head0)
     for k, foot in enumerate(feet):
         clear(f"frame z={z} vs kaki {k}", fr, foot)
+    u = min(max((z - FRAME_REST) / (TABLE_HIGH - FRAME_REST), 0), 1)  # drag: pelat pola turun bersama naiknya meja (kunci feet = table)
+    clear(f"frame z={z} vs pelat pola drag", fr, tree("pattern_top", 0, 0, DRAG_UP * (1 - u)))
 assert not hits, "tabrakan:\n" + "\n".join(hits)
 pz = max(v.co.z for v in pattern.verts) / MM
+assert FOOT_Z + DRAG_UP - line.DRAG_D - 50 > F0 + FRAME_H + 4, "pola drag diam menyentuh frame saat kereta bergeser"
 assert pz + TABLE_LOW < -20, pz  # pola bebas dari flask saat meja rendah
 fx = [v.co.x for b, _ in PARTS["flask"] for v in b.verts]
 assert abs(max(fx) - min(fx) - TOP_X * MM) < 1e-5  # ukurannya sesuai yang diminta
@@ -310,10 +325,19 @@ for x in range(-500, 501, 2):
     prof.append((x, max(0, round(h.z / MM)) if h else 0))
 keep = [p for i, p in enumerate(prof) if i in (0, len(prof) - 1) or prof[i - 1][1] != p[1] or prof[i + 1][1] != p[1]]
 
+
+def flat(bm, x0, x1, down):  # profil y=0 dari atas (down) atau bawah, titik segaris mendatar dibuang
+    t = BVHTree.FromBMesh(bm)
+    pr = [(x, round(h.z / MM)) for x in range(x0, x1 + 1, 2) for h in [t.ray_cast(Vector((x * MM + 1e-5, 1e-5, 3 if down else -1)), Vector((0, 0, -1 if down else 1)))[0]] if h]
+    return [p for i, p in enumerate(pr) if i in (0, len(pr) - 1) or pr[i - 1][1] != p[1] or pr[i + 1][1] != p[1]]
+
+
+drag_top, pat_top = flat(PARTS["sand_drag"][0][0], -498, 498, True), flat(drag_pat, -330, 330, False)
+
 # ---------- objek + ekspor
 objs, tris = make_objects()
 objs["door"].location = Vector(DOOR_AT) * MM
-objs["pattern"]["data"] = json.dumps({"profile": keep, "feet": foot_xy, "blades": BLADES, "bladeP": BLADE_P, "bladeZ": BLADE_Z}, separators=(",", ":"))
+objs["pattern"]["data"] = json.dumps({"profile": keep, "dragTop": drag_top, "patTop": pat_top, "plateT": PLATE_T, "dragUp": DRAG_UP, "feet": foot_xy, "blades": BLADES, "bladeP": BLADE_P, "bladeZ": BLADE_Z}, separators=(",", ":"))
 export_glb(f"{OUT}/mould-mc.glb")
 print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tris} segitiga, profil pola {len(keep)} titik, tinggi pola {pz:.0f} mm")
 

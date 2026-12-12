@@ -17,7 +17,7 @@ export function keyAt(keys, t) {
 }
 
 // ukuran gerak (m), sama dengan parameter di mould_mc.py
-export const DIM = { pitch: 1.75, low: -0.26, high: 0.3, rest: 0.06, flaskH: 0.3, frameH: 0.2, footZ: 0.6 };
+export const DIM = { pitch: 1.75, low: -0.26, high: 0.3, rest: 0.06, flaskH: 0.3, frameH: 0.2, footZ: 0.6, plateT: 0.02, dragUp: 0.15 };
 const LOOSE = DIM.flaskH + DIM.frameH; // pasir gembur rata dengan bibir filling frame
 const K = {
   index: [[0, 0], [2, 1]],                                                      // barisan flask maju satu jarak
@@ -46,6 +46,13 @@ export const ANIM_MOULD = {
     [14.2, "Cetakan jadi", "Bekas 24 kaki terlihat di muka atas pasir.", "Setengah cetakan siap: lanjut ke Pouring cup.", 0, [-1.3, 1.7, 2.3], [-1.72, 0.17, 0], [-0.3, 0, 0]],
   ],
   wide: [[3.9, 2.4, 7.9], [0, 0.42, 0]],
+  // siklus drag (siklus kedua): pola di squeeze head, meja rata
+  alt: { DRAG: {
+    1: "Meja naik: pelat meja rata, flask terjepit ke filling frame.",
+    4: "Meja menekan naik, pelat pola drag di bawah kaki turun: pasir 500 ke 300 mm, rongga di muka atas.",
+    6: "Pelat pola drag naik lebih dulu, meja turun: rongga drag terbuka di muka atas.",
+    7: "Setengah cetakan drag siap: rongga di atas, lanjut ke Pouring cup.",
+  } },
   icons: [
     '<path d="M3 5h18v9H3zM3 9.5h18"/><circle cx="7.5" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>',
     '<path d="M4 13h16M10 13v8h4v-8M12 10V3M9 6l3-3 3 3"/>',
@@ -72,9 +79,10 @@ export function mouldPose(t) {
   const table = k("table"), fill = k("fill");
   // flask dan frame tidak punya penggerak sendiri: terangkat begitu tersentuh dari bawah
   const flaskY = Math.max(0, table), frameY = Math.max(0, table - DIM.rest);
-  // tinggi pasir dari pelat pola: naik saat diisi, lalu tertekan muka kaki squeeze
-  const sandH = t < 8.4 ? fill * LOOSE : t < 10.2 ? clamp(DIM.footZ - table, DIM.flaskH, LOOSE) : DIM.flaskH;
-  return { index: k("index"), table, flaskY, frameY, sandH, louvre: k("louvre"), cart: k("cart"), feet: k("feet"), stock: k("stock"),
+  // tinggi pasir dari pelat pola: naik saat diisi, lalu tertekan muka kaki squeeze (cope) atau muka pelat pola drag yang turun
+  const feet = k("feet"), face = DIM.footZ + DIM.dragUp * (1 - feet);
+  const press = (f) => (t < 8.4 ? fill * LOOSE : t < 10.2 ? clamp(f - table, DIM.flaskH, LOOSE) : DIM.flaskH);
+  return { index: k("index"), table, flaskY, frameY, sandH: press(DIM.footZ), sandD: press(face), face, louvre: k("louvre"), cart: k("cart"), feet, stock: k("stock"),
     fillOn: fill > 0 && t < 10.2, mouldOn: t >= 10.2, pour: t > 3.9 && t < 6.4, refill: t > 8.6 && t < 11.2, press: t > 8.4 && t < 10.9 };
 }
 
@@ -166,7 +174,9 @@ export function cuesMould(tl) {
   });
 }
 
-export const MOULD = { A: ANIM_MOULD, pose: mouldPose, file: "mould-mc", glb: "glb-mould", data: "pattern", cues: cuesMould, build: mouldBuild, panel: mouldPanel,
+// siklus drag: tinggi pasir mengikuti pelat pola drag di squeeze head
+const mouldHalf = (s, name) => (name === "DRAG" ? { ...s, sandH: s.sandD, drag: 1 } : s);
+export const MOULD = { A: ANIM_MOULD, pose: mouldPose, half: mouldHalf, file: "mould-mc", glb: "glb-mould", data: "pattern", cues: cuesMould, build: mouldBuild, panel: mouldPanel,
   watch: { moving: ["index", "table", "louvre", "cart", "feet"], flags: ["pour", "press"] } };
 
 
@@ -455,7 +465,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   // ---------- kontrol
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const playBtn = $("play"), tourBtn = $("tour"), cutBtn = $("cut"), soundBtn = $("sound"), cap = $("cap"), badge = $("half");
-  let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, last = 0, raf = 0;
+  let L = reduce ? A.IN + A.T + 5 : 0, loops = 0, speed = 1, playing = !reduce, tour = true, manualCut = false, section = false, step = -1, capName = "", last = 0, raf = 0;
   const pressed = (b, on) => b.setAttribute("aria-pressed", String(on));
   // suara: dibuat saat popup mulai (sesudah klik pengguna), dihentikan saat jeda, bisu, atau popup ditutup
   const cues = M.cues(timeline(M));
@@ -505,11 +515,11 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
       camera.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * Math.max(1, 1.62 / camera.aspect)) * 180 / Math.PI;
       camera.updateProjectionMatrix();
     }
-    const shot = shotAt(A, L), s = M.pose(shot.t), cycle = loops * 2 + shot.cycle, part = tour ? shot.part : -1;
+    const shot = shotAt(A, L), cycle = loops * 2 + shot.cycle, part = tour ? shot.part : -1, name = m.name(cycle);
+    const s = M.half ? M.half(M.pose(shot.t), name) : M.pose(shot.t); // pose yang berbeda antara siklus cope dan drag
     section = tour ? shot.section : manualCut;
     if (tour) { camera.position.set(...shot.cam.pos); controls.target.set(...shot.cam.tgt); camera.lookAt(controls.target); } else controls.update();
     front.value = 2.7 - 6.3 * shot.paint; // tepi lantai x = ±2,65; lebar sapuan 0,9
-    const name = m.name(cycle);
     m.apply(s, { t: shot.t, cycle, section, L, tour, step: shot.step, name });
     for (const b of built) setBuilt(b, shot.built ? 1 : builtAt(A, L, b.k));
     const key = [section, cycle, shot.built ? 1 : L, ...Object.values(s)].join(); // semua nilai pose: bayangan dihitung ulang bila ada yang bergerak
@@ -517,8 +527,9 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
     renderer.render(scene, camera);
     placePins(s, part, shot.pins);
     const intro = L < A.IN;
-    ui.draw(s, shot.t, shot.step, part, name, intro ? "Mesin dirakit dari bagian-bagiannya." : A.steps[shot.step][3]);
-    if (!intro && shot.step !== step) { step = shot.step; cap.textContent = `${step + 1}/${A.steps.length} · ${A.steps[step][3]}`; }
+    const ev = (i) => A.alt?.[name]?.[i] ?? A.steps[i][3]; // kejadian di skema; bisa berbeda per setengah flask (cope/drag)
+    ui.draw(s, shot.t, shot.step, part, name, intro ? "Mesin dirakit dari bagian-bagiannya." : ev(shot.step));
+    if (!intro && (shot.step !== step || name !== capName)) { step = shot.step; capName = name; cap.textContent = `${step + 1}/${A.steps.length} · ${ev(step)}`; }
     if (badge.textContent !== name) badge.textContent = name;
   }
   function tick(now) {
@@ -562,9 +573,9 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
   const flasks = [-1, 0, 1, 2].map((slot) => {
     const g = new T3.Group();
     part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
-    const [full, half] = pair("flask", g, atEdge), [mould, mouldCut] = pair("sand_mould", g, atEdge);
+    const [full, half] = pair("flask", g, atEdge), moulds = [pair("sand_mould", g, atEdge), pair("sand_drag", g, atEdge)]; // cope, drag
     const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    return { slot, g, full, half, mould, mouldCut, wheels, ...label(g) };
+    return { slot, g, full, half, moulds, wheels, ...label(g) };
   });
 
   const framePart = part(0.56), frame = pair("frame", framePart, body), press = new T3.Group(), cart = new T3.Group();
@@ -581,6 +592,8 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
     return b;
   });
   use("head", headPart, DIM.pitch);
+  const topPart = part(0.77, [0, -0.6, 0], cart), patTop = pair("pattern_top", topPart, body, overSand); // pelat pola drag
+  for (const o of patTop) o.position.x = DIM.pitch;
   const feet = data.feet.map(([x, y, d], i) => ({ o: use("foot", part(0.78 + i * 0.006, [0, -0.6, 0], cart), DIM.pitch + x / 1000, 0, -y / 1000), d: d / 1000, front: y < 0 }));
 
   const pour = grains(900), refill = grains(500);
@@ -621,20 +634,21 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
       const x = (f.slot - s.index) * DIM.pitch, inMc = Math.abs(x) < 1e-6, cutIt = section && inMc;
       f.g.position.set(x, inMc ? s.flaskY : 0, 0);
       f.full.visible = !cutIt; f.half.visible = cutIt; f.label.visible = !cutIt;
-      const done = f.slot <= 0 || (inMc && s.mouldOn);
-      f.mould.visible = done && !cutIt; f.mouldCut.visible = done && cutIt;
+      const done = f.slot <= 0 || (inMc && s.mouldOn), drag = (((cycle + f.slot) % 2) + 2) % 2; // flask slot ini dicetak di siklus cycle + slot
+      f.moulds.forEach(([a, b], i) => { a.visible = done && !cutIt && i === drag; b.visible = done && cutIt && i === drag; });
       f.wheels.forEach((w, i) => { w.visible = !(cutIt && i % 2 === 0); w.rotation.z = (i % 2 ? -1 : 1) * (s.index * DIM.pitch) / 0.06; });
       f.setNo(71 + ((cycle + f.slot) % 20 + 20) % 20);
     }
     for (const o of frame) o.position.y = s.frameY;
-    half(frame); half(table); half(pattern); half(loose, s.fillOn);
+    half(frame); half(table); half(pattern, !s.drag); half(patTop, !!s.drag); half(loose, s.fillOn);
+    for (const o of patTop) o.position.y = DIM.dragUp * (1 - s.feet);
     press.position.y = s.table;
     for (const o of loose) o.scale.y = Math.max(s.sandH, 1e-3);
     cart.position.x = -s.cart * DIM.pitch;
     half(hopper); half(stock);
     for (const o of stock) o.scale.y = 0.62 * s.stock;
     for (const b of blades) { half(b); for (const o of b) o.rotation.z = s.louvre * Math.PI * 0.48; }
-    for (const f of feet) { f.o.position.y = -f.d * s.feet; f.o.visible = !(section && f.front); }
+    for (const f of feet) { f.o.position.y = s.drag ? DIM.plateT + 0.012 + DIM.dragUp * (1 - s.feet) : -f.d * s.feet; f.o.visible = !(section && f.front); } // drag: kaki menekan pelat pola
     pour(s.pour, t, 0, 0.94, 0.76, 0.69, s.table + s.sandH, section);
     refill(s.refill, t, cart.position.x, 0.56, 0.42, 1.52, 0.76 + 0.62 * s.stock, false);
     setLamps([!s.press, s.press, false]);
@@ -651,7 +665,7 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
     () => [-s.cart * DIM.pitch + 0.9, 1.22, 0.65], () => [(1 - s.cart) * DIM.pitch + 0.24, 0.7, section ? 0 : 0.38], () => [-0.7, 0.47 + s.frameY, 0.63],
     () => [-0.1, s.table + 0.1, section ? 0 : 0.3], () => [-1.75, 0.29, 0.1],
   ][i]();
-  return { apply, anchor, name: (cycle) => cycle % 2 ? "COPE" : "DRAG" }; // cope dan drag dicetak bergantian
+  return { apply, anchor, name: (cycle) => cycle % 2 ? "DRAG" : "COPE" }; // cope dan drag dicetak bergantian; tur kamera = cope
 }
 
 
@@ -713,7 +727,7 @@ function panels(dlg, M, data) {
       now.setAttribute("transform", `translate(${X(t).toFixed(2)} 0)`);
       for (const e of barEls) { const on = t >= e.g.t0 && t < e.g.t1; if (on !== e.on) e.el.classList.toggle("on", (e.on = on)); }
       segs.forEach((e) => e.classList.toggle("on", +e.dataset.s === step));
-      drawSec(s, t);
+      drawSec(s, t, half);
       lampEls.forEach((e, i) => e.classList.toggle("on", L4[i][1](s)));
       parts.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
       const s0 = A.steps[step][0], p = clamp((step + clamp((t - s0) / ((A.steps[step + 1]?.[0] ?? A.T) - s0), 0, 1)) / (N - 1), 0, 1);
@@ -755,11 +769,12 @@ function mouldSection(data) {
   return `<svg viewBox="-960 -930 1920 1330" role="img" aria-label="Penampang tengah mesin: hopper atau kaki squeeze di atas, filling frame, flask berisi pasir, pola, dan meja tekan">
     <path class="an-axis" d="M0 -930V400M-960 0H960"/>
     <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
-      <path class="an-sand" data-g="sand"/><path class="an-pat" d="${P([...data.profile, [500, 0]])}"/></g>
+      <path class="an-sand" data-g="sand"/><path class="an-pat" data-g="pat" d="${P([...data.profile, [500, 0]])}"/></g>
     <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
     <path class="an-hatch" data-g="frame" d="${both([[500, 360], [555, 360], [555, 560], [500, 560]])}"/>
     <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
       ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
+      <g data-g="tp"><path class="an-st" d="${P(rect(1750 - 485, 1750 + 485, 600, 600 + data.plateT))}"/><path class="an-pat" d="${P([[1750 - 342, 601], ...data.patTop.map(([x, z]) => [1750 + x, z]), [1750 + 342, 601]])}"/></g>
       ${footRow.map(([x, , d]) => `<g data-f="${d}"><path class="an-ch" d="${P(rect(1750 + x - 22, 1750 + x + 22, 770, 1300))}"/><path class="an-st" d="${P(rect(1750 + x - 75, 1750 + x + 75, 600, 770))}"/></g>`).join("")}</g>
     <path class="an-fall" data-g="fall" d="${[-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V0`).join("")}"/>
     <g data-g="dim" class="an-dim"><path data-g="dimp"/><text data-g="dimt" x="-690"></text></g>
@@ -769,10 +784,12 @@ function mouldSectionDraw(data) {
   const footRow = footRowOf(data);
   return (sec) => {
     const G = (n) => sec.querySelector(`[data-g="${n}"]`);
-    const g = Object.fromEntries(["press", "sand", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
+    const g = Object.fromEntries(["press", "sand", "pat", "tp", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
     const bl = [...sec.querySelectorAll("[data-b]")], ft = [...sec.querySelectorAll("[data-f]")];
     return (s, t) => {
-          const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1;
+          const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1, drag = !!s.drag;
+          g.pat.style.display = drag ? "none" : ""; g.tp.style.display = drag ? "" : "none"; // drag: pola di squeeze head, meja rata
+          g.tp.setAttribute("transform", `translate(0 ${-mm(DIM.dragUp * (1 - s.feet))})`);
           g.press.setAttribute("transform", `translate(0 ${-mm(s.table)})`);
           g.flask.setAttribute("transform", `translate(${-s.index * 1750} ${-mm(s.flaskY)})`); // flask lama dan flask berikutnya
           g.frame.setAttribute("transform", `translate(0 ${-mm(s.frameY)})`);
@@ -782,13 +799,14 @@ function mouldSectionDraw(data) {
           const lvl = mould ? 300 : h;
           // selama pola masih di dalam pasir cukup kotak: pola digambar di atasnya. (Profil yang dipotong setinggi pasir
           // membuat sisi-sisi path berimpit dan proses GPU Chrome crash.)
-          g.sand.setAttribute("d", lvl <= 0 ? "" : mould ? P([[-498, 300], ...top, [498, 300], ...[...data.profile].reverse().map(([x, z]) => [clamp(x, -498, 498), z])]) : P(rect(-498, 498, 0, lvl)));
+          g.sand.setAttribute("d", lvl <= 0 ? "" : mould && drag ? P([[-498, 0], [498, 0], ...[...data.dragTop].reverse()])
+            : mould ? P([[-498, 300], ...top, [498, 300], ...[...data.profile].reverse().map(([x, z]) => [clamp(x, -498, 498), z])]) : P(rect(-498, 498, 0, lvl)));
           // sesudah pola dicabut, pasir tinggal di flask (bukan ikut meja)
           const inFlask = mould && s.table < s.flaskY;
           g.sand.setAttribute("transform", s.index < 1 ? `translate(${-s.index * 1750} ${mm(s.table)})` : inFlask ? `translate(0 ${mm(s.table - s.flaskY)})` : "");
           g.stock.setAttribute("d", P(rect(-510, 510, 760, 760 + 620 * s.stock)));
           bl.forEach((b) => b.setAttribute("transform", `translate(${b.dataset.b} ${-data.bladeZ}) rotate(${(-s.louvre * 87).toFixed(1)})`));
-          ft.forEach((f) => f.setAttribute("transform", `translate(0 ${(f.dataset.f * s.feet).toFixed(1)})`));
+          ft.forEach((f) => f.setAttribute("transform", `translate(0 ${(drag ? -(DIM.plateT + 0.012 + DIM.dragUp * (1 - s.feet)) * 1000 : f.dataset.f * s.feet).toFixed(1)})`));
           g.fall.style.display = s.pour ? "" : "none";
           g.fall.setAttribute("d", [-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V${-mm(s.table + s.sandH)}`).join(""));
           g.fall.style.strokeDashoffset = -t * 700;

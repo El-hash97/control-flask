@@ -27,7 +27,8 @@ for (let t = 0; t < A.T; t += 0.01) {
   // pasir jatuh hanya bila flask terjepit ke frame dan hopper di atasnya
   if (s.pour) assert.ok(near(s.table, DIM.rest) && near(s.cart, 0), `tuang: ${at}`);
   // permukaan pasir tidak menembus kaki squeeze, dan tidak lewat bibir frame
-  if (s.fillOn && s.cart > 0) assert.ok(s.table + s.sandH <= DIM.footZ + 1e-9, `kaki menembus pasir: ${at}`);
+  if (s.fillOn && s.cart > 0) assert.ok(s.table + s.sandH <= DIM.footZ + 1e-9 && s.table + s.sandD <= s.face + 1e-9, `kaki/pelat pola drag menembus pasir: ${at}`);
+  if (s.feet > 0 && s.feet < 1 && s.press && !s.mouldOn) assert.ok(near((s.table - DIM.rest) / (DIM.high - DIM.rest), s.feet) || s.table >= DIM.high - 1e-9, `pelat pola drag tidak turun bersama meja: ${at}`);
   assert.ok(s.sandH <= DIM.flaskH + DIM.frameH + 1e-9, at);
   assert.ok(!(s.fillOn && s.mouldOn), `dua pasir sekaligus: ${at}`);
 }
@@ -79,7 +80,7 @@ for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A
 // ukuran gerak di animasi = parameter di skrip Blender
 const py = readFileSync(new URL("../asset/3d/mould_mc.py", import.meta.url), "utf8");
 const num = (n) => { const m = py.match(new RegExp(`^([A-Z_, ]*\\b${n}\\b[A-Z_, ]*) = ([-\\d., ]+)`, "m")); return +m[2].split(",")[m[1].split(",").findIndex((k) => k.trim() === n)] / 1000; };
-for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "TABLE_HIGH", rest: "FRAME_REST", flaskH: "FLASK_H", frameH: "FRAME_H", footZ: "FOOT_Z" })) assert.ok(near(DIM[k], num(n)), `${k} ≠ ${n}`);
+for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "TABLE_HIGH", rest: "FRAME_REST", flaskH: "FLASK_H", frameH: "FRAME_H", footZ: "FOOT_Z", plateT: "PLATE_T", dragUp: "DRAG_UP" })) assert.ok(near(DIM[k], num(n)), `${k} ≠ ${n}`);
 { // F/Closing = f_closing.py
   const fy = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8");
   const n = (k) => +fy.match(new RegExp(`^([A-Z_, ]*\\b${k}\\b[A-Z_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;

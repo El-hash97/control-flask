@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bentuk import *  # noqa: E402,F403  bentuk dasar, material, census, ekspor (dipakai juga f_closing.py)
+import line  # noqa: E402  roda drag, rol pendek, rongga drag: sama dengan stasiun line atas
 
 # ---------- parameter (mm)
 IN_X, IN_Y, IN_R = 1000, 800, 60        # lubang dalam flask
@@ -33,6 +34,7 @@ PANEL_X = 1100                          # panel operator, di depan kolom kanan s
 GUIDE_X, GUIDE_Y = 700, 580             # batang pemandu filling frame
 SAND_TOL = 2                            # celah pasir-dinding
 FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]  # dalam tekan tiap kaki
+ROLL_IN = 605                           # rol cope terdalam (x), 5 mm dari tepi meja tekan
 PLATE_T, DRAG_UP = 20, 150              # pelat pola drag di bawah kaki: tebal, langkah turun saat squeeze (diam = terangkat)
 
 # ---------- flask: setengah flask terbuka atas-bawah, beroda (foto flask kosong + flask isi)
@@ -57,12 +59,10 @@ for s in (-1, 1):  # dinding samping bercat putih, jendela lonjong, blok klem te
     put("flask", "white", cut(box(-585, 585, s * 452, s * 468, 25, 269), join(*slots)))
     put("flask", "steel", cbox(0, s * 478, 145, 130, 34, 150, 4), cbox(0, s * 490, 145, 74, 18, 70, 3))
     bolts("flask", [(x, 494 if s > 0 else -502, z) for x in (-50, 50) for z in (92, 198)], 8, 8, "y")
-    put("flask", "dark", *[cbox(x, s * 494, -42, 96, 12, 88, 3) for x in (-WHEEL_X, WHEEL_X)])
     put("flask", "steel", *[cbox(s * 572, y, 139, 90, 14, 228) for y in (-330, -120, 120, 330)])
-# roda: node sendiri supaya berputar (pusat di origin, sumbu Y, gelang di +Y; animasi membaliknya di sisi lain)
-put("wheel", "steel", turn([(56, -20), (WHEEL_R, -16), (WHEEL_R, 16), (56, 20)], axis="y", seg=36), turn([(68, 21), (72, 24), (72, 28), (68, 31)], axis="y", seg=36))
-put("wheel", "dark", turn([(22, -24), (22, 33)], axis="y"))
-bolts("wheel", [(38 * math.cos(a), -25, 38 * math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)], 8, 8, "y")
+# roda + dudukan: hanya drag yang beroda (pengguna, 2026-12-12); node "wheel" berputar, "wheel_bkt" ikut flask drag
+assert (WHEEL_R, WHEEL_X, RAIL_Y) == (line.WHEEL_R, line.WHEEL_X, line.RAIL_Y)
+line.drag_wheels()
 
 # ---------- filling frame (posisi diam: FRAME_REST di atas flask)
 F0 = FLASK_H + FRAME_REST
@@ -116,7 +116,6 @@ put("sand_loose", "sand", sand(0, 1000))  # tinggi 1 m, diskalakan animasi ke ti
 put("hopper_sand", "sand", box(-505, 505, -405, 405, 0, 1000))
 
 # drag: rongga + lubang baut di muka atas, dibentuk pelat pola di squeeze head (bentuk sama dengan stasiun line atas: line.py)
-import line  # noqa: E402
 drag_pat = line.fuse(line.pocket(-line.CAV_X, line.CAV_X, line.CAV_Y0, line.CAV_Y1, line.DRAG_D),
                      *[line.turn([(54, FLASK_H - line.DRAG_D - 50), (60, FLASK_H - line.DRAG_D + 2)], (x, -10, 0), seg=28) for x in line.BORES])
 put("sand_drag", "sand", cut(sand(0, FLASK_H), drag_pat))
@@ -190,6 +189,13 @@ for s in (-1, 1):  # rel flask + penyangga
     put(S, "cream", box(-2600, 2600, s * 440, s * 520, -290, -201, 6))
     for x in (-2450, -1600, -1080, 1080, 1600, 2450):
         put(S, "cream", box(x - 45, x + 45, s * 435, s * 525, FLOOR, -291, 4), cbox(x, s * 480, FLOOR + 8, 170, 150, 14))
+    # rol pendek untuk cope (tanpa roda) di antara rel; terputus di meja tekan: rol terdalam menyangga flens dasar (|x| 555..600)
+    y0, y1 = (line.ROLL_Y0, line.ROLL_Y1) if s > 0 else (-line.ROLL_Y1, -line.ROLL_Y0)
+    put("s_roll", "steel", *[cyl(sx * x, y0, -line.ROLL_R - 2, line.ROLL_R, y1 - y0, "y", 20) for x in (ROLL_IN, *range(ROLL_IN + 250, 2600, 250)) for sx in (-1, 1)])
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * (ROLL_IN - 45), sx * 2600))
+        put("s_roll", "cream", box(x0, x1, s * 416, s * 428, -150, -20, 3), box(x0, x1, s * 280, s * 305, -150, -20, 3),
+            *[box(sx * x - 30, sx * x + 30, s * 280, s * 440, -290, -151, 3) for x in (ROLL_IN + 125, 1340, 2450)])
 S = "s_post"
 for sx in (-1, 1):
     for sy in (-1, 1):
@@ -282,7 +288,7 @@ put("door", "steel", *[cyl(-4, -24, z, 13, 120, seg=14) for z in (-60, 900)])
 bolts("door", [(x, -24, z) for x in (-1545, -1190, -795, -400, -45) for z in (-145, 1095)], 8, 8, "y")
 
 # ---------- belahan y>CUT_Y untuk adegan penampang
-halves("flask", "frame", "table", "pattern", "sand_mould", "sand_drag", "pattern_top", "sand_loose", "hopper", "hopper_sand", "blade")
+halves("flask", "wheel_bkt", "frame", "table", "pattern", "sand_mould", "sand_drag", "pattern_top", "sand_loose", "hopper", "hopper_sand", "blade")
 
 check_census()
 
@@ -291,6 +297,7 @@ static, frame0 = tree("s_"), tree("frame")
 table_low, pattern_low = tree("table", dz=TABLE_LOW), tree("pattern", dz=TABLE_LOW)
 for x in range(0, PITCH + 1, 125):
     f = tree("flask", x)  # flask berjalan: meja rendah, frame diam
+    clear(f"roda drag x={x} vs rangka", line.gear_tree(x, 1), static)  # di rel, diuji 1 mm di atasnya
     for lab, o in (("meja", table_low), ("pola", pattern_low), ("frame", frame0), ("rangka", static)):
         clear(f"flask x={x} vs {lab}", f, o)
     for part, dx, dz in (("carriage", 0, 0), ("hopper", 0, 0), ("head", PITCH, 0), ("foot", PITCH, 0), ("pattern_top", PITCH, DRAG_UP)):  # kereta bergeser di atas frame yang diam

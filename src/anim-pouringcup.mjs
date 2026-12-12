@@ -62,7 +62,7 @@ export function cuesPC(tl) {
 
 const pcNo = (i) => 41 + ((i % 40) + 40) % 40;
 
-function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains }) {
+function pcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps, grains }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["post", 0.4], ["beam", 0.48],
     ["col", 0.56], ["duct", 0.62], ["sensor", 0.68, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
@@ -85,7 +85,7 @@ function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
     const sets = [pair("half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
     const plug = cope ? pair("plug", g, atEdge) : null;
-    return { j, g, sets, plug, ...label(g) };
+    return { j, g, sets, plug, wh: cope ? null : wheels(g), ...label(g) }; // hanya drag beroda
   });
 
   function apply(s, { t, cycle, section }) {
@@ -94,6 +94,7 @@ function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
       const x = (u.j - s.index) * P, cut = section && Math.abs(x) < 0.05;
       u.g.position.x = x;
       for (const [a, b] of u.sets) { a.visible = !cut; b.visible = cut; }
+      u.wh?.set(x, cut);
       if (u.plug) {
         const p = u.j < 1 ? 1 : u.j > 1 ? 0 : s.cup; // cope yang sudah lewat: cawan jadi; yang belum: utuh
         for (const o of u.plug) o.position.y = -p * PC.cupD;

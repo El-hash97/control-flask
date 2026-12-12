@@ -234,7 +234,7 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Besi cor", "#5f6b77"], ["Pola", "#c98a3c"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
     ask: "Bagaimana setengah cetakan pasir dibuat?",
     intro: "Flask kosong berhenti di mesin, pasir jatuh dari hopper, lalu meja menekan pasir ke squeeze head. Cope: pola di meja masuk dari bawah, 24 kaki menekan muka atas. Drag: pola di pelat bawah kaki squeeze, rongganya di muka atas. Cope dan drag dibuat bergantian.",
-    aria: "Animasi 3D mesin Mould M/C: flask beroda di rel, meja tekan dengan pola, filling frame, hopper pasir, dan squeeze head",
+    aria: "Animasi 3D mesin Mould M/C: flask drag beroda di rel dan cope di rol, meja tekan dengan pola, filling frame, hopper pasir, dan squeeze head",
     note: "Dipercepat: 16 detik per setengah flask, takt aktual 48 detik. Ukuran diperkirakan dari foto." }),
   fclosing: animDlg("fclosing", { title: "F/Closing",
     legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Lengan", "#e98a4f"], ["Pasir", "#3f464c"], ["Inti", "#ae7c4b"], ["Muka potong", "#d9432b"]],

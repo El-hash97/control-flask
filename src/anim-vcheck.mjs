@@ -57,7 +57,7 @@ export function cuesVC(tl) {
 
 const vcNo = (i) => 41 + ((i % 40) + 40) % 40;
 
-function vcBuild({ T3, use, pair, part, atEdge, paintAt, clayColor, label, lamps, grains }) {
+function vcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, clayColor, label, lamps, grains }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["tray", 0.56, [0, 0, 0.9]], ["sensor", 0.62, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
   ]) use(`s_${n}`, part(k, from));
@@ -78,7 +78,7 @@ function vcBuild({ T3, use, pair, part, atEdge, paintAt, clayColor, label, lamps
   const units = [-1, 0, 1, 2, 3].map((j, i) => {
     const g = new T3.Group();
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
-    return { j, g, sets: [pair("half", g, atEdge), pair(j % 2 !== 0 ? "sand_cope" : "sand_drag", g, atEdge)], ...label(g) };
+    return { j, g, sets: [pair("half", g, atEdge), pair(j % 2 !== 0 ? "sand_cope" : "sand_drag", g, atEdge)], wh: j % 2 !== 0 ? null : wheels(g), ...label(g) }; // hanya drag beroda
   });
 
   function apply(s, { t, cycle, section }) {
@@ -86,6 +86,7 @@ function vcBuild({ T3, use, pair, part, atEdge, paintAt, clayColor, label, lamps
       const x = (u.j - s.index) * VC.pitch, cut = section && Math.abs(x) < 0.05;
       u.g.position.x = x;
       for (const [A, B] of u.sets) { A.visible = !cut; B.visible = cut; }
+      u.wh?.set(x, cut);
       u.label.visible = !cut;
       u.setNo(vcNo(2 * cycle + u.j));
       u.lm.opacity = paintAt(x);

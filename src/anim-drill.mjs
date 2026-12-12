@@ -73,7 +73,7 @@ export function cuesDR(tl) {
 
 const drNo = (i) => 41 + ((i % 40) + 40) % 40;
 
-function drBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains }) {
+function drBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps, grains }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["post", 0.4], ["beam", 0.48], ["rpost", 0.44], ["rcyl", 0.5, [0, 0.6, 0]],
     ["col", 0.56], ["duct", 0.62], ["sensor", 0.68, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
@@ -110,7 +110,7 @@ function drBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
     c.position.y = -DR.piv;
     const sets = [pair("half", c, atEdge), pair(cope ? "sand_cope" : "sand_drag", c, atEdge)];
     const plug = cope ? pair("plug", c, atEdge) : null;
-    return { j, cope, g, f, sets, plug, ...label(c) };
+    return { j, cope, g, f, sets, plug, wh: cope ? null : wheels(c), ...label(c) }; // hanya drag beroda
   });
 
   function apply(s, { t, cycle, section }) {
@@ -122,6 +122,7 @@ function drBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
       u.f.position.y = DR.piv + L;
       u.f.rotation.z = -a;
       for (const [a, b] of u.sets) { a.visible = !cut; b.visible = cut; }
+      u.wh?.set(x, cut);
       if (u.plug) {
         const p = u.j < 1 ? 1 : u.j > 1 ? 0 : s.hole; // cope yang sudah lewat: sprue jadi; yang belum: utuh
         for (const o of u.plug) { o.scale.y = Math.max(1 - p, 1e-3); o.position.y = DR.runnerZ * p; } // sisa sumbat: dari atap saluran sampai ujung bor

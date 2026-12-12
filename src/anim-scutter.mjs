@@ -59,7 +59,7 @@ export function cuesSC(tl) {
 
 const scNo = (i) => 41 + ((i % 40) + 40) % 40;
 
-function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, lamps, grains }) {
+function scBuild({ T3, use, pair, wheels, part, atEdge, edge, variant, paintAt, label, lamps, grains }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["chute", 0.36, [0, 0, 0.9]], ["post", 0.42], ["beam", 0.5],
     ["sensor", 0.6, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
@@ -84,7 +84,7 @@ function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, l
     const skinMat = variant({ clippingPlanes: [...edge, plane], clipShadows: true, side: T3.DoubleSide });
     const sets = [pair("half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
     const skin = pair(cope ? "skin_cope" : "skin_drag", g, skinMat);
-    return { j, g, sets, skin, plane, ...label(g) };
+    return { j, g, sets, skin, plane, wh: cope ? null : wheels(g), ...label(g) }; // hanya drag beroda
   });
 
   function apply(s, { t, cycle, section }) {
@@ -93,6 +93,7 @@ function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, l
       const x = (u.j - s.index) * P, cut = section && Math.abs(x) < 0.05;
       u.g.position.x = x;
       for (const [a, b] of u.sets) { a.visible = !cut; b.visible = cut; }
+      u.wh?.set(x, cut);
       const c = u.j < 1 ? SC.by1 : u.j === 1 ? s.cutA : u.j === 2 ? s.cutB : SC.by0; // flask yang sudah lewat: rata; yang belum: utuh
       u.plane.constant = c;
       u.skin[0].visible = !cut && c > -SC.sandY; u.skin[1].visible = cut && c > -SC.sandY;

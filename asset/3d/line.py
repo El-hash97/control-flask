@@ -1,5 +1,6 @@
 # Flask dan rol di line atas sesudah Mould M/C, dipakai pouring_cup.py, drill.py, s_cutter.py, v_check.py.
-# Dari pengguna (2026-12-12): line memakai rol tetap, flask tanpa roda; drag tidak pernah dibalik (rongga di atas sejak
+# Dari pengguna (2026-12-12): hanya drag yang beroda (semua stasiun), rodanya di rel; cope tanpa roda di atas rol pendek di antara
+# rel. Drag tidak pernah dibalik (rongga di atas sejak
 # Mould M/C); cope rongga di bawah sampai dibalik di Drill sesudah dibor. Bentuk flask = f_closing.py (bos bush di tengah
 # dinding panjang, lubang pin di flens ujung). Sumbu: X = arah line, -Y = sisi operator, Z = atas, z=0 = dasar flask di rol.
 from bentuk import *  # noqa: F403
@@ -8,7 +9,10 @@ IN_X, IN_Y, IN_R = 1000, 800, 60        # lubang dalam flask
 FLASK_H = 300
 TOP_X, TOP_Y = 1560, 1000
 PITCH = 1750
-ROLL_R, ROLL_Y, ROLL_P = 50, 400, 250   # rol line: jari-jari, letak kiri-kanan, jarak
+ROLL_R, ROLL_P = 50, 250                 # rol line (untuk cope): jari-jari, jarak
+ROLL_Y0, ROLL_Y1 = 306, 412              # rol pendek di antara rel, di bawah cincin dasar flask (|y| 400..430)
+WHEEL_R, WHEEL_X, RAIL_Y = 60, 480, 465  # roda drag dan rel = Mould M/C
+RAIL_TOP = -2 * WHEEL_R
 BUSH_Z, BUSH_Y = 150, 520               # sumbu bush (tengah kedalaman) dan muka bos bush
 PIN_X = 710
 SAND_TOL = 2
@@ -41,12 +45,44 @@ def flask_half(n="half"):  # setengah flask f_closing.py: terbuka atas-bawah, si
         put(n, "steel", *[cbox(s * 572, y, 139, 90, 14, 228) for y in (-330, -120, 120, 330)])
 
 
-def rollers(n, x0, x1, floor, legs):  # rol line tetap dari x0 sampai x1, kaki di x pada legs
+def rail(n, x0, x1, s):  # rel roda drag di y = s * RAIL_Y, kepala rel rata RAIL_TOP
+    y = s * RAIL_Y
+    put(n, "steel", box(x0, x1, y - 20, y + 20, RAIL_TOP - 22, RAIL_TOP), box(x0, x1, y - 9, y + 9, -186, RAIL_TOP - 21), box(x0, x1, y - 32, y + 32, -200, -185))
+
+
+def rollers(n, x0, x1, floor, legs, skip=()):  # rol pendek (cope) + rel (roda drag) dari x0 sampai x1, kaki di x pada legs; skip = [(xa, xb)] tanpa rol
     for s in (-1, 1):
-        put(n, "steel", *[cyl(x, s * ROLL_Y - 70, -ROLL_R - 2, ROLL_R, 140, "y", 20) for x in range(x0 + 25, x1 - 24, ROLL_P)])
-        put(n, "cream", box(x0, x1, s * 475, s * 505, -150, -20, 3), box(x0, x1, s * 300, s * 330, -150, -20, 3))
+        y0, y1 = (ROLL_Y0, ROLL_Y1) if s > 0 else (-ROLL_Y1, -ROLL_Y0)
+        put(n, "steel", *[cyl(x, y0, -ROLL_R - 2, ROLL_R, y1 - y0, "y", 20) for x in range(x0 + 25, x1 - 24, ROLL_P) if not any(a <= x <= b for a, b in skip)])
+        put(n, "cream", box(x0, x1, s * 416, s * 428, -150, -20, 3), box(x0, x1, s * 280, s * 305, -150, -20, 3))
+        rail(n, x0, x1, s)
         for x in legs:
-            put(n, "cream", box(x - 40, x + 40, s * 300, s * 505, floor, -151, 3), cbox(x, s * 402, floor + 7, 160, 260, 14))
+            put(n, "cream", box(x - 40, x + 40, s * 280, s * 500, floor, -201, 3), box(x - 40, x + 40, s * 280, s * 428, -200, -151, 3), cbox(x, s * 390, floor + 7, 160, 260, 14))
+
+
+def drag_wheels():  # node "wheel" (satu roda, pusat di origin, sumbu Y, gelang di +Y) dan "wheel_bkt" (dudukan, ikut flask drag)
+    put("wheel", "steel", turn([(56, -20), (WHEEL_R, -16), (WHEEL_R, 16), (56, 20)], axis="y", seg=36), turn([(68, 21), (72, 24), (72, 28), (68, 31)], axis="y", seg=36))
+    put("wheel", "dark", turn([(22, -24), (22, 33)], axis="y"))
+    bolts("wheel", [(38 * math.cos(a), -25, 38 * math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)], 8, 8, "y")
+    put("wheel_bkt", "dark", *[cbox(x, s * 494, -42, 96, 12, 88, 3) for x in (-WHEEL_X, WHEEL_X) for s in (-1, 1)])
+
+
+def gear_tree(dx=0, dz=0, dy=0):  # roda + dudukan drag untuk cek tabrakan; letak dan arah sama dengan animasi (sisi +Y diputar 180°)
+    bms = []
+    for x in (-WHEEL_X, WHEEL_X):
+        for s in (-1, 1):
+            m = Matrix.Translation(Vector((x + dx, s * RAIL_Y + dy, dz - WHEEL_R)) * MM) @ Matrix.Rotation(math.pi if s > 0 else 0, 4, "Z")
+            for b, _ in PARTS["wheel"]:
+                c = b.copy()
+                c.transform(m)
+                bms.append(c)
+    for b, _ in PARTS["wheel_bkt"]:
+        c = b.copy()
+        c.transform(Matrix.Translation(Vector((dx, dy, dz)) * MM))
+        bms.append(c)
+    bm = join(*bms)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    return BVHTree.FromBMesh(bm, epsilon=0)
 
 
 def sand(z0, z1):

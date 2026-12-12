@@ -36,12 +36,12 @@ export const ANIM_MOULD = {
   PAINT: [3.6, 4.7], // sapuan warna dari kanan ke kiri
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Flask beroda", "Setengah flask terbuka atas-bawah, berjalan di rel.", "Flask kosong masuk dari kanan, flask yang sudah tercetak keluar ke kiri.", 0, [2.6, 0.72, 3.2], [1.62, 0.04, 0], [-0.3, 0, 0]],
+    [0, "Flask di rel", "Drag beroda di rel; cope tanpa roda, di atas rol pendek.", "Flask kosong masuk dari kanan, flask yang sudah tercetak keluar ke kiri.", 0, [2.6, 0.72, 3.2], [1.62, 0.04, 0], [-0.3, 0, 0]],
     [2.1, "Meja tekan", "Ram hidrolik mengangkat pelat pola ke dasar flask.", "Meja naik: pola masuk dari bawah, flask terjepit ke filling frame.", 0, [0.5, 0.2, 3.3], [0, -0.16, 0], [-0.4, 0.1, 0]],
     [3.8, "Hopper louvre", "8 bilah dibuka; pasir jatuh rata ke flask dan frame.", "Louvre terbuka, pasir mengisi sampai bibir filling frame.", 1, [0.55, 0.95, 2.75], [0, 0.5, 0], [-0.35, 0, 0.1]],
     [6.6, "Kereta geser", "Hopper dan squeeze head di satu kereta, langkah 1,75 m.", "Kereta bergeser: hopper ke bawah bunker, squeeze head ke atas flask.", 0, [2.3, 2.1, 5.2], [0.05, 0.75, 0], [-0.8, 0, 0]],
     [8.3, "Kaki squeeze", "24 kaki menekan sendiri-sendiri, jadi petak di pasir.", "Meja menekan naik: pasir dipadatkan dari 500 ke 300 mm.", 1, [0.75, 1.0, 2.5], [0, 0.55, 0], [-0.5, -0.1, 0]],
-    [10.9, "Filling frame", "Rangka tambahan untuk pasir gembur, dipandu 4 batang.", "Meja turun: frame tertahan, roda flask kembali ke rel.", 0, [-0.55, 0.95, 2.9], [-0.12, 0.36, 0.2], [0.4, 0.05, 0]],
+    [10.9, "Filling frame", "Rangka tambahan untuk pasir gembur, dipandu 4 batang.", "Meja turun: frame tertahan, flask kembali duduk di rel dan rol.", 0, [-0.55, 0.95, 2.9], [-0.12, 0.36, 0.2], [0.4, 0.05, 0]],
     [12.2, "Pola blok mesin", "Bentuk blok 4 silinder; sisinya miring supaya lepas.", "Pola dicabut pelan ke bawah, rongga produk tertinggal di pasir.", 1, [0.5, 0.48, 2.5], [0, 0.02, 0], [-0.3, 0.1, 0]],
     [14.2, "Cetakan jadi", "Bekas 24 kaki terlihat di muka atas pasir.", "Setengah cetakan siap: lanjut ke Pouring cup.", 0, [-1.3, 1.7, 2.3], [-1.72, 0.17, 0], [-0.3, 0, 0]],
   ],
@@ -354,6 +354,15 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   };
   // pasangan utuh/terbelah; alternatif terbelah dipakai di adegan penampang
   const pair = (n, parent, mat, cutMat = mat) => [use(n, parent, 0, 0, 0, mat), use(`${n}_cut`, parent, 0, 0, 0, cutMat)];
+  // roda drag (hanya drag yang beroda, 2026-12-12): 4 roda di rel + dudukan; set(x jalan, terbelah?) memutar roda dan menyembunyikan sisi depan
+  const wheels = (g, bkt = true) => {
+    const w = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const o = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) o.rotation.y = Math.PI; return o; }));
+    const b = bkt ? pair("wheel_bkt", g, atEdge) : null;
+    return { w, set(x, cut, on = true) {
+      w.forEach((o, i) => { o.visible = on && !(cut && i % 2 === 0); o.rotation.z = (i % 2 ? -1 : 1) * -x / 0.06; });
+      if (b) { b[0].visible = on && !cut; b[1].visible = on && cut; }
+    } };
+  };
 
   // pembuka: tiap bagian punya pembungkus yang digeser dari `from` ke tempatnya sambil muncul berbintik (alphaHash)
   const built = [];
@@ -437,7 +446,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
       a.needsUpdate = true;
     };
   };
-  const m = M.build({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, edge, variant, paintAt, clayColor, label, lamps, grains, camera, controls });
+  const m = M.build({ T3, N, data, A, root, use, pair, wheels, part, body, overSand, atEdge, edge, variant, paintAt, clayColor, label, lamps, grains, camera, controls });
 
   // ---------- panel 2D
   const ui = panels(dlg, M, data);
@@ -555,7 +564,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
 }
 
 // ---------- Mould M/C: susunan bagian dan gerak per frame
-function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atEdge, paintAt, label, lamps, grains, camera, controls }) {
+function mouldBuild({ T3, N, data, A, root, use, pair, wheels, part, body, overSand, atEdge, paintAt, label, lamps, grains, camera, controls }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["base", 0.1], ["rail", 0.17], ["post", 0.24], ["cab", 0.3, [-0.9, 0, 0]], ["hyd", 0.34, [0.9, 0, 0]], ["guide", 0.36], ["pipe", 0.42, [0, 0, 0.8]],
     ["track", 0.5], ["cyl", 0.6], ["bunker", 0.66], ["roof", 0.76], ["belt", 0.8], ["sign", 0.84, [0, 0, 0.8]], ["guard", 0.86], ["valve", 0.9], ["hose", 0.93],
@@ -574,8 +583,7 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
     const g = new T3.Group();
     part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
     const [full, half] = pair("flask", g, atEdge), moulds = [pair("sand_mould", g, atEdge), pair("sand_drag", g, atEdge)]; // cope, drag
-    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    return { slot, g, full, half, moulds, wheels, ...label(g) };
+    return { slot, g, full, half, moulds, wh: wheels(g), ...label(g) }; // roda hanya tampil di flask drag
   });
 
   const framePart = part(0.56), frame = pair("frame", framePart, body), press = new T3.Group(), cart = new T3.Group();
@@ -636,7 +644,7 @@ function mouldBuild({ T3, N, data, A, root, use, pair, part, body, overSand, atE
       f.full.visible = !cutIt; f.half.visible = cutIt; f.label.visible = !cutIt;
       const done = f.slot <= 0 || (inMc && s.mouldOn), drag = (((cycle + f.slot) % 2) + 2) % 2; // flask slot ini dicetak di siklus cycle + slot
       f.moulds.forEach(([a, b], i) => { a.visible = done && !cutIt && i === drag; b.visible = done && cutIt && i === drag; });
-      f.wheels.forEach((w, i) => { w.visible = !(cutIt && i % 2 === 0); w.rotation.z = (i % 2 ? -1 : 1) * (s.index * DIM.pitch) / 0.06; });
+      f.wh.set(-s.index * DIM.pitch, cutIt, drag === 1);
       f.setNo(71 + ((cycle + f.slot) % 20 + 20) % 20);
     }
     for (const o of frame) o.position.y = s.frameY;

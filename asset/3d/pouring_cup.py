@@ -100,7 +100,8 @@ put(S, "dark", cyl(900, -800, BEAM_Z + 497, 38, 14))
 for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(900, -800, BEAM_Z + 281 + i * 72, 36, 68, b=4))
 
-halves("half", "sand_cope", "sand_drag", "plug", "cutter", "spindle")
+drag_wheels()
+halves("half", "sand_cope", "sand_drag", "plug", "cutter", "spindle", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -116,6 +117,9 @@ for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # flask lewat: tidak menyentuh 
     clear(f"flask x={x} vs rangka", f, static)
     for o in spin_at(0):
         clear(f"flask x={x} vs spindel diam", f, o)
+for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # roda drag di rel (diuji 1 mm di atasnya)
+    for o in (static, *spin_at(0)):
+        clear(f"roda drag x={x} vs diam", gear_tree(x, 1), o)
 cope0 = tree("half")
 for lift in range(0, LIFT_CUT + 1, 10):  # spindel turun sampai cawan penuh
     for o in spin_at(lift):

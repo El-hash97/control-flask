@@ -55,7 +55,7 @@ export function cuesFC(tl) {
 
 const no = (i) => 41 + ((i % 40) + 40) % 40; // nomor flask: cope genap, drag ganjil
 
-function fcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps }) {
+function fcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps }) {
   for (const [n, k, from] of [
     ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["xrail", 0.2, [0, 0, -0.9]], ["post", 0.28], ["beam", 0.4], ["cyl", 0.5],
     ["guard", 0.58, [0, 0, 0.8]], ["hyd", 0.64, [0.9, 0, 0]], ["hose", 0.7], ["panel", 0.92, [0, 0, 0.9]],
@@ -76,12 +76,13 @@ function fcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps }) {
     g.add(inner);
     if (cope) inner.position.y = -FC.bushZ;
     const sets = [pair("half", inner, atEdge), pair(cope ? "sand_cope" : "sand_drag", inner, atEdge), ...(cope ? [] : [pair("core", inner, atEdge), pair("pins", inner, atEdge)])];
-    return { g, cope, sets, ...label(inner, cope) };
+    return { g, cope, sets, wh: cope ? null : wheels(inner), ...label(inner, cope) }; // hanya drag beroda
   };
   const place = (u, x, y, rot, cut, n, z = 0) => {
     u.g.position.set(x, (u.cope ? FC.bushZ : 0) + y, z);
     u.g.rotation.z = -rot * Math.PI;
     for (const [a, b] of u.sets) { a.visible = !cut; b.visible = cut; }
+    u.wh?.set(x, cut);
     u.label.visible = !cut;
     u.setNo(no(n));
     u.lm.opacity = paintAt(x);

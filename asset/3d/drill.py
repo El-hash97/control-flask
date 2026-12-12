@@ -148,7 +148,8 @@ put(S, "dark", cyl(900, -800, BEAM_Z + 497, 38, 14))
 for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(900, -800, BEAM_Z + 281 + i * 72, 36, 68, b=4))
 
-halves("half", "sand_cope", "sand_drag", "plug", "cutter", "spindle")
+drag_wheels()
+halves("half", "sand_cope", "sand_drag", "plug", "cutter", "spindle", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -178,6 +179,9 @@ flip, rest = math.pi, rig()
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # flask lewat di rol (diuji 1 mm di atasnya), juga cope yang sudah dibalik
     for a in ((0, flip) if x <= FLIP_X else (0,)):
         vs(f"flask x={x} a={a:.2f}", [at("half", x, 1, a)], [static, *rest, *spin_at(0)])
+for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # roda drag di rel (diuji 1 mm di atasnya)
+    for o in (static, *rest, *spin_at(0)):
+        clear(f"roda drag x={x} vs diam", gear_tree(x, 1), o)
 cope0 = tree("half")
 for lift in range(0, LIFT_CUT + 1, 10):  # spindel turun sampai sprue tembus
     for o in spin_at(lift):

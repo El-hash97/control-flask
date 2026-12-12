@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bentuk import *  # noqa: E402,F403
+import line  # noqa: E402  rel + rol pendek + roda drag (hanya drag beroda, pengguna 2026-12-12)
 
 # ---------- parameter (mm)
 IN_X, IN_Y, IN_R = 1000, 800, 60        # lubang dalam flask (sama dengan Mould M/C)
@@ -21,7 +22,7 @@ FLASK_H = 300
 TOP_X, TOP_Y = 1560, 1000
 PITCH = 1750
 FLOOR = -700
-ROLL_R, ROLL_Y, ROLL_P = 50, 400, 250   # rol line: jari-jari, letak kiri-kanan, jarak
+ROLL_R, ROLL_P = 50, 250                 # rol line: jari-jari, jarak (letak kiri-kanan: line.py)
 BUSH_Z, BUSH_Y = 150, 520               # sumbu bush (tengah kedalaman) dan muka bos bush
 JAW = 80                                # langkah pin penjepit masuk ke bush
 LIFT_UP, CLOSE = 450, 300               # lengan: tinggi menunggu drag (di atas pin pemandu), tinggi saat cope duduk di drag
@@ -35,7 +36,7 @@ DRAG_D, COPE_D = 130, 100               # dalam rongga drag dan cope
 PANEL_X = 1300
 
 
-# ---------- setengah flask: cope dan drag bentuknya sama; terbuka atas-bawah, berjalan di rol (tanpa roda sendiri)
+# ---------- setengah flask: cope dan drag bentuknya sama; terbuka atas-bawah. Hanya drag beroda (di rel), cope di rol pendek
 def opening(z0, z1, grow=0):
     return prism(rrect(IN_X + grow, IN_Y + grow, IN_R + grow / 2), z0, z1)
 
@@ -99,9 +100,13 @@ put("jaw", "chrome", cyl(0, -700, 0, 28, 85, "y", 20), turn([(22, -615), (22, -5
 
 # ---------- transfer car (digambar di x=0, dipasang animasi di x=-PITCH; bergerak ke +Y)
 C = "car"
-put(C, "yellow", box(-760, 760, -560, 560, -330, -120, 8))
-put(C, "dark", *[box(-760, 760, s * 475, s * 505, -120, -20, 3) for s in (-1, 1)])
-put(C, "steel", *[cyl(x, s * ROLL_Y - 70, -ROLL_R - 2, ROLL_R, 140, "y", 20) for x in range(-625, 626, ROLL_P) for s in (-1, 1)])
+put(C, "yellow", box(-760, 760, -560, 560, -330, -201, 8))
+for s in (-1, 1):  # rel untuk roda drag + rol pendek, sama dengan line
+    y0, y1 = (line.ROLL_Y0, line.ROLL_Y1) if s > 0 else (-line.ROLL_Y1, -line.ROLL_Y0)
+    line.rail(C, -760, 760, s)
+    put(C, "dark", box(-760, 760, s * 416, s * 428, -150, -20, 3), box(-760, 760, s * 280, s * 305, -150, -20, 3),
+        *[box(x - 30, x + 30, s * 280, s * 428, -200, -151, 3) for x in (-640, 0, 640)])
+    put(C, "steel", *[cyl(x, y0, -ROLL_R - 2, ROLL_R, y1 - y0, "y", 20) for x in range(-625, 626, ROLL_P)])
 put(C, "dark", *[turn([(66, -30), (70, -26), (70, 26), (66, 30)], (sx * 600, sy * 380, -558), "x", 28) for sx in (-1, 1) for sy in (-1, 1)])
 put(C, "cast", *[cbox(sx * 600, sy * 380, -420, 90, 200, 180, 4) for sx in (-1, 1) for sy in (-1, 1)])
 put(C, "black", *[box(x - 60, x + 60, -563, -559, -300, -150) for x in range(-600, 601, 240)])
@@ -110,11 +115,7 @@ put(C, "black", *[box(x - 60, x + 60, -563, -559, -300, -150) for x in range(-60
 put("s_floor", "floor", prism(rrect(5300, 3300, 60), FLOOR - 70, FLOOR))
 put("s_floor", "yellow", *[box(-2500, 2500, y - 22, y + 22, FLOOR, FLOOR + 3) for y in (-1480, 1480)], *[box(x - 22, x + 22, -1457, 1457, FLOOR, FLOOR + 3) for x in (-2500, 2500)])
 S = "s_roll"
-for s in (-1, 1):  # rol line dari ujung kanan sampai stasiun
-    put(S, "steel", *[cyl(x, s * ROLL_Y - 70, -ROLL_R - 2, ROLL_R, 140, "y", 20) for x in range(-875, 2626, ROLL_P)])
-    put(S, "cream", box(-900, 2650, s * 475, s * 505, -150, -20, 3), box(-900, 2650, s * 300, s * 330, -150, -20, 3))
-    for x in (-800, -50, 700, 1450, 2200):
-        put(S, "cream", box(x - 40, x + 40, s * 300, s * 505, FLOOR, -151, 3), cbox(x, s * 402, FLOOR + 7, 160, 260, 14))
+line.rollers(S, -900, 2650, FLOOR, (-800, -50, 700, 1450, 2200))  # rol line + rel dari ujung kanan sampai stasiun
 S = "s_xrail"
 for sx in (-1, 1):  # rel lintang transfer car
     x = -PITCH + sx * 600
@@ -161,7 +162,8 @@ put(S, "dark", cyl(560, -900, 2527, 38, 14))
 for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(560, -900, 2311 + i * 72, 36, 68, b=4))
 
-halves("half", "sand_drag", "sand_cope", "core", "pins")
+line.drag_wheels()
+halves("half", "sand_drag", "sand_cope", "core", "pins", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -175,10 +177,13 @@ def flask(n, dx=0, dy=0, dz=0, r=0):  # r = putaran cope pada sumbu bush
 for x in range(-PITCH, 2 * PITCH + 1, 125):  # cope/drag berjalan di rol, sampai ke atas transfer car
     clear(f"flask x={x} vs rangka", flask("half", x), static)
     clear(f"pin x={x} vs rangka", flask("pins", x), static)
+    clear(f"roda drag x={x} vs rangka", line.gear_tree(x, 1), static)  # di rel, diuji 1 mm di atasnya
 for y in range(0, CAR_AWAY + 1, 150):  # transfer car membawa flask tertutup
     clear(f"car y={y} vs rangka", tree("car", -PITCH, y), static)
     for n, dz, r in (("half", 0, 0), ("half", CLOSE, math.pi), ("pins", 0, 0)):
         clear(f"{n} di car y={y} vs rangka", flask(n, -PITCH, y, dz, r), static)
+    clear(f"roda drag di car y={y} vs rangka", line.gear_tree(-PITCH, 1, y), static)
+    clear(f"roda drag di car y={y} vs car", line.gear_tree(-PITCH, 1, y), tree("car", -PITCH, y))
 drag0, pins0, cope_closed = flask("half"), flask("pins"), flask("half", 0, 0, CLOSE, math.pi)
 for z in range(0, LIFT_UP + 1, 50):  # lengan naik-turun, penjepit terbuka dan tertutup
     for n, dy in (("lift", 0), ("spin", 0), ("jaw", 0), ("jaw", JAW)):

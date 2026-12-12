@@ -16,8 +16,6 @@ from line import *  # noqa: E402,F403  flask di rol, pasir drag berongga di atas
 
 # ---------- parameter (mm)
 FLOOR = -1000
-FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y = 6, 4, 158, 190, 150, 182  # bekas kaki squeeze (mould_mc.py)
-FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]
 HOME = 500                              # ujung pisau saat diam, di atas flask yang lewat
 LIFT_APP, LIFT_CUT = 185, 260           # langkah turun spindel: cepat sampai 15 mm di atas pasir, lalu makan pelan sedalam CUP_D
 SKIRT_R = 90                            # selubung hisap
@@ -36,13 +34,12 @@ def pocket_down(x0, x1, y0, y1, depth, d=8):  # rongga dari muka bawah
     return loft([(-2, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), (depth, [(x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d)])])
 
 
-foot_xy = [((i - (FOOT_NX - 1) / 2) * FOOT_PX, (j - (FOOT_NY - 1) / 2) * FOOT_PY, FOOT_D[i][j]) for i in range(FOOT_NX) for j in range(FOOT_NY)]
-stamp = join(*[box(x - FOOT_X / 2, x + FOOT_X / 2, y - FOOT_Y / 2, y + FOOT_Y / 2, FLASK_H - d, FLASK_H + 10) for x, y, d in foot_xy])
+feet = stamp()  # bekas kaki squeeze di muka atas (line.py)
 put("sand_drag", "sand", drag_up())
 # cope dengan cawan tuang jadi; sumbat = isi cawan yang belum dikeruk (animasi menggesernya turun ke dalam pasir padat, lalu menyembunyikannya)
 cup = turn([(CUP_R1, FLASK_H - CUP_D), (CUP_R0, FLASK_H), (CUP_R0, FLASK_H + 20)], (CUP_X, 0, 0), seg=36)
-put("sand_cope", "sand", cut(sand(0, FLASK_H), pocket_down(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D), pocket_down(-455, -CAV_X + 10, -32, 32, 40, 3), stamp, cup))
-put("plug", "sand", cut(turn([(CUP_R1 + 0.5, FLASK_H - CUP_D - 0.5), (CUP_R0 + 0.5, FLASK_H)], (CUP_X, 0, 0), seg=36), stamp))
+put("sand_cope", "sand", cut(sand(0, FLASK_H), pocket_down(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D), pocket_down(-455, -CAV_X + 10, -32, 32, 40, 3), feet, cup))
+put("plug", "sand", cut(turn([(CUP_R1 + 0.5, FLASK_H - CUP_D - 0.5), (CUP_R0 + 0.5, FLASK_H)], (CUP_X, 0, 0), seg=36), feet))
 
 # ---------- pisau kerucut (origin = ujung bawah pisau di sumbu; dipasang animasi di x=CUP_X, z=HOME-lift; berputar pada sumbu Z)
 put("cutter", "chrome", turn([(CUP_R1 - 1, 1), (CUP_R0 - 1, CUP_D + 1)], seg=36))

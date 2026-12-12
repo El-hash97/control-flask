@@ -192,7 +192,7 @@ Urutannya: penjepit masuk ke bush (80 mm, 11,4–11,8 s), cope naik 700 mm, dipu
 Semua ukuran pembalik diperkirakan. Drag lewat tanpa dibalik dan tanpa roda, rongganya di atas.
 
 Hasil (2026-12-11):
-- Model: `asset/3d/drill.py` menghasilkan `drill.glb`. Tes memastikan sprue sejajar cawan Pouring cup dan sprue di `f_closing.py`.
+- Model: `asset/3d/drill.py` menghasilkan `drill.glb`. Tes memastikan sprue sejajar cawan Pouring cup; `f_closing.py` memastikan cawan dan sprue cope yang tertutup kembali di x = −430.
 - Gerak dan popup: `src/anim-drill.mjs`. Popup dibuka dengan klik label "Drill" di peta.
 - Video: `asset/3d/drill.mp4` (`MESIN=drill`), suara dari `asset/3d/drill-timeline.json`.
 - fps popup: cpu ≤ 0,9 ms, total ≤ 4,1 ms, ≤ 107 draw call.
@@ -277,6 +277,29 @@ Hasil (2026-12-12):
 - Model: `asset/3d/c_s_jig.py` + `asset/3d/line.py` menghasilkan `c-s-jig.glb` (census ok, 296 solid, cek tabrakan lintasan lolos: flask dan roda drag lewat, jig miring, penjepit di jig dan di line, kereta, pembalik).
 - Gerak dan popup: `src/anim-csjig.mjs`. Popup dibuka dengan klik label "C/S Jig" di peta.
 - Video: `asset/3d/c-s-jig.mp4` (`MESIN=csjig`), suara dari `asset/3d/c-s-jig-timeline.json`.
+
+## Pemeriksaan alur Mould M/C → F/Closing (2026-12-12)
+
+Bentuk pasir yang diikuti dari stasiun ke stasiun (x = arah line, cawan tuang dibuat di x = −430 mm):
+
+| Stasiun | Cope | Drag |
+|---|---|---|
+| Mould M/C | Rongga di bawah, bekas kaki di atas | Rongga di atas, dasar rata |
+| Pouring cup | + cawan di muka atas, x = −430 | lewat |
+| Drill | + sprue ke saluran, lalu dibalik: cawan dan bekas kaki di bawah, x = +430 | lewat |
+| S/Cutter, V/Check | Rongga di atas dipotong / diperiksa | sama |
+| C/S Jig | Dibalik lagi: rongga di bawah, cawan di atas, x = −430 | + inti |
+| F/Closing | Cope duduk di drag: cawan di atas, siap dituang | Bawah |
+
+Kesalahan yang ditemukan dan diperbaiki:
+- Cope di F/Closing tanpa cawan tuang, dan sprue-nya di x = +430 sesudah dibalik (cermin dari Pouring cup dan Drill). Kini cope F/Closing memakai `cope_up()` dari `line.py`, jadi cawan, sprue, saluran, dan bekas kaki sama dengan stasiun sebelumnya.
+- Drag di F/Closing punya bekas kaki di dasarnya. Drag dicetak dengan dasar di meja rata, jadi bekas kaki hanya ada di muka belakang cope.
+- Cope sesudah Drill (S/Cutter, V/Check, C/S Jig) kehilangan bekas kaki di muka bawahnya. Kini `cope_up()` membawanya, dengan x dicerminkan karena dibalik.
+- Bekas kaki ditulis empat kali di empat berkas. Kini satu sumber di `line.py`; `mould_mc.py` memastikan ukurannya sama.
+
+Belum diselaraskan:
+- Rongga cope di Mould M/C memakai pola blok mesin dari foto. Di stasiun berikutnya rongga itu disederhanakan menjadi kotak yang sama dengan drag, supaya cocok saat ditutup dan dengan inti.
+- S/Cutter memotong lapisan pasir 18 mm di atas bibir flask, padahal di Mould M/C kedua muka rongga rata dengan bibir (muka rongga cope menempel di pelat pola). Asal lapisan ini belum jelas.
 
 ## Langkah berikutnya
 

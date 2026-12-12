@@ -62,6 +62,7 @@ for s in (-1, 1):  # dinding samping bercat putih, jendela lonjong, blok klem te
     put("flask", "steel", *[cbox(s * 572, y, 139, 90, 14, 228) for y in (-330, -120, 120, 330)])
 # roda + dudukan: hanya drag yang beroda (pengguna, 2026-12-12); node "wheel" berputar, "wheel_bkt" ikut flask drag
 assert (WHEEL_R, WHEEL_X, RAIL_Y) == (line.WHEEL_R, line.WHEEL_X, line.RAIL_Y)
+assert (FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y, FOOT_D) == (line.FOOT_NX, line.FOOT_NY, line.FOOT_PX, line.FOOT_PY, line.FOOT_X, line.FOOT_Y, line.FOOT_D)  # bekas kaki di cope = line.py
 line.drag_wheels()
 
 # ---------- filling frame (posisi diam: FRAME_REST di atas flask)

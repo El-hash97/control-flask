@@ -21,6 +21,9 @@ DRAG_D, COPE_D = 130, 100
 CUP_X, CUP_R0, CUP_R1, CUP_D = -430, 50, 24, 60  # cawan tuang cope sebelum dibalik (sesudahnya di x = -CUP_X, di muka bawah)
 RUNNER_Z, SPRUE_R = 40, 24
 BORES = [-192 + 128 * i for i in range(4)]
+FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y = 6, 4, 158, 190, 150, 182  # bekas kaki squeeze cope (mould_mc.py)
+FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]
+foot_xy = [((i - (FOOT_NX - 1) / 2) * FOOT_PX, (j - (FOOT_NY - 1) / 2) * FOOT_PY, FOOT_D[i][j]) for i in range(FOOT_NX) for j in range(FOOT_NY)]
 
 
 def flask_half(n="half"):  # setengah flask f_closing.py: terbuka atas-bawah, simetris atas-bawah di sumbu bush
@@ -98,8 +101,13 @@ def drag_up(top=FLASK_H):  # pasir drag, rongga + lubang baut di muka atas
                                   *[turn([(54, FLASK_H - DRAG_D - 50), (60, FLASK_H - DRAG_D + 2)], (x, -10, 0), seg=28) for x in BORES]))
 
 
-def cope_up(top=FLASK_H):  # pasir cope sesudah dibalik di Drill: rongga + saluran di atas, cawan tuang di muka bawah, sprue tembus
+def stamp(up=True):  # bekas kaki di muka belakang cope: di atas sampai dibalik di Drill, sesudahnya di bawah (x dicerminkan)
+    return join(*[box(s * x - FOOT_X / 2, s * x + FOOT_X / 2, y - FOOT_Y / 2, y + FOOT_Y / 2, *((FLASK_H - d, FLASK_H + 10) if up else (-10, d)))
+                  for x, y, d in foot_xy for s in [1 if up else -1]])
+
+
+def cope_up(top=FLASK_H):  # pasir cope sesudah dibalik di Drill: rongga + saluran di atas, cawan + bekas kaki di muka bawah, sprue tembus
     x = -CUP_X
     return cut(sand(0, top), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, top), pocket(CAV_X - 10, 455, -32, 32, RUNNER_Z, top, 3),
                turn([(CUP_R0, -20), (CUP_R0, 0), (CUP_R1, CUP_D)], (x, 0, 0), seg=36),
-               cyl(x, 0, CUP_D - 10, SPRUE_R, FLASK_H - RUNNER_Z - CUP_D + 20, seg=32))
+               cyl(x, 0, CUP_D - 10, SPRUE_R, FLASK_H - RUNNER_Z - CUP_D + 20, seg=32), stamp(False))

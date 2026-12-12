@@ -17,8 +17,6 @@ from line import *  # noqa: E402,F403  flask di rol, pasir drag berongga di atas
 
 # ---------- parameter (mm)
 FLOOR = -1000
-FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y = 6, 4, 158, 190, 150, 182  # bekas kaki squeeze (mould_mc.py)
-FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]
 RUNNER_Z = 40                           # atap saluran di muka bawah cope
 SPRUE_R, BIT_R, BIT_L = 24, 23.5, 290   # lubang sprue Ø48 (= sprue di f_closing.py), mata bor, panjang mata bor
 HOME = 520                              # ujung bor saat diam, di atas flask yang lewat
@@ -42,13 +40,6 @@ flask_half()
 # ---------- pasir cope seperti keluar dari Mould M/C: rongga di muka bawah, bekas kaki squeeze di muka atas, cawan dari Pouring cup
 def pocket_down(x0, x1, y0, y1, depth, d=8):  # rongga dari muka bawah
     return loft([(-2, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), (depth, [(x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d)])])
-
-
-foot_xy = [((i - (FOOT_NX - 1) / 2) * FOOT_PX, (j - (FOOT_NY - 1) / 2) * FOOT_PY, FOOT_D[i][j]) for i in range(FOOT_NX) for j in range(FOOT_NY)]
-
-
-def stamp():
-    return join(*[box(x - FOOT_X / 2, x + FOOT_X / 2, y - FOOT_Y / 2, y + FOOT_Y / 2, FLASK_H - d, FLASK_H + 10) for x, y, d in foot_xy])
 
 
 def cope(drilled):  # cope sebelum/sesudah dibor; yang sebelum hanya untuk profil skema 2D

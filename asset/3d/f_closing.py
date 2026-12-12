@@ -28,11 +28,7 @@ JAW = 80                                # langkah pin penjepit masuk ke bush
 LIFT_UP, CLOSE = 450, 300               # lengan: tinggi menunggu drag (di atas pin pemandu), tinggi saat cope duduk di drag
 PIN_X = 710                             # pin pemandu di flens ujung drag
 CAR_AWAY = 2100                         # transfer car: jarak ke belakang mesin
-SAND_TOL = 2
-FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y = 6, 4, 158, 190, 150, 182  # bekas kaki squeeze (mould_mc.py)
-FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]
-CAV_X, CAV_Y0, CAV_Y1 = 340, -230, 210  # rongga produk (simetris di X supaya cope yang dibalik tepat di atas drag)
-DRAG_D, COPE_D = 130, 100               # dalam rongga drag dan cope
+DRAG_D = line.DRAG_D                    # dalam rongga drag (rongga dan saluran: line.py)
 PANEL_X = 1300
 
 
@@ -63,23 +59,12 @@ put("pins", "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=2
 put("pins", "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
 
 
-# ---------- pasir: rongga menghadap ke atas di line; bekas kaki squeeze di muka bawah
-def sand(z0, z1):
-    return prism(rrect(IN_X - 2 * SAND_TOL, IN_Y - 2 * SAND_TOL, IN_R - SAND_TOL), z0, z1)
-
-
-def pocket(x0, x1, y0, y1, depth, d=8):  # rongga dari muka atas (z=FLASK_H), sisi miring d
-    return loft([(FLASK_H - depth, [(x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d)]), (FLASK_H + 2, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])])
-
-
-foot_xy = [((i - (FOOT_NX - 1) / 2) * FOOT_PX, (j - (FOOT_NY - 1) / 2) * FOOT_PY, FOOT_D[i][j]) for i in range(FOOT_NX) for j in range(FOOT_NY)]
-stamp = join(*[box(x - FOOT_X / 2, x + FOOT_X / 2, y - FOOT_Y / 2, y + FOOT_Y / 2, -10, d) for x, y, d in foot_xy])
-bores = [-192 + 128 * i for i in range(4)]
-cav_drag = fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D), *[turn([(54, FLASK_H - DRAG_D - 50), (60, FLASK_H - DRAG_D + 2)], (x, -10, 0), seg=28) for x in bores])
-put("sand_drag", "sand", cut(sand(0, FLASK_H), cav_drag, stamp))
-# cope: rongga lebih dangkal, saluran turun (sprue) tembus ke muka bekas kaki, dan saluran ke rongga
-sprue = cyl(-430, 0, -20, 24, FLASK_H + 40, seg=20)
-put("sand_cope", "sand", cut(sand(0, FLASK_H), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D), pocket(-455, -CAV_X + 10, -32, 32, 40, 3), sprue, stamp))
+# ---------- pasir = bentuk stasiun sebelumnya (line.py): drag rongga di atas, dasar rata (meja Mould M/C, tanpa bekas kaki);
+# cope digambar seperti keluar dari V/Check (rongga di atas, cawan + bekas kaki di bawah). Animasi membaliknya 180° (C/S Jig),
+# jadi di flask tertutup cawan tuang kembali di atas di x = CUP_X (= Pouring cup), sprue turun ke saluran di muka pisah.
+bores = line.BORES
+put("sand_drag", "sand", line.drag_up())
+put("sand_cope", "sand", line.cope_up())
 # inti (C/S Jig) duduk di rongga drag, menonjol ke rongga cope
 core_z0 = FLASK_H - DRAG_D + 5
 put("core", "core_sand", fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in bores]))
@@ -212,9 +197,16 @@ assert LIFT_UP > 380 + 30, "cope menunggu terlalu rendah: drag dan pin pemandu t
 
 
 # ---------- profil penampang y=0 untuk skema 2D: muka atas pasir drag/cope (cope digambar rongga di atas), bawah dan atas inti
-def ray(bm, x, down=True):
-    h = BVHTree.FromBMesh(bm).ray_cast(Vector((x * MM + 1e-5, 1e-5, 2 if down else -1)), Vector((0, 0, -1 if down else 1)))[0]
+def ray(bm, x, down=True, y=0):
+    h = BVHTree.FromBMesh(bm).ray_cast(Vector((x * MM + 1e-5, y * MM + 1e-5, 2 if down else -1)), Vector((0, 0, -1 if down else 1)))[0]
     return round(h.z / MM) if h else None
+
+
+# sambungan dengan stasiun sebelumnya: cope dibalik dua kali (Drill, C/S Jig), jadi di model ini (rongga di atas) cawan di x = -CUP_X
+# dan bekas kaki di bawah dengan x dicerminkan; drag tidak pernah dibalik, dasarnya rata
+assert ray(PARTS["sand_cope"][0][0], -line.CUP_X) is None, "sprue cope tidak di bawah cawan Pouring cup"
+assert all(ray(PARTS["sand_cope"][0][0], -x, False, y) == d for x, y, d in line.foot_xy), "bekas kaki cope tidak di muka belakang"
+assert all(ray(PARTS["sand_drag"][0][0], x, False, y) == 0 for x, y, _ in line.foot_xy), "dasar drag tidak rata"
 
 
 def profile(bm):
@@ -227,7 +219,7 @@ core = [(x, ray(core_bm, x, False), ray(core_bm, x)) for x in range(-310, 311, 2
 core = [c for i, c in enumerate(core) if c[1] is not None and (i in (0, len(core) - 1) or core[i - 1][1:] != c[1:] or core[i + 1][1:] != c[1:])]
 
 objs, tris = make_objects()
-objs["half"]["data"] = json.dumps({"drag": profile(PARTS["sand_drag"][0][0]), "cope": profile(PARTS["sand_cope"][0][0]), "core": core, "feet": foot_xy}, separators=(",", ":"))
+objs["half"]["data"] = json.dumps({"drag": profile(PARTS["sand_drag"][0][0]), "cope": profile(PARTS["sand_cope"][0][0]), "core": core}, separators=(",", ":"))
 export_glb(f"{OUT}/f-closing.glb")
 print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tris} segitiga, inti {len(core)} titik")
 

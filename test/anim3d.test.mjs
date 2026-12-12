@@ -119,8 +119,9 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X", piv: "PIV", up: "LIFT", jaw: "JAW" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
   assert.ok(/^FLIP_X = -PITCH\b/m.test(py) && near(DR.flipX, -DR.pitch), "Drill flipX ≠ FLIP_X");
   assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(DR.ductX, DR.cupX - 0.21), "Drill ductX ≠ DUCT_X");
-  const fcSprue = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8").match(/^sprue = cyl\((-?\d+), 0, -?\d+, (\d+),/m);
-  assert.ok(near(DR.cupX, PC.cupX) && near(DR.cupX, fcSprue[1] / 1000) && near(DR.sprueR, fcSprue[2] / 1000), "sprue di bawah cawan Pouring cup, sama dengan sprue F/Closing");
+  // cope F/Closing = cope_up line.py (cawan + sprue + bekas kaki sama dengan stasiun sebelumnya; letaknya diuji di f_closing.py)
+  const fcSand = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8");
+  assert.ok(near(DR.cupX, PC.cupX) && /^put\("sand_cope", "sand", line\.cope_up\(\)\)/m.test(fcSand) && /^put\("sand_drag", "sand", line\.drag_up\(\)\)/m.test(fcSand), "sprue di bawah cawan Pouring cup; pasir F/Closing = line.py");
   for (let t = 0; t < ANIM_DR.T; t += 0.01) {
     const s = drPose(t);
     if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `bor turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);

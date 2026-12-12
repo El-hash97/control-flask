@@ -139,8 +139,8 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.camera.length, ANIM_DR.steps.length + 1, "Drill kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_DR.steps.filter((s) => s[4]).length, "Drill penampang sekali per adegan dalam");
 }
-{ // S/Cutter = s_cutter.py; pisau hanya turun saat flask diam di stasiun, bidang potong ikut pisau, cope dan drag dipotong
-  const py = readFileSync(new URL("../asset/3d/s_cutter.py", import.meta.url), "utf8");
+{ // S/Cutter = s_cutter.py + line.py; pisau hanya turun saat flask diam di stasiun, bidang potong ikut pisau, cope dan drag dipotong
+  const py = ["s_cutter.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
   for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", excess: "EXCESS", lift: "LIFT", by0: "BY0", by1: "BY1", binX: "BIN_X" })) assert.ok(near(SC[k], n(p)), `S/Cutter ${k} ≠ ${p}`);
   assert.ok(/^CUT_Z = FLASK_H \+ 1\b/m.test(py) && near(SC.cutZ, SC.flaskH + 0.001) && near(SC.sandY, n("IN_Y") / 2 - n("SAND_TOL")), "S/Cutter cutZ/sandY ≠ model");

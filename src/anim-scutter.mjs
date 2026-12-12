@@ -1,6 +1,6 @@
 // Popup animasi stasiun S/Cutter (sand cutter, docs/plan-animasi-line.md): pisau datar selebar flask turun sampai 1 mm di atas
-// bibir flask, lalu kereta menyapu dari belakang ke depan dan membuang pasir lebih (bekas kaki squeeze) ke talang dan bak.
-// Cope dan drag sama-sama dipotong. Kerangka popup, suara, dan panel ada di anim3d.mjs.
+// bibir flask, lalu kereta menyapu dari belakang ke depan dan membuang pasir lebih ke talang dan bak. Cope (sudah dibalik di
+// Drill) dan drag sama-sama dipotong di muka rongga, di atas rol. Kerangka popup, suara, dan panel ada di anim3d.mjs.
 // Model: asset/3d/s-cutter.glb dari asset/3d/s_cutter.py. Stasiun ini belum punya foto: bentuk, ukuran, dan waktu perkiraan.
 import { keyAt, clamp, put, svgPath, cueList } from "./anim3d.mjs";
 
@@ -17,18 +17,18 @@ export const ANIM_SC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Flask beroda", "Cope dan drag dari Drill bergantian di rel; keduanya dipotong.", "Line maju 1,75 m: cope masuk, flask yang sudah rata keluar ke V/Check.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
+    [0, "Rol line", "Cope (sudah dibalik di Drill) dan drag bergantian di rol, rongga di atas; keduanya dipotong.", "Line maju 1,75 m: cope masuk, flask yang sudah rata keluar ke V/Check.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
     [1.9, "Sensor flask", "Sensor membaca flask di stasiun.", "Flask terbaca: line berhenti, pisau boleh turun.", 0, [0.2, 0.45, 1.9], [0.7, 0.15, 0.75], [0, 0, 0.15]],
     [2.6, "Pisau turun", "Dua silinder menurunkan pisau sampai 1 mm di atas bibir flask, di belakang pasir.", "Pisau turun 150 mm di belakang pasir.", 0, [0.8, 1.4, 1.6], [0.2, 0.55, -0.3], [0, -0.1, 0]],
-    [3.3, "Pisau pasir", "Pisau datar selebar flask menyapu dari belakang ke depan dan memotong pasir lebih 18 mm.", "Kereta maju 930 mm; pasir di atas bibir flask terpotong.", 1, [0.9, 0.75, 1.5], [0, 0.32, -0.15], [-0.25, 0, 0]],
+    [3.3, "Pisau pasir", "Pisau datar selebar flask menyapu dari belakang ke depan dan memotong pasir lebih 18 mm di sekeliling rongga.", "Kereta maju 930 mm; pasir di atas bibir flask terpotong.", 1, [0.9, 0.75, 1.5], [0, 0.32, -0.15], [-0.25, 0, 0]],
     [4.3, "Talang pasir", "Pasir lebih terdorong jatuh dari tepi depan flask ke talang, lalu ke bak.", "Potongan pasir jatuh ke talang dan bak.", 0, [1.5, 0.6, 1.05], [0, 0.05, 0.7], [0, 0, 0.1]],
     [5.6, "Kereta kembali", "Pisau naik; kereta kembali ke belakang di rel atas.", "Pisau naik, kereta kembali ke belakang.", 0, [2.0, 1.8, 0.5], [0, 0.8, 0], [0, 0, 0.3]],
-    [6.8, "Muka rata", "Muka atas pasir kini rata dengan bibir flask; bekas kaki squeeze hilang.", "Muka pasir rata, sisa 1 mm di atas bibir flask.", 1, [-0.5, 0.9, 1.2], [0, 0.3, -0.05], [0.2, 0, 0]],
+    [6.8, "Muka rata", "Muka rongga kini rata dengan bibir flask; rongga dan saluran tetap utuh.", "Muka pasir rata, sisa 1 mm di atas bibir flask.", 1, [-0.5, 0.9, 1.2], [0, 0.3, -0.05], [0.2, 0, 0]],
     [8.0, "Drag dipotong", "Line maju: drag masuk dan dipotong dengan gerak yang sama.", "Drag masuk dan dipotong sama seperti cope.", 0, [-1.6, 1.6, 2.6], [0.2, 0.3, 0], [0.4, 0, 0]],
   ],
   wide: [[3.4, 2.3, 6.4], [-0.1, 0.3, 0]],
   icons: [
-    '<path d="M3 5h18v9H3zM3 9.5h18"/><circle cx="7.5" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>',
+    '<path d="M3 8h18v6H3z"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
     '<path d="M2 9h5v6H2zM17 9h5v6h-5zM7 12h10"/>',
     '<path d="M12 3v8M9 8l3 3 3-3M4 14h16v3H4zM3 20h18"/>',
     '<path d="M3 17h18M7 17V8M7 8h3M12 12h7M17 10l2 2-2 2"/>',
@@ -61,7 +61,7 @@ const scNo = (i) => 41 + ((i % 40) + 40) % 40;
 
 function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, lamps, grains }) {
   for (const [n, k, from] of [
-    ["floor", 0, [0, -0.3, 0]], ["rail", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["chute", 0.36, [0, 0, 0.9]], ["post", 0.42], ["beam", 0.5],
+    ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["chute", 0.36, [0, 0, 0.9]], ["post", 0.42], ["beam", 0.5],
     ["sensor", 0.6, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
   ]) use(`s_${n}`, part(k, from));
   const mast = part(1);
@@ -77,15 +77,14 @@ function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, l
   const beam = use("beam", part(0.66));
   const chips = grains(260);
 
-  // setengah flask beroda; slot j ganjil = cope, genap = drag. Pasir lebih dipotong bidang yang ikut pisau (z + c >= 0 tersisa)
+  // setengah flask di rol; slot j ganjil = cope, genap = drag. Pasir lebih dipotong bidang yang ikut pisau (z + c >= 0 tersisa)
   const units = [-1, 0, 1, 2, 3, 4].map((j, i) => {
     const cope = j % 2 !== 0, g = new T3.Group(), plane = new T3.Plane(new T3.Vector3(0, 0, 1), SC.by0);
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
     const skinMat = variant({ clippingPlanes: [...edge, plane], clipShadows: true, side: T3.DoubleSide });
     const sets = [pair("half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
     const skin = pair(cope ? "skin_cope" : "skin_drag", g, skinMat);
-    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    return { j, g, sets, skin, plane, wheels, ...label(g) };
+    return { j, g, sets, skin, plane, ...label(g) };
   });
 
   function apply(s, { t, cycle, section }) {
@@ -97,7 +96,6 @@ function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, l
       const c = u.j < 1 ? SC.by1 : u.j === 1 ? s.cutA : u.j === 2 ? s.cutB : SC.by0; // flask yang sudah lewat: rata; yang belum: utuh
       u.plane.constant = c;
       u.skin[0].visible = !cut && c > -SC.sandY; u.skin[1].visible = cut && c > -SC.sandY;
-      u.wheels.forEach((w, i) => { w.visible = !(cut && i % 2 === 0); w.rotation.z = (i % 2 ? -1 : 1) * (s.index * P) / 0.06; });
       u.label.visible = !cut;
       u.setNo(scNo(2 * cycle + u.j));
       u.lm.opacity = paintAt(x);
@@ -109,25 +107,24 @@ function scBuild({ T3, use, pair, part, atEdge, edge, variant, paintAt, label, l
     setLamps([s.index % 1 > 1e-4, s.lift < SC.lift - 1e-4, s.lift < 1e-4]);
   }
   const anchor = (i, s) => [
-    () => [(1 - Math.min(s.index, 1)) * SC.pitch + 0.48, -0.06, 0.5], () => [0.7, 0.15, 0.78],
+    () => [1.175, 0, 0.4], () => [0.7, 0.15, 0.78],
     () => [0.42, SC.cutZ + s.lift + 0.35, -s.by], () => [0.25, SC.cutZ + s.lift + 0.06, -s.by],
     () => [0, 0.05, 0.75], () => [0, 1.15, -s.by],
-    () => [0.2, SC.cutZ + 0.01, 0.15], () => [(2 - s.index) * SC.pitch + 0.3, SC.flaskH + 0.03, 0.1],
+    () => [0.42, SC.cutZ + 0.01, 0.3], () => [(2 - s.index) * SC.pitch + 0.3, SC.flaskH + 0.03, 0.1],
   ][i]();
   return { apply, anchor, name: (cycle) => `FLASK ${scNo(2 * cycle + 1)}` };
 }
 
 // skema penampang x=79 mm dilihat dari +X (mm, s = -y: belakang di kiri, depan dan talang di kanan; y svg = -z):
-// flask di stasiun, pisau menyapu ke kanan, pasir lebih jatuh ke talang
+// flask di rol, pisau menyapu ke kanan, pasir lebih jatuh ke talang. data = [atas pasir lebih (null di rongga), atas, bawah]
 function scPanel(data) {
   const A = ANIM_SC, { P, both, rect } = svgPath, cz = 301, sy = SC.sandY * 1000;
   const wall = both([[400, 0], [430, 0], [430, 1], [500, 1], [500, 26], [430, 26], [430, 268], [500, 268], [500, 297], [455, 297], [455, 300], [400, 300]]);
-  const body = (b) => P([...b.map(([x, z]) => [x, z ?? 0]), [sy, cz], [-sy, cz]]);
-  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope[1] : data.drag[1])}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${wall}"/>
-    ${[-465, 465].map((x) => `<circle class="an-st" cx="${x}" cy="60" r="60"/>`).join("")}</g>`;
+  const body = ([, t, b]) => P([...b.map(([x, z]) => [x, z ?? 0]), ...[...t].reverse().map(([x, z]) => [x, z ?? cz])]);
+  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${wall}"/></g>`;
   const blade = P(rect(-6, 6, 0, 100)) + P(rect(-22, 22, 100, 140)) + P(rect(-18, 18, 140, 305));
   const svg = `<svg viewBox="-1050 -1200 2450 2250" role="img" aria-label="Penampang samping stasiun S/Cutter: flask di stasiun, pisau datar menyapu dari belakang ke depan membuang pasir lebih di atas bibir flask ke talang dan bak">
-    <path class="an-bl" d="M-1050 120H1400"/>
+    <path class="an-bl" d="M-1050 150H1400"/><path class="an-st" d="${P(rect(-470, -330, -102, -2))}${P(rect(330, 470, -102, -2))}"/>
     <path class="an-hid" d="${P(rect(-890, 890, 880, 960))}${P(rect(-890, -750, -1000, 880))}${P(rect(750, 890, -1000, 880))}"/>
     <path class="an-hatch" d="${P([[525, 250], [545, 250], [1000, -640], [980, -640]])}${P(rect(880, 1300, -1000, -620))}"/>
     <path class="an-sand" d="${P(rect(902, 1278, -980, -760))}"/>
@@ -145,14 +142,15 @@ function scPanel(data) {
     };
     const skin = (top, c) => { // pasir lebih yang tersisa di depan bidang potong y = c (s > -c)
       const s0 = Math.max(-sy, -c * 1000);
-      return s0 >= sy ? "" : P([[s0, cz], [s0, at(top, s0)], ...top.filter(([x]) => x > s0), [sy, cz]]);
+      return s0 >= sy ? "" : P([[s0, cz], [s0, at(top, s0)], ...top.filter(([x]) => x > s0), [sy, cz]]); // rongga: null = cz, tebal 0
     };
+    const tops = Object.fromEntries(["cope", "drag"].map((k) => [k, data[k][0].map(([x, z]) => [x, z ?? cz])]));
     return (s, t) => {
       const j = Math.round(s.index), f = Math.abs(s.index - j), cope = j % 2 !== 0;
       const c = j < 1 ? SC.by1 : j === 1 ? s.cutA : j === 2 ? s.cutB : SC.by0;
       g.c.style.display = cope ? "" : "none"; g.d.style.display = cope ? "none" : "";
       g.fl.style.opacity = clamp(1 - 2.5 * f, 0, 1).toFixed(2); // flask bergeser tegak lurus bidang gambar
-      (cope ? g.ck : g.dk).setAttribute("d", skin((cope ? data.cope : data.drag)[0], c));
+      (cope ? g.ck : g.dk).setAttribute("d", skin(tops[cope ? "cope" : "drag"], c));
       g.car.setAttribute("transform", `translate(${(-s.by * 1000).toFixed(1)} 0)`);
       g.bl.setAttribute("transform", `translate(0 ${(-(cz + s.lift * 1000)).toFixed(1)})`);
       g.fall.style.display = s.chips ? "" : "none";

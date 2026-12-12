@@ -6,7 +6,7 @@
 import { keyAt, clamp, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m, °), sama dengan parameter di pouring.py / line.py
-export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, cupY: -0.3, yt: -0.848, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [0.68, -0.62, -0.25],
+export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, cupY: -0.3, yt: -0.848, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [-0.69, 0, 0.2],
   lip: [0, 0.489, 0.27], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
 export const KPO = {
   index: [[0, 0], [2.2, 1]],                                                                    // line maju satu pitch
@@ -71,7 +71,8 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
   rigPart.add(rig);
   use("bail", rig);
   rig.add(tilt);
-  use("ladle", tilt);
+  const pool = []; // muka molten iron di dalam ladle (atas ladle terbuka, tutup hanya setengah)
+  use("ladle", tilt).traverse((o) => { if (o.isMesh && /^lamp/.test(o.material.name)) pool.push(o); });
   lip.position.set(PO.lip[0], PO.lip[2], -PO.lip[1]);
   tilt.add(lip);
   const wheel = use("hwheel", rig);
@@ -84,6 +85,7 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
   melt.color.setRGB(0.12, 0.025, 0); // terang sendiri: emisi besar dipudarkan tone mapping jadi pucat
   melt.emissive.setRGB(1, 0.36, 0.04);
   melt.clippingPlanes = edge;
+  for (const o of pool) o.material = melt;
   const level = new T3.Plane(new T3.Vector3(0, -1, 0), 0), filling = Object.assign(melt.clone(), { clippingPlanes: [...edge, level], side: T3.DoubleSide });
 
   // closed mould di rel: k <= 0 sudah dituang, k = 1 dituang siklus ini, k >= 2 belum
@@ -113,6 +115,7 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
     rig.position.set(PO.xl, y, -PO.yt);
     tilt.rotation.x = -a;
     wheel.rotation.x = -a * PO.ratio; // sumbu handwheel searah line
+    for (const o of pool) o.visible = paintAt(PO.xl) > 0.5;
     rig.visible = chain.visible = !section; // penampang: ladle di depan bidang potong disembunyikan, alirannya tetap
     chain.position.set(PO.xl, PO.hoistZ, -PO.yt);
     chain.scale.y = PO.hoistZ - y - PO.hookTop;

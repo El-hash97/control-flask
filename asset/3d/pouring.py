@@ -10,6 +10,8 @@
 # Koreksi pengguna 2026-12-12 (foto pouring operator): ladle tergantung di SAMPING flask (di lorong operator), tidak di
 # atasnya, dan sejajar tinggi mould; tutup ladle hanya setengah belakang; handwheel di belakang ladle, sumbunya searah line.
 # Koreksi berikutnya (foto cope): pouring cup kotak di pojok sisi operator (line.py CUP_Y), jadi spout pendek cukup menjangkaunya.
+# Koreksi berikutnya lagi: handwheel langsung di gearbox pada lengan bail yang berlawanan (-X), tanpa lengan ke samping; ladle
+# terbuka di atas, tutupnya hanya setengah belakang (badan ladle berongga, bukan pejal).
 # Penyederhanaan: line maju satu pitch per mould dan ladle tetap di satu tempat (di lapangan ladle digeser di monorail).
 # Ukuran, sudut, dan waktu = perkiraan.
 import json
@@ -26,7 +28,7 @@ X_L = CUP_X                             # ladle sebaris dengan pouring cup mould
 Y_T, Z_T, DROP = -848, 1208, 400        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
 TILT_PRE, TILT = 25, 40                 # ladle dimiringkan di atas (belum menuang), lalu dimiringkan penuh sesudah turun (°)
 LIP = (0, 489, 270)                     # bibir spout di bingkai ladle (origin = sumbu trunnion)
-HW = (680, -620, -250)                  # pusat handwheel di bingkai bail, di belakang ladle; sumbunya X (searah line)
+HW = (-690, 0, 200)                     # pusat handwheel di bingkai bail, di luar lengan -X; sumbunya X (searah line)
 RATIO = 12                              # putaran handwheel per putaran trunnion (worm gear)
 HOOK_TOP, HOIST_Z, BEAM_Z = 1420, 3000, 3300   # ujung atas hook (bingkai bail), dasar badan hoist, dasar I-beam monorail
 MELT_TOP = 2 * FLASK_H - 16             # logam cair penuh: 16 mm di bawah bibir pouring cup
@@ -80,7 +82,8 @@ put("stream", "lamp_melt", cyl(0, 0, -1000, 16, 1000, seg=16))  # aliran dari bi
 
 # ---------- ladle (origin = sumbu trunnion, spout ke +Y): badan berlapis refraktori, tutup bundar, spout, pena trunnion
 L = "ladle"
-put(L, "ladle", turn([(1, -560), (290, -560), (340, 250), (352, 254), (352, 300), (1, 300)], seg=48))
+put(L, "ladle", turn([(1, -560), (290, -560), (340, 250), (352, 254), (352, 300), (300, 300), (250, -480), (1, -480)], seg=48))  # berongga
+put(L, "lamp_melt", cyl(0, 0, 150, 280, 4, seg=48))                                     # muka molten iron di dalam ladle
 put(L, "ladle", cut(cyl(0, 0, 300, 358, 28, seg=48, b=4), box(-400, 400, 3, 400, 290, 340)))  # tutup setengah belakang (3 mm: tidak lewat titik silinder)
 put(L, "ladle", cut(yz_prism([(250, 140), (500, 240), (500, 300), (250, 300)], -80, 80),       # spout beralur
                     yz_prism([(200, 250), (520, 262), (520, 320), (200, 320)], -52, 52)))
@@ -94,9 +97,8 @@ put(B, "orange", box(442, 482, -60, 60, -90, 1000, 4), box(-482, -442, -60, 60, 
 put(B, "orange", box(-540, 540, -70, 70, 950, 1060, 6))                                                 # palang atas
 put(B, "orange", cut(cyl(-18, 0, 1110, 55, 36, "x", 28), cyl(-30, 0, 1110, 32, 60, "x", 20)))           # mata hook
 put(B, "dark", cyl(482, 0, 0, 72, 38, "x", 28, 3), cyl(-520, 0, 0, 72, 38, "x", 28, 3))                 # rumah bantalan trunnion
-put(B, "cast", box(482, 600, -130, 100, -140, 140, 8), box(482, 600, -700, -100, -320, -180, 6),       # gearbox di trunnion, lengan ke belakang
-    box(470, 612, -700, -540, -340, -160, 8))                                                           # rumah roda gigi di belakang
-put(B, "chrome", cyl(600, HW[1], HW[2], 22, HW[0] - 600, "x", 16))                                      # poros handwheel
+put(B, "cast", box(-600, -482, -120, 120, -140, 300, 8))                                                # gearbox worm gear langsung di lengan -X
+put(B, "chrome", cyl(HW[0], HW[1], HW[2], 22, -600 - HW[0], "x", 16))                                   # poros handwheel
 put(B, "steel", tube([(0, 0, HOOK_TOP), (0, 0, 1210), (-40, 0, 1135), (0, 0, 1092), (42, 0, 1130), (48, 0, 1180)], 13, 12))  # hook
 put(B, "steel", cyl(0, 0, HOOK_TOP - 10, 34, 60, seg=20))                                               # blok hook
 H = "hwheel"
@@ -105,7 +107,7 @@ for a in (0, 60, 120):
     sp = box(-12, 12, -252, 252, -8, 8)
     sp.transform(Matrix.Rotation(math.radians(a), 4, "X"))
     put(H, "steel", sp)
-put(H, "black", cyl(14, 0, 260, 16, 80, "x", 16))                                                       # kenop
+put(H, "black", cyl(-94, 0, 260, 16, 80, "x", 16))                                                      # kenop, ke luar
 put("chain", "steel", cyl(0, 0, -1000, 14, 1000, seg=12))                                               # rantai hoist, 1 m (diregang)
 
 # ---------- bagian diam (urutan muncul di pembuka: anim-pouring.mjs)

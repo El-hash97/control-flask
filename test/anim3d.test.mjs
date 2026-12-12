@@ -8,6 +8,7 @@ import { POURINGCUP, pcPose, PC, KPC, ANIM_PC } from "../src/anim-pouringcup.mjs
 import { DRILL, drPose, DR, KDR, ANIM_DR } from "../src/anim-drill.mjs";
 import { SCUTTER, scPose, SC, KSC, ANIM_SC } from "../src/anim-scutter.mjs";
 import { VCHECK, vcPose, VC, VC_GUN, ANIM_VC } from "../src/anim-vcheck.mjs";
+import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -53,7 +54,7 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A]) {
   assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
@@ -180,6 +181,35 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.camera.length, ANIM_VC.steps.length + 1, "V/Check kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_VC.steps.filter((s) => s[4]).length, "V/Check penampang sekali per adegan dalam");
 }
+{ // C/S Jig = c_s_jig.py + line.py; inti hanya berpindah saat dijepit, turun ke drag hanya saat line diam; cope dibalik seperti Drill
+  const py = ["c_s_jig.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
+  const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
+  for (const [k, p] of Object.entries({ pitch: "PITCH", piv: "PIV", up: "LIFT", jaw: "JAW", jigY: "JIG_Y", hingeZ: "HINGE_Z", ls: "LS", finger: "FINGER" })) assert.ok(near(CS[k], n(p)), `C/S Jig ${k} ≠ ${p}`);
+  assert.ok(near(CS.hingeY, -n("HINGE_Y")) && near(CS.tilt, n("TILT") * 1000) && /^FLIP_X = -PITCH\b/m.test(py) && near(CS.flipX, -CS.pitch), "C/S Jig engsel/pembalik ≠ model");
+  assert.ok(near(CS.coreZ0, n("FLASK_H") - n("DRAG_D") + 0.005 - 0.048), "C/S Jig dasar inti ≠ model");
+  const fcCore = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8").match(/^put\("core".*$/m)[0].replace(/\bbores\b/g, "BORES"); // f_closing.py: bores = BORES
+  assert.ok(py.includes(fcCore), "inti C/S Jig = inti F/Closing");
+  for (let t = 0; t < ANIM_CS.T; t += 0.01) {
+    const s = csPose(t), u = csPose(t + 0.01), still = Math.abs(s.index - Math.round(s.index)) < 1e-6, at = `C/S t=${t.toFixed(2)}`;
+    if (s.carry && s.sz > 1e-6) assert.ok(near(s.grip, 1), `inti terangkat tanpa dijepit: ${at}`);
+    if (s.grip > 0 && s.grip < 1) assert.ok(near(s.sz, 0) && (near(s.sy, 0) || near(s.sy, -CS.jigY)), `jari bergerak di luar dudukan: ${at}`);
+    if (Math.abs(u.sy - s.sy) > 1e-9) assert.ok(near(s.sz, CS.ls), `kereta jalan saat penjepit turun: ${at}`);
+    if (s.sz < CS.ls - 1e-6 && near(s.sy, -CS.jigY)) assert.ok(near(s.tilt, 0), `penjepit turun ke jig miring: ${at}`);
+    if (s.sz < CS.ls - 1e-6 && near(s.sy, 0)) assert.ok(near(s.index, 2), `penjepit turun tanpa drag di bawahnya: ${at}`);
+    if (!still) assert.ok(near(s.sz, CS.ls) && s.jaw === 0 && s.up === 0 && s.ang === 0, `line maju saat setter/pembalik bekerja: ${at}`);
+    if (s.jaw > 0 || s.up > 0 || s.ang > 0) assert.ok(near(s.index, 2), `pembalik bekerja tanpa cope di depannya: ${at}`);
+    if (s.up > 1e-6 || (s.ang > 1e-6 && t < 15)) assert.ok(s.jaw === 1, `cope diangkat/dibalik tanpa dijepit: ${at}`);
+    if (s.grow > 0 && s.grow < 1) assert.ok(near(s.tilt, 1), `inti dirakit di jig datar: ${at}`);
+  }
+  const a = csPose(0), b = csPose(ANIM_CS.T);
+  for (const k of ["tilt", "sy", "sz", "grip", "jaw", "up", "ang", "grow"]) assert.ok(near(a[k], b[k]), `C/S Jig loop ${k}`);
+  assert.ok(b.set && near(b.fang, Math.PI) && b.fup === 0, "drag berinti dan cope terbalik sebelum loop");
+  const tl = timeline(CSJIG), cues = CSJIG.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_CS.LOOP && (!i || cues[i - 1].t <= c.t)), "C/S Jig cue berurutan");
+  assert.equal(tl.camera.length, ANIM_CS.steps.length + 1, "C/S Jig kamera: tiap bagian + awal siklus 2");
+  assert.equal(tl.sectionOn.length, ANIM_CS.steps.filter((s) => s[4]).length, "C/S Jig penampang sekali per adegan dalam");
+  assert.ok(KCS.index.length === 4);
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -194,7 +224,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 }
 
 { // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
-  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
 }
 console.log("anim3d ok");

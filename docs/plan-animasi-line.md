@@ -251,13 +251,38 @@ Hasil (2026-12-12):
 - Gerak dan popup: `src/anim-vcheck.mjs`. Popup dibuka dengan klik label "V/ Check" di peta.
 - Video: `asset/3d/v-check.mp4` (`MESIN=vcheck`), suara dari `asset/3d/v-check-timeline.json`.
 
+## C/S Jig (ditambahkan 2026-12-12)
+
+Stasiun line atas sesudah V/Check, sebelum F/Closing. Inti dipasang di drag dan cope dibalik kedua kalinya. Tanpa orang.
+
+Jawaban pengguna 2026-12-12: setter dari atas. Jig didatarkan, penjepit di rangka kuning mengangkat paket inti, membawanya ke atas drag di line, lalu menurunkannya ke rongga. Jig ada di samping line, di sisi operator.
+
+Terlihat di foto (`cs jig.jpg`, `cs jig2.jpg`): paket inti blok mesin (inti badan cokelat, inti water jacket merah muda, bos silinder), jig baja yang bisa dimiringkan dengan tuas berkenop hitam, pagar pipa kuning di depan jig, rangka kuning berjaring di belakang dengan sensor dan kabel.
+Disimpulkan: setter berupa kereta di balok rangka (searah Y) dengan penjepit dua jari yang menjepit ujung inti; pembalik cope sama dengan Drill, satu pitch sesudah setter.
+Perkiraan: semua ukuran (jig di y −1150, engsel di tepi depan, miring 15°, angkat penjepit 350 mm, langkah jari 40 mm, rangka setinggi 2,15 m) dan semua waktu. Jaring rangka tidak digambar. Inti baru di jig "tumbuh" dari dasarnya selama dirakit, karena perakit tidak digambar. Bentuk inti sama dengan inti di F/Closing.
+
+| # | Bagian | Detik | Gerak |
+|---|---|---|---|
+| 1 | Rol line | 0–2 | Line maju: cope masuk ke bawah setter tanpa inti, drag berinti keluar |
+| 2 | Jig inti | 2,0–2,8 | Jig miring didatarkan |
+| 3 | Setter | 1,2–3,8 | Kereta ke atas jig, penjepit terbuka turun |
+| 4 | Penjepit | 3,9–5,3 | Jari menjepit ujung inti, inti diangkat 350 mm |
+| 5 | Bawa ke line | 5,4–7,8 | Kereta kembali ke atas line; jig dimiringkan lagi |
+| 6 | Line maju | 8–10 | Cope ke pembalik, drag ke bawah inti yang menunggu; inti baru dirakit di jig (8,0–9,4) |
+| 7 | Inti ke rongga | 10,3–13,5 | Inti turun ke rongga drag, jari lepas (11,6–12,0), penjepit naik |
+| 8 | Balik 180° | 12,2–14,3 | Cope dijepit di bos bush, naik 700 mm, berputar setengah putaran |
+| 9 | Rongga ke bawah | 14,3–16 | Cope turun ke rol dengan rongga di bawah; penjepit lepas, piringan kembali |
+
+Hasil (2026-12-12):
+- Model: `asset/3d/c_s_jig.py` + `asset/3d/line.py` menghasilkan `c-s-jig.glb` (census ok, 296 solid, cek tabrakan lintasan lolos: flask dan roda drag lewat, jig miring, penjepit di jig dan di line, kereta, pembalik).
+- Gerak dan popup: `src/anim-csjig.mjs`. Popup dibuka dengan klik label "C/S Jig" di peta.
+- Video: `asset/3d/c-s-jig.mp4` (`MESIN=csjig`), suara dari `asset/3d/c-s-jig-timeline.json`.
+
 ## Langkah berikutnya
 
 Review dengan orang lapangan: letak pola, ukuran, dan durasi tiap langkah.
 
-Belum dibuat: stasiun C/S Jig, termasuk pembalikan cope kedua (jawaban 2026-12-12) yang membawa rongga cope ke bawah sebelum F/Closing.
-
-`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: C/S Jig → Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
+`anim3d.mjs` kini menjadi kerangka bersama. Tiap line baru cukup punya satu skrip model, satu `.glb`, dan satu modul mesin seperti `anim-fclosing.mjs`. Urutan usulan berikutnya: Pouring Line (foto 2 sudah ada) → Barashi → Transfer car. Pouring cup perlu dicek dengan foto stasiun aslinya.
 
 ## Aset yang diminta dari lapangan (agar lebih akurat)
 

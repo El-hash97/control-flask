@@ -223,11 +223,11 @@ const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id=
   </div>
   <p class="an-live" data-anim-cap aria-live="polite"></p>
   <footer><p class="an-note">${note} <span class="an-hint">Drag untuk memutar, scroll untuk zoom.</span></p>
-    <button type="button" class="secondary" data-anim-tour aria-pressed="true">Tur kamera</button>
-    <button type="button" class="secondary" data-anim-cut aria-pressed="false">Penampang 3D</button>
-    <label class="an-speed">Kecepatan <select data-anim-speed><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-    <button type="button" class="secondary" data-anim-sound aria-pressed="true">Suara</button>
-    <button type="button" class="primary" data-anim-play>Jeda</button></footer>
+    <button type="button" class="secondary an-ic" data-anim-tour aria-pressed="true" aria-label="Tur kamera" title="Tur kamera">${ICON.video}</button>
+    <button type="button" class="secondary an-ic" data-anim-cut aria-pressed="false" aria-label="Penampang 3D" title="Penampang 3D">${ICON.cut}</button>
+    <label class="an-speed" title="Kecepatan">${ICON.gauge}<select data-anim-speed aria-label="Kecepatan"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    <button type="button" class="secondary an-ic" data-anim-sound aria-pressed="true" aria-label="Suara" title="Suara">${ICON.sound}${ICON.mute}</button>
+    <button type="button" class="primary an-ic" data-anim-play aria-label="Jeda" title="Jeda">${ICON.pause}${ICON.play}</button></footer>
 </form></dialog>`;
 const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
   mould: animDlg("mould", { title: "Mould M/C",
@@ -286,6 +286,11 @@ const ICON = {
   alert: svgIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
   rotate: svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
   close: svgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  video: svgIcon('<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
+  cut: svgIcon('<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'),
+  gauge: svgIcon('<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'),
+  sound: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>').replace('class="icon"', 'class="icon an-on"'),
+  mute: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>').replace('class="icon"', 'class="icon an-off"'),
   top: svgIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
 };

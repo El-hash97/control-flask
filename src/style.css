@@ -534,6 +534,9 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
 .dlg-anim footer [aria-pressed="true"] { background: var(--forest); color: var(--oat-2); }
 .an-note { flex: 1; margin: 0; color: var(--text-2); font-size: 12px; line-height: 16px; }
 .an-speed { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.dlg-anim footer .an-ic { display: grid; place-items: center; width: 36px; padding: 0; }
+.dlg-anim footer [aria-pressed="false"] .an-on, .dlg-anim footer [aria-pressed="true"] .an-off,
+[data-anim-play][data-on="true"] .icon:last-child, [data-anim-play][data-on="false"] .icon:first-child { display: none; }
 .an-speed select { height: 36px; padding: 0 8px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; }
 /* layar tegak: susunan poster (3D, angka, dua panel, daftar bagian); dipakai juga oleh perekam video */
 @media (max-aspect-ratio: 1/1), (max-width: 900px) {

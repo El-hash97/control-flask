@@ -497,7 +497,7 @@ diffuseColor.rgb = mix(uClay, diffuseColor.rgb, paintK);`)
   };
   pressed(soundBtn, sound);
   soundBtn.addEventListener("click", () => { sound = !sound; pressed(soundBtn, sound); localStorage.setItem("anim-suara", sound ? "1" : "0"); audio(); });
-  const setPlaying = (on) => { playing = on; playBtn.textContent = on ? "Jeda" : "Jalan"; audio(); };
+  const setPlaying = (on) => { playing = on; const t = on ? "Jeda" : "Jalan"; playBtn.dataset.on = on; playBtn.title = t; playBtn.setAttribute("aria-label", t); audio(); }; // ikon: jeda saat jalan, putar saat berhenti
   const setTour = (on) => { tour = on; pressed(tourBtn, on); if (on) manualCut = false; else manualCut = section; pressed(cutBtn, manualCut); };
   setPlaying(playing);
   setTour(true);

@@ -34,7 +34,9 @@ Konteks dari spec: flask kosong kembali dari Barashi ke Mould M/C (T11). Cope da
 
 **Jawaban pengguna (2026-12-12):** cope = flask atas, drag = flask bawah. Untuk drag, pola ada di squeeze head dan rongga terbentuk di muka atas. Untuk cope, pola tetap di meja bawah dan rongga ada di muka bawah.
 Di model, siklus drag memakai pelat pola drag (perkiraan: tebal 20 mm, naik 150 mm saat diam) yang digantung di bawah kaki squeeze. Pelat itu turun bersama naiknya meja, sementara meja tidak berpola.
-Mould M/C tetap beroda (dikonfirmasi 2026-12-09). Sesudahnya flask berjalan di atas rol tanpa roda, sesuai jawaban 2026-12-12; perbedaan ini **perlu dicek**.
+**Roda (jawaban pengguna 2026-12-12, revisi kedua):** hanya drag yang beroda, dan ini berlaku di semua stasiun. Roda drag berjalan di rel (|y| = 465 mm, kepala rel 120 mm di bawah dasar flask).
+Cope tanpa roda. Ia berjalan di rol pendek di antara rel (|y| 306–412 mm, perkiraan). Di Mould M/C rol cope terputus di meja tekan: rol terdalam di x = ±605 mm menyangga flens dasar flask, 5 mm dari tepi meja.
+Di F/Closing, transfer car juga punya rel dan rol pendek, sehingga flask tertutup duduk di atas roda drag.
 
 Urutan satu siklus (16 s per setengah flask, takt nyata 48 s):
 

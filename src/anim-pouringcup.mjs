@@ -15,14 +15,14 @@ export const ANIM_PC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Cope (rongga di bawah) dan drag (rongga di atas) dari Mould M/C bergantian di rol; cope lebih dulu.", "Line maju 1,75 m: cope masuk, cope bercawan keluar ke Drill.", 0, [2.6, 1.2, 2.9], [0.8, 0.1, 0], [-0.6, 0, 0]],
-    [2.1, "Sensor cope", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, spindel boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
-    [2.9, "Spindel turun", "Motor memutar pisau; kereta meluncur turun di kolom belakang.", "Pisau berputar, turun cepat sampai 15 mm di atas pasir.", 0, [0.6, 1.3, 1.8], [-0.43, 0.8, 0.1], [0, -0.15, 0]],
-    [4.6, "Pisau kerucut", "Pisau berbentuk cawan mengeruk muka atas cope.", "Pisau makan pelan 60 mm ke dalam pasir.", 1, [0.1, 0.5, 1.1], [-0.43, 0.32, 0], [0, -0.03, -0.1]],
-    [6.0, "Hisap serpihan", "Selubung di sekeliling pisau menghisap pasir kerukan lewat pipa ke bak.", "Serpihan pasir dihisap naik lewat pipa, jatuh ke bak di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
-    [7.4, "Cawan tuang", "Cawan Ø100 mm, dalam 60 mm, di muka belakang cope.", "Pisau naik; cawan tuang jadi di muka atas cope.", 1, [-0.1, 0.8, 0.95], [-0.43, 0.3, 0], [0, 0.05, 0]],
-    [9.0, "Spindel naik", "Spindel kembali ke atas; pisau berhenti berputar.", "Spindel diam di atas, line boleh jalan.", 0, [0.9, 1.5, 1.6], [-0.45, 0.8, 0], [0, 0.1, 0]],
-    [11.5, "Drag dilewati", "Sensor membaca drag: pisau tidak turun.", "Line maju: cope ke Drill, drag masuk dan lewat tanpa dikeruk.", 0, [1.4, 1.8, 2.6], [0.8, 0.1, 0], [-0.3, 0, 0]],
+    [0, "Roller line", "Cope (cavity di bawah) dan drag (cavity di atas) dari Mould M/C bergantian di line; cope lebih dulu.", "Line maju 1,75 m: cope masuk, cope dengan pouring cup keluar ke Drill.", 0, [2.6, 1.2, 2.9], [0.8, 0.1, 0], [-0.6, 0, 0]],
+    [2.1, "Cope sensor", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, spindle boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
+    [2.9, "Spindle down", "Motor memutar cutter; slide meluncur turun di column belakang.", "Cutter berputar, turun cepat sampai 15 mm di atas pasir.", 0, [0.6, 1.3, 1.8], [-0.43, 0.8, 0.1], [0, -0.15, 0]],
+    [4.6, "Cone cutter", "Cone cutter mengeruk muka atas cope.", "Cutter makan pelan (feed) 60 mm ke dalam pasir.", 1, [0.1, 0.5, 1.1], [-0.43, 0.32, 0], [0, -0.03, -0.1]],
+    [6.0, "Chip suction", "Suction hood di sekeliling cutter menghisap pasir kerukan lewat duct ke bin.", "Serpihan pasir dihisap naik lewat duct, jatuh ke bin di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
+    [7.4, "Pouring cup", "Pouring cup Ø100 mm, dalam 60 mm, di muka belakang cope.", "Cutter naik; pouring cup jadi di muka atas cope.", 1, [-0.1, 0.8, 0.95], [-0.43, 0.3, 0], [0, 0.05, 0]],
+    [9.0, "Spindle up", "Spindle kembali ke atas; cutter berhenti berputar.", "Spindle diam di atas, line boleh jalan.", 0, [0.9, 1.5, 1.6], [-0.45, 0.8, 0], [0, 0.1, 0]],
+    [11.5, "Drag bypass", "Sensor membaca drag: cutter tidak turun.", "Line maju: cope ke Drill, drag masuk dan lewat tanpa dikeruk.", 0, [1.4, 1.8, 2.6], [0.8, 0.1, 0], [-0.3, 0, 0]],
   ],
   wide: [[3.4, 2.0, 6.2], [-0.1, 0.2, 0]],
   icons: [
@@ -129,7 +129,7 @@ function pcPanel(data) {
   const unit = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/>${cope ? `<path class="an-sand" data-g="${n}p"/>` : ""}<path class="an-hatch" d="${wall}"/></g>`;
   const knife = P([[-23, 1], [23, 1], [49, 61], [-49, 61]]) + P(rect(-22, 22, 61, 132)) + P(rect(-40, 40, 132, 162));
   const body = [[-90, -82, 70, 170], [82, 90, 70, 170], [-90, -54, 170, 180], [54, 90, 170, 180], [-55, 55, 180, 262], [-75, 75, 262, 522], [-95, 95, 522, 762], [-172, -90, 105, 145]].map((r) => P(rect(...r))).join("");
-  const svg = `<svg viewBox="-1250 -1600 2500 1800" role="img" aria-label="Penampang tengah stasiun Pouring cup: flask di rel, spindel dengan pisau kerucut turun dari atas mengeruk cawan tuang di muka atas cope">
+  const svg = `<svg viewBox="-1250 -1600 2500 1800" role="img" aria-label="Penampang tengah stasiun Pouring cup: flask di line, spindle dengan cone cutter turun dari atas mengeruk pouring cup di muka atas cope">
     <path class="an-axis" d="M${x0} -1600V200"/>
     <path class="an-bl" d="M-1250 150H1250"/>${Array.from({ length: 10 }, (_, i) => `<circle class="an-st" cx="${-1075 + 250 * i}" cy="52" r="50"/>`).join("")}
     <path class="an-hid" d="${P(rect(x0 - 85, x0 + 85, 700, 1400))}${P(rect(dx - 36, dx + 36, 330, 1340))}"/>
@@ -168,11 +168,11 @@ function pcPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Pisau Z", "mm", 240, 500, 0, (s) => s.tip * 1000], ["Langkah", "mm", 0, 260, 0, (s) => s.lift * 1000], ["Putaran", "rpm", 0, 1400, 0, (s) => s.spin * 1400],
-      ["Cawan", "mm", 0, 60, 0, (s) => s.cup * 60], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Cutter Z", "mm", 240, 500, 0, (s) => s.tip * 1000], ["Stroke", "mm", 0, 260, 0, (s) => s.lift * 1000], ["Speed", "rpm", 0, 1400, 0, (s) => s.spin * 1400],
+      ["Cup", "mm", 0, 60, 0, (s) => s.cup * 60], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KPC.index, 0, 2], ["Putar", KPC.spin, 0, 1], ["Spindel", KPC.lift, 0, PC.cut]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Cope", (s) => Math.abs(s.index - 1) < 1e-4], ["Putar", (s) => s.spin > 0.5], ["Hisap", (s) => s.chips > 0]],
+    rows: [["Line", KPC.index, 0, 2], ["Spin", KPC.spin, 0, 1], ["Spindle", KPC.lift, 0, PC.cut]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Cope", (s) => Math.abs(s.index - 1) < 1e-4], ["Spin", (s) => s.spin > 0.5], ["Suction", (s) => s.chips > 0]],
     sec: { svg, init },
   };
 }

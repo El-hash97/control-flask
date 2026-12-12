@@ -20,13 +20,13 @@ export const ANIM_VC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Cope dari Drill (sudah dibalik) dan drag dari Mould M/C datang di atas rol, rongga keduanya di atas.", "Line maju 1,75 m di atas rol.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
-    [1.9, "Sensor flask", "Sensor membaca flask di bawah kap.", "Flask terbaca: line berhenti.", 0, [0.05, 0.45, 1.75], [0.7, 0.12, 0.78], [0.1, 0, 0]],
-    [2.6, "Kap berlampu", "Lampu di langit-langit kap menyala; kap menghisap debu yang ditiup dari rongga.", "Lampu kap menyala.", 0, [0.9, 1.0, 2.0], [0, 0.8, -0.6], [-0.2, 0, 0]],
-    [3.4, "Air gun", "Air gun di selang gantung menyapu rongga dua lajur dan meniup sisa pasir.", "Air gun menyapu rongga.", 0, [0.75, 1.1, 1.5], [0, 0.3, 0], [-0.15, 0, 0]],
-    [5.6, "Rongga terbuka", "Rongga bersih dan menghadap ke atas untuk diperiksa.", "Rongga diperiksa.", 1, [0.4, 0.8, 1.3], [0, 0.15, 0], [0.15, 0, 0]],
-    [6.7, "Baki alat", "Alat perapi siap di baki hijau di depan untuk merapikan rongga bila perlu.", "Alat perapi di baki depan.", 0, [0.9, 0.9, 1.6], [0, 0.2, 0.64], [-0.2, 0, 0]],
-    [8.0, "Drag diperiksa", "Line maju: drag masuk dan diperiksa dengan cara yang sama.", "Drag masuk dan diperiksa seperti cope.", 0, [-0.6, 1.8, 3.0], [0.3, 0.45, 0], [0.4, 0, 0]],
+    [0, "Roller line", "Cope dari Drill (sudah dibalik) dan drag dari Mould M/C datang di atas line, cavity keduanya di atas.", "Line maju 1,75 m.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
+    [1.9, "Flask sensor", "Sensor membaca flask di bawah hood.", "Flask terbaca: line berhenti.", 0, [0.05, 0.45, 1.75], [0.7, 0.12, 0.78], [0.1, 0, 0]],
+    [2.6, "Lit hood", "Lamp di langit-langit hood menyala; hood menghisap debu yang ditiup dari cavity.", "Hood lamp menyala.", 0, [0.9, 1.0, 2.0], [0, 0.8, -0.6], [-0.2, 0, 0]],
+    [3.4, "Air gun", "Air gun di hanging hose menyapu cavity dua lajur dan meniup sisa pasir.", "Air gun menyapu cavity.", 0, [0.75, 1.1, 1.5], [0, 0.3, 0], [-0.15, 0, 0]],
+    [5.6, "Cavity check", "Cavity bersih dan menghadap ke atas untuk diperiksa.", "Cavity diperiksa.", 1, [0.4, 0.8, 1.3], [0, 0.15, 0], [0.15, 0, 0]],
+    [6.7, "Tool tray", "Finishing tool siap di tool tray hijau di depan untuk merapikan cavity bila perlu.", "Finishing tool di tray depan.", 0, [0.9, 0.9, 1.6], [0, 0.2, 0.64], [-0.2, 0, 0]],
+    [8.0, "Drag check", "Line maju: drag masuk dan diperiksa dengan cara yang sama.", "Drag masuk dan diperiksa seperti cope.", 0, [-0.6, 1.8, 3.0], [0.3, 0.45, 0], [0.4, 0, 0]],
   ],
   wide: [[3.0, 2.4, 6.6], [0, 0.5, 0]],
   icons: [
@@ -120,7 +120,7 @@ function vcPanel(data) {
   const unit = [0, 1, 2].map((i) => `<g data-u="${i}">${flask(true)}${flask(false)}</g>`).join("");
   const rolls = Array.from({ length: 16 }, (_, i) => `<circle class="an-st" cx="${-1325 + 250 * i}" cy="52" r="50"/>`).join("");
   const gun = P(rect(-5, 5, 0, 150)) + P(rect(-17, 17, 150, 270)) + P(rect(17, 50, 160, 262));
-  const svg = `<svg viewBox="-1400 -2120 3900 3200" role="img" aria-label="Skema tampak depan stasiun V/Check: flask di atas rol dengan rongga di atas; air gun di bawah kap berlampu meniup rongga">
+  const svg = `<svg viewBox="-1400 -2120 3900 3200" role="img" aria-label="Skema tampak depan stasiun V/Check: flask di atas roller dengan cavity di atas; air gun di bawah lit hood meniup cavity">
     <path class="an-bl" d="M-1400 150H2500"/>${rolls}
     <path class="an-hid" d="${P(rect(-650, 650, 380, 1450))}${P(rect(-180, 180, 1450, 2100))}"/>
     <path class="an-ch" data-g="lamp" d="${P(rect(-350, 350, 1405, 1425))}"/>
@@ -151,11 +151,11 @@ function vcPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Nozzle X", "mm", -300, 300, 0, (s) => s.gx * 1000], ["Nozzle Y", "mm", -150, 300, 0, (s) => s.gy * 1000], ["Tinggi", "mm", 240, 700, 0, (s) => s.gz * 1000],
-      ["Periksa", "%", 0, 100, 0, (s) => s.chk * 100], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Nozzle X", "mm", -300, 300, 0, (s) => s.gx * 1000], ["Nozzle Y", "mm", -150, 300, 0, (s) => s.gy * 1000], ["Height", "mm", 240, 700, 0, (s) => s.gz * 1000],
+      ["Inspect", "%", 0, 100, 0, (s) => s.chk * 100], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KVC.index, 0, 2], ["Tinggi", KVC.gz, 0.24, 0.7], ["Sapuan", KVC.gx, -0.3, 0.3]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Lampu kap", (s) => s.lamp > 0], ["Air gun", (s) => s.air > 0], ["Selesai", (s) => s.chk >= 1]],
+    rows: [["Line", KVC.index, 0, 2], ["Height", KVC.gz, 0.24, 0.7], ["Sweep", KVC.gx, -0.3, 0.3]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Hood lamp", (s) => s.lamp > 0], ["Air gun", (s) => s.air > 0], ["Done", (s) => s.chk >= 1]],
     sec: { svg, init },
   };
 }

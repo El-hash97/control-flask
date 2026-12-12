@@ -16,14 +16,14 @@ export const ANIM_FC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Cope dan drag berjalan di atas rol, tanpa roda sendiri.", "Cope masuk dari kanan; flask tertutup keluar ke transfer car.", 0, [2.2, 2.0, 3.0], [0.6, 0.1, 0], [-0.6, 0, 0]],
-    [2.1, "Transfer car", "Kereta membawa flask tertutup ke belakang, ke line pouring.", "Transfer car berangkat dengan flask tertutup, lalu kembali kosong.", 0, [-3.6, 1.9, 2.6], [-1.75, -0.1, -0.6], [0.4, 0, -0.2]],
-    [3.8, "Penjepit bush", "Pin penjepit masuk 80 mm ke bush di tengah dinding cope.", "Penjepit kiri-kanan menutup ke bush cope.", 0, [2.0, 0.4, 1.1], [0, 0.15, 0.6], [0, 0.05, 0.15]],
-    [5.9, "Lengan angkat", "Lengan mengangkat cope 450 mm, di atas pin pemandu. Cope sudah dibalik di C/S Jig: rongganya menghadap ke bawah.", "Cope diangkat dan menunggu drag.", 0, [3.0, 1.5, 1.5], [0, 0.6, 0], [0, 0.1, 0.5]],
-    [7.5, "Drag masuk", "Drag berisi inti (C/S jig) berhenti di bawah cope.", "Drag berinti masuk di bawah cope yang menunggu.", 0, [2.6, 1.5, 2.4], [0.8, 0.45, 0], [-0.5, 0, 0]],
-    [9.7, "Pin pemandu", "Dua pin di flens drag masuk ke lubang flens cope.", "Cope turun 150 mm; pin pemandu menuntun ke drag.", 1, [-0.95, 0.8, 2.5], [-0.45, 0.4, -0.2], [0.25, 0, 0]],
-    [11.5, "Lepas", "Penjepit dibuka, lengan turun kembali.", "Penjepit lepas, lengan kembali ke posisi awal.", 0, [-2.4, 0.9, 1.4], [0, 0.35, 0.55], [0.3, 0, 0]],
-    [13.9, "Flask tertutup", "Satu cetakan: rongga cope dan drag mengapit inti.", "Flask tertutup siap: lanjut ke pouring.", 1, [0.5, 1.0, 2.4], [0, 0.35, -0.2], [-0.3, 0, 0]],
+    [0, "Roller line", "Cope di short roller, drag dengan wheel di rail.", "Cope masuk dari kanan; closed mould keluar ke transfer car.", 0, [2.2, 2.0, 3.0], [0.6, 0.1, 0], [-0.6, 0, 0]],
+    [2.1, "Transfer car", "Transfer car membawa closed mould ke belakang, ke pouring line.", "Transfer car berangkat dengan closed mould, lalu kembali kosong.", 0, [-3.6, 1.9, 2.6], [-1.75, -0.1, -0.6], [0.4, 0, -0.2]],
+    [3.8, "Bush clamp", "Clamp pin masuk 80 mm ke bush di tengah dinding cope.", "Clamp kiri-kanan menutup ke bush cope.", 0, [2.0, 0.4, 1.1], [0, 0.15, 0.6], [0, 0.05, 0.15]],
+    [5.9, "Lift arm", "Lift arm mengangkat cope 450 mm, di atas guide pin. Cope sudah dibalik di C/S Jig: cavity-nya menghadap ke bawah.", "Cope diangkat dan menunggu drag.", 0, [3.0, 1.5, 1.5], [0, 0.6, 0], [0, 0.1, 0.5]],
+    [7.5, "Drag in", "Drag berisi core (C/S Jig) berhenti di bawah cope.", "Drag berisi core masuk di bawah cope yang menunggu.", 0, [2.6, 1.5, 2.4], [0.8, 0.45, 0], [-0.5, 0, 0]],
+    [9.7, "Guide pin", "Dua guide pin di flange drag masuk ke lubang flange cope.", "Cope turun 150 mm; guide pin menuntun ke drag.", 1, [-0.95, 0.8, 2.5], [-0.45, 0.4, -0.2], [0.25, 0, 0]],
+    [11.5, "Release", "Clamp dibuka, lift arm turun kembali.", "Clamp lepas, lift arm kembali ke posisi awal.", 0, [-2.4, 0.9, 1.4], [0, 0.35, 0.55], [0.3, 0, 0]],
+    [13.9, "Mould closed", "Satu mould: cavity cope dan drag mengapit core; pouring cup di atas.", "Closed mould siap dituang: lanjut ke pouring line.", 1, [0.5, 1.0, 2.4], [0, 0.35, -0.2], [-0.3, 0, 0]],
   ],
   wide: [[3.6, 2.5, 6.9], [-0.35, 0.7, -0.2]],
   icons: [
@@ -138,7 +138,7 @@ function fcPanel(data) {
   const core = P([...data.core.map(([x, , z]) => [x, z]), ...[...data.core].reverse().map(([x, z]) => [x, z])]);
   const drag = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.drag)}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/><path class="an-ch" d="${both(rect(685, 735, 226, 380))}"/></g>`;
   const cope = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.cope)}"/><path class="an-hatch" d="${wall}"/></g>`;
-  const svg = `<svg viewBox="-1250 -1680 2500 1830" role="img" aria-label="Penampang tengah F/Closing: drag berinti di rol, cope terbalik yang diangkat pada sumbu bush, lalu duduk di drag">
+  const svg = `<svg viewBox="-1250 -1680 2500 1830" role="img" aria-label="Penampang tengah F/Closing: drag berisi core di rail, cope terbalik yang diangkat pada sumbu bush, lalu duduk di drag">
     <path class="an-axis" d="M0 -1680V150"/>
     ${Array.from({ length: 9 }, (_, i) => `<circle class="an-st" cx="${-875 + 250 * i}" cy="52" r="50"/>`).join("")}
     ${drag("pd")}${cope("pc")}${drag("cd")}${cope("cc")}
@@ -174,11 +174,11 @@ function fcPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Lengan Z", "mm", 0, 450, 0, (s) => s.lift * 1000], ["Celah", "mm", 0, 450, 0, (s) => Math.max(0, s.copeY - FC.close) * 1000], ["Penjepit", "mm", 0, 80, 0, (s) => s.jaw * 80],
-      ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Transfer car", "mm", 0, 2100, 0, (s) => s.car * 2100], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Arm Z", "mm", 0, 450, 0, (s) => s.lift * 1000], ["Gap", "mm", 0, 450, 0, (s) => Math.max(0, s.copeY - FC.close) * 1000], ["Clamp", "mm", 0, 80, 0, (s) => s.jaw * 80],
+      ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Transfer car", "mm", 0, 2100, 0, (s) => s.car * 2100], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KFC.index, 0, 2], ["Car", KFC.car, 0, 1], ["Penjepit", KFC.jaw, 0, 1], ["Lengan", KFC.lift, 0, FC.liftUp]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Car", (s) => s.car > 0 && s.car < 1], ["Jepit", (s) => s.jaw > 0.99], ["Duduk", (s) => s.index > 1.999 && Math.abs(s.copeY - FC.close) < 1e-4]],
+    rows: [["Line", KFC.index, 0, 2], ["Car", KFC.car, 0, 1], ["Clamp", KFC.jaw, 0, 1], ["Arm", KFC.lift, 0, FC.liftUp]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Car", (s) => s.car > 0 && s.car < 1], ["Clamp", (s) => s.jaw > 0.99], ["Seated", (s) => s.index > 1.999 && Math.abs(s.copeY - FC.close) < 1e-4]],
     sec: { svg, init },
   };
 }

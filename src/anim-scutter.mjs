@@ -17,14 +17,14 @@ export const ANIM_SC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Cope (sudah dibalik di Drill) dan drag bergantian di rol, rongga di atas; keduanya dipotong.", "Line maju 1,75 m: cope masuk, flask yang sudah rata keluar ke V/Check.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
-    [1.9, "Sensor flask", "Sensor membaca flask di stasiun.", "Flask terbaca: line berhenti, pisau boleh turun.", 0, [0.2, 0.45, 1.9], [0.7, 0.15, 0.75], [0, 0, 0.15]],
-    [2.6, "Pisau turun", "Dua silinder menurunkan pisau sampai 1 mm di atas bibir flask, di belakang pasir.", "Pisau turun 150 mm di belakang pasir.", 0, [0.8, 1.4, 1.6], [0.2, 0.55, -0.3], [0, -0.1, 0]],
-    [3.3, "Pisau pasir", "Pisau datar selebar flask menyapu dari belakang ke depan dan memotong pasir lebih 18 mm di sekeliling rongga.", "Kereta maju 930 mm; pasir di atas bibir flask terpotong.", 1, [0.9, 0.75, 1.5], [0, 0.32, -0.15], [-0.25, 0, 0]],
-    [4.3, "Talang pasir", "Pasir lebih terdorong jatuh dari tepi depan flask ke talang, lalu ke bak.", "Potongan pasir jatuh ke talang dan bak.", 0, [1.5, 0.6, 1.05], [0, 0.05, 0.7], [0, 0, 0.1]],
-    [5.6, "Kereta kembali", "Pisau naik; kereta kembali ke belakang di rel atas.", "Pisau naik, kereta kembali ke belakang.", 0, [2.0, 1.8, 0.5], [0, 0.8, 0], [0, 0, 0.3]],
-    [6.8, "Muka rata", "Muka rongga kini rata dengan bibir flask; rongga dan saluran tetap utuh.", "Muka pasir rata, sisa 1 mm di atas bibir flask.", 1, [-0.5, 0.9, 1.2], [0, 0.3, -0.05], [0.2, 0, 0]],
-    [8.0, "Drag dipotong", "Line maju: drag masuk dan dipotong dengan gerak yang sama.", "Drag masuk dan dipotong sama seperti cope.", 0, [-1.6, 1.6, 2.6], [0.2, 0.3, 0], [0.4, 0, 0]],
+    [0, "Roller line", "Cope (sudah dibalik di Drill) dan drag bergantian di line, cavity di atas; keduanya dipotong.", "Line maju 1,75 m: cope masuk, flask yang sudah rata keluar ke V/Check.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
+    [1.9, "Flask sensor", "Sensor membaca flask di stasiun.", "Flask terbaca: line berhenti, blade boleh turun.", 0, [0.2, 0.45, 1.9], [0.7, 0.15, 0.75], [0, 0, 0.15]],
+    [2.6, "Blade down", "Dua cylinder menurunkan cutter blade sampai 1 mm di atas bibir flask, di belakang pasir.", "Blade turun 150 mm di belakang pasir.", 0, [0.8, 1.4, 1.6], [0.2, 0.55, -0.3], [0, -0.1, 0]],
+    [3.3, "Cutter blade", "Flat blade selebar flask menyapu dari belakang ke depan dan memotong excess sand 18 mm di sekeliling cavity.", "Carriage maju 930 mm; pasir di atas bibir flask terpotong.", 1, [0.9, 0.75, 1.5], [0, 0.32, -0.15], [-0.25, 0, 0]],
+    [4.3, "Sand chute", "Excess sand terdorong jatuh dari tepi depan flask ke chute, lalu ke bin.", "Potongan pasir jatuh ke chute dan bin.", 0, [1.5, 0.6, 1.05], [0, 0.05, 0.7], [0, 0, 0.1]],
+    [5.6, "Carriage return", "Blade naik; carriage kembali ke belakang di rail atas.", "Blade naik, carriage kembali ke belakang.", 0, [2.0, 1.8, 0.5], [0, 0.8, 0], [0, 0, 0.3]],
+    [6.8, "Face flush", "Muka cavity kini rata dengan bibir flask; cavity dan runner tetap utuh.", "Muka pasir rata, sisa 1 mm di atas bibir flask.", 1, [-0.5, 0.9, 1.2], [0, 0.3, -0.05], [0.2, 0, 0]],
+    [8.0, "Drag cut", "Line maju: drag masuk dan dipotong dengan gerak yang sama.", "Drag masuk dan dipotong sama seperti cope.", 0, [-1.6, 1.6, 2.6], [0.2, 0.3, 0], [0.4, 0, 0]],
   ],
   wide: [[3.4, 2.3, 6.4], [-0.1, 0.3, 0]],
   icons: [
@@ -124,7 +124,7 @@ function scPanel(data) {
   const body = ([, t, b]) => P([...b.map(([x, z]) => [x, z ?? 0]), ...[...t].reverse().map(([x, z]) => [x, z ?? cz])]);
   const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${wall}"/></g>`;
   const blade = P(rect(-6, 6, 0, 100)) + P(rect(-22, 22, 100, 140)) + P(rect(-18, 18, 140, 305));
-  const svg = `<svg viewBox="-1050 -1200 2450 2250" role="img" aria-label="Penampang samping stasiun S/Cutter: flask di stasiun, pisau datar menyapu dari belakang ke depan membuang pasir lebih di atas bibir flask ke talang dan bak">
+  const svg = `<svg viewBox="-1050 -1200 2450 2250" role="img" aria-label="Penampang samping stasiun S/Cutter: flask di stasiun, flat blade menyapu dari belakang ke depan membuang excess sand di atas bibir flask ke chute dan bin">
     <path class="an-bl" d="M-1050 150H1400"/><path class="an-st" d="${P(rect(-470, -330, -102, -2))}${P(rect(330, 470, -102, -2))}"/>
     <path class="an-hid" d="${P(rect(-890, 890, 880, 960))}${P(rect(-890, -750, -1000, 880))}${P(rect(750, 890, -1000, 880))}"/>
     <path class="an-hatch" d="${P([[525, 250], [545, 250], [1000, -640], [980, -640]])}${P(rect(880, 1300, -1000, -620))}"/>
@@ -162,11 +162,11 @@ function scPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Pisau Y", "mm", -470, 460, 0, (s) => s.by * 1000], ["Angkat", "mm", 0, 150, 0, (s) => s.lift * 1000], ["Terpotong", "mm", 0, 796, 0, (s) => s.shaved * 796],
-      ["Pasir lebih", "%", 0, 100, 0, (s) => (1 - s.shaved) * 100], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Blade Y", "mm", -470, 460, 0, (s) => s.by * 1000], ["Lift", "mm", 0, 150, 0, (s) => s.lift * 1000], ["Cut", "mm", 0, 796, 0, (s) => s.shaved * 796],
+      ["Excess sand", "%", 0, 100, 0, (s) => (1 - s.shaved) * 100], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KSC.index, 0, 2], ["Kereta", KSC.by, SC.by1, SC.by0], ["Angkat", KSC.lift, 0, SC.lift]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Flask", (s) => Math.abs(s.index - Math.round(s.index)) < 1e-4], ["Potong", (s) => s.lift < 1e-4], ["Talang", (s) => s.chips > 0]],
+    rows: [["Line", KSC.index, 0, 2], ["Carriage", KSC.by, SC.by1, SC.by0], ["Lift", KSC.lift, 0, SC.lift]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Flask", (s) => Math.abs(s.index - Math.round(s.index)) < 1e-4], ["Cut", (s) => s.lift < 1e-4], ["Chute", (s) => s.chips > 0]],
     sec: { svg, init },
   };
 }

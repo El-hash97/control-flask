@@ -36,22 +36,22 @@ export const ANIM_MOULD = {
   PAINT: [3.6, 4.7], // sapuan warna dari kanan ke kiri
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Flask di rel", "Drag beroda di rel; cope tanpa roda, di atas rol pendek.", "Flask kosong masuk dari kanan, flask yang sudah tercetak keluar ke kiri.", 0, [2.6, 0.72, 3.2], [1.62, 0.04, 0], [-0.3, 0, 0]],
-    [2.1, "Meja tekan", "Ram hidrolik mengangkat pelat pola ke dasar flask.", "Meja naik: pola masuk dari bawah, flask terjepit ke filling frame.", 0, [0.5, 0.2, 3.3], [0, -0.16, 0], [-0.4, 0.1, 0]],
-    [3.8, "Hopper louvre", "8 bilah dibuka; pasir jatuh rata ke flask dan frame.", "Louvre terbuka, pasir mengisi sampai bibir filling frame.", 1, [0.55, 0.95, 2.75], [0, 0.5, 0], [-0.35, 0, 0.1]],
-    [6.6, "Kereta geser", "Hopper dan squeeze head di satu kereta, langkah 1,75 m.", "Kereta bergeser: hopper ke bawah bunker, squeeze head ke atas flask.", 0, [2.3, 2.1, 5.2], [0.05, 0.75, 0], [-0.8, 0, 0]],
-    [8.3, "Kaki squeeze", "24 kaki menekan sendiri-sendiri, jadi petak di pasir.", "Meja menekan naik: pasir dipadatkan dari 500 ke 300 mm.", 1, [0.75, 1.0, 2.5], [0, 0.55, 0], [-0.5, -0.1, 0]],
-    [10.9, "Filling frame", "Rangka tambahan untuk pasir gembur, dipandu 4 batang.", "Meja turun: frame tertahan, flask kembali duduk di rel dan rol.", 0, [-0.55, 0.95, 2.9], [-0.12, 0.36, 0.2], [0.4, 0.05, 0]],
-    [12.2, "Pola blok mesin", "Bentuk blok 4 silinder; sisinya miring supaya lepas.", "Pola dicabut pelan ke bawah, rongga produk tertinggal di pasir.", 1, [0.5, 0.48, 2.5], [0, 0.02, 0], [-0.3, 0.1, 0]],
-    [14.2, "Cetakan jadi", "Bekas 24 kaki terlihat di muka atas pasir.", "Setengah cetakan siap: lanjut ke Pouring cup.", 0, [-1.3, 1.7, 2.3], [-1.72, 0.17, 0], [-0.3, 0, 0]],
+    [0, "Flask on rail", "Drag beroda di rail; cope tanpa wheel, di atas short roller.", "Flask kosong masuk dari kanan, flask yang sudah tercetak keluar ke kiri.", 0, [2.6, 0.72, 3.2], [1.62, 0.04, 0], [-0.3, 0, 0]],
+    [2.1, "Press table", "Hydraulic ram mengangkat pattern plate ke dasar flask.", "Table naik: pattern masuk dari bawah, flask terjepit ke filling frame.", 0, [0.5, 0.2, 3.3], [0, -0.16, 0], [-0.4, 0.1, 0]],
+    [3.8, "Hopper louvre", "8 blade dibuka; pasir jatuh rata ke flask dan frame.", "Louvre terbuka, pasir mengisi sampai bibir filling frame.", 1, [0.55, 0.95, 2.75], [0, 0.5, 0], [-0.35, 0, 0.1]],
+    [6.6, "Shuttle carriage", "Hopper dan squeeze head di satu carriage, stroke 1,75 m.", "Carriage bergeser: hopper ke bawah bunker, squeeze head ke atas flask.", 0, [2.3, 2.1, 5.2], [0.05, 0.75, 0], [-0.8, 0, 0]],
+    [8.3, "Squeeze feet", "24 squeeze foot menekan sendiri-sendiri, jadi petak di pasir.", "Table menekan naik: pasir dipadatkan dari 500 ke 300 mm.", 1, [0.75, 1.0, 2.5], [0, 0.55, 0], [-0.5, -0.1, 0]],
+    [10.9, "Filling frame", "Frame tambahan untuk pasir gembur, dipandu 4 guide rod.", "Table turun: frame tertahan, flask kembali duduk di rail dan roller.", 0, [-0.55, 0.95, 2.9], [-0.12, 0.36, 0.2], [0.4, 0.05, 0]],
+    [12.2, "Engine block pattern", "Bentuk blok 4 silinder; sisinya miring (draft) supaya lepas.", "Pattern dicabut pelan ke bawah, cavity produk tertinggal di pasir.", 1, [0.5, 0.48, 2.5], [0, 0.02, 0], [-0.3, 0.1, 0]],
+    [14.2, "Mould half done", "Bekas 24 squeeze foot terlihat di muka atas pasir.", "Mould half siap: lanjut ke Pouring cup.", 0, [-1.3, 1.7, 2.3], [-1.72, 0.17, 0], [-0.3, 0, 0]],
   ],
   wide: [[3.9, 2.4, 7.9], [0, 0.42, 0]],
   // siklus drag (siklus kedua): pola di squeeze head, meja rata
   alt: { DRAG: {
-    1: "Meja naik: pelat meja rata, flask terjepit ke filling frame.",
-    4: "Meja menekan naik, pelat pola drag di bawah kaki turun: pasir 500 ke 300 mm, rongga di muka atas.",
-    6: "Pelat pola drag naik lebih dulu, meja turun: rongga drag terbuka di muka atas.",
-    7: "Setengah cetakan drag siap: rongga di atas, lanjut ke Pouring cup.",
+    1: "Table naik: table plate rata, flask terjepit ke filling frame.",
+    4: "Table menekan naik, drag pattern plate di bawah squeeze foot turun: pasir 500 ke 300 mm, cavity di muka atas.",
+    6: "Drag pattern plate naik lebih dulu, table turun: cavity drag terbuka di muka atas.",
+    7: "Drag mould half siap: cavity di atas, lanjut ke Pouring cup.",
   } },
   icons: [
     '<path d="M3 5h18v9H3zM3 9.5h18"/><circle cx="7.5" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>',
@@ -703,9 +703,9 @@ function panels(dlg, M, data) {
     ${bars.map(bar).join("")}
     ${A.steps.map(([s], i) => { const e = A.steps[i + 1]?.[0] ?? A.T; return `<rect data-s="${i}" x="${X(s) + 1}" y="${Y1}" width="${X(e) - X(s) - 2}" height="18" rx="3"/><text class="an-n" data-s="${i}" x="${(X(s) + X(e)) / 2}" y="${Y1 + 14}">${i + 1}</text>`; }).join("")}
     ${ticks.map((t) => `<text class="an-tick" x="${X(t)}" y="${Y1 + 38}" text-anchor="${t === A.T ? "end" : "middle"}">${t}${t === A.T ? " s" : ""}</text>`).join("")}
-    <g class="an-key" transform="translate(${X0} ${Y1 + 58})"><g class="an-bar up"><rect y="-9" width="22" height="12" rx="3"/><text class="an-dir" x="11" y="0.5">▲</text></g><text x="28" y="1">naik / maju</text>
-      <g class="an-bar down" transform="translate(130 0)"><rect y="-9" width="22" height="12" rx="3"/><text class="an-dir" x="11" y="0.5">▼</text></g><text x="158" y="1">turun / kembali</text>
-      <g class="an-bar hold" transform="translate(290 0)"><rect y="-6" width="22" height="6" rx="3" fill-opacity="0.4"/></g><text x="318" y="1">tertahan</text></g>
+    <g class="an-key" transform="translate(${X0} ${Y1 + 58})"><g class="an-bar up"><rect y="-9" width="22" height="12" rx="3"/><text class="an-dir" x="11" y="0.5">▲</text></g><text x="28" y="1">up / advance</text>
+      <g class="an-bar down" transform="translate(130 0)"><rect y="-9" width="22" height="12" rx="3"/><text class="an-dir" x="11" y="0.5">▼</text></g><text x="158" y="1">down / return</text>
+      <g class="an-bar hold" transform="translate(290 0)"><rect y="-6" width="22" height="6" rx="3" fill-opacity="0.4"/></g><text x="318" y="1">hold</text></g>
     <path class="an-now" data-now d="M0 0V${Y1 + 22}"/></svg>`;
   const now = $("time").querySelector("[data-now]"), segs = [...$("time").querySelectorAll("[data-s]")];
   const barEls = [...$("time").querySelectorAll(":scope svg > .an-bar")].map((el, i) => ({ el, g: bars[i], on: false }));
@@ -756,11 +756,11 @@ function mouldPanel(data) {
   const A = ANIM_MOULD;
   return {
     R: [ // [label, satuan, min, max, desimal, nilai, sedang bergerak?]
-      ["Meja Z", "mm", -260, 300, 0, (s) => s.table * 1000], ["Kereta X", "mm", 0, 1750, 0, (s) => s.cart * 1750], ["Louvre", "°", 0, 90, 0, (s) => s.louvre * 90],
-      ["Tinggi pasir", "mm", 0, 500, 0, (s) => s.sandH * 1000], ["Tekan", "mm", 0, 200, 0, (s, t) => (t >= 8.4 && t < A.T ? (LOOSE - s.sandH) * 1000 : 0)], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Table Z", "mm", -260, 300, 0, (s) => s.table * 1000], ["Carriage X", "mm", 0, 1750, 0, (s) => s.cart * 1750], ["Louvre", "°", 0, 90, 0, (s) => s.louvre * 90],
+      ["Sand height", "mm", 0, 500, 0, (s) => s.sandH * 1000], ["Squeeze", "mm", 0, 200, 0, (s, t) => (t >= 8.4 && t < A.T ? (LOOSE - s.sandH) * 1000 : 0)], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Flask", K.index, 0, 1], ["Meja", K.table, DIM.low, DIM.high], ["Louvre", K.louvre, 0, 1], ["Kereta", K.cart, 0, 1], ["Isi hopper", K.stock, 0, 1]],
-    lamps: [["Flask", (s) => s.index > 0 && s.index < 1], ["Pasir", (s) => s.pour || s.refill], ["Kereta", (s) => s.cart > 0 && s.cart < 1], ["Squeeze", (s) => s.press]],
+    rows: [["Flask", K.index, 0, 1], ["Table", K.table, DIM.low, DIM.high], ["Louvre", K.louvre, 0, 1], ["Carriage", K.cart, 0, 1], ["Hopper fill", K.stock, 0, 1]],
+    lamps: [["Flask", (s) => s.index > 0 && s.index < 1], ["Sand", (s) => s.pour || s.refill], ["Carriage", (s) => s.cart > 0 && s.cart < 1], ["Squeeze", (s) => s.press]],
     sec: { svg: mouldSection(data), init: mouldSectionDraw(data) },
   };
 }
@@ -774,7 +774,7 @@ export const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 const footRowOf = (data) => data.feet.filter(([, y]) => y > 0).filter(([, y], _, a) => y === Math.min(...a.map((f) => f[1])));
 function mouldSection(data) {
   const footRow = footRowOf(data);
-  return `<svg viewBox="-960 -930 1920 1330" role="img" aria-label="Penampang tengah mesin: hopper atau kaki squeeze di atas, filling frame, flask berisi pasir, pola, dan meja tekan">
+  return `<svg viewBox="-960 -930 1920 1330" role="img" aria-label="Penampang tengah mesin: hopper atau squeeze foot di atas, filling frame, flask berisi pasir, pattern, dan press table">
     <path class="an-axis" d="M0 -930V400M-960 0H960"/>
     <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
       <path class="an-sand" data-g="sand"/><path class="an-pat" data-g="pat" d="${P([...data.profile, [500, 0]])}"/></g>
@@ -786,7 +786,7 @@ function mouldSection(data) {
       ${footRow.map(([x, , d]) => `<g data-f="${d}"><path class="an-ch" d="${P(rect(1750 + x - 22, 1750 + x + 22, 770, 1300))}"/><path class="an-st" d="${P(rect(1750 + x - 75, 1750 + x + 75, 600, 770))}"/></g>`).join("")}</g>
     <path class="an-fall" data-g="fall" d="${[-400, -300, -200, -100, 0, 100, 200, 300, 400].map((x) => `M${x} -670V0`).join("")}"/>
     <g data-g="dim" class="an-dim"><path data-g="dimp"/><text data-g="dimt" x="-690"></text></g>
-    <g class="an-lab"><text x="930" y="-640" data-g="top"></text><text x="930" y="-450">FRAME</text><text x="930" y="-130">FLASK</text><text x="930" y="250">MEJA</text></g></svg>`;
+    <g class="an-lab"><text x="930" y="-640" data-g="top"></text><text x="930" y="-450">FRAME</text><text x="930" y="-130">FLASK</text><text x="930" y="250">TABLE</text></g></svg>`;
 }
 function mouldSectionDraw(data) {
   const footRow = footRowOf(data);

@@ -22,15 +22,15 @@ export const ANIM_CS = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Drag berinti keluar ke F/Closing; cope dari V/Check (rongga di atas) masuk ke bawah setter tanpa inti.", "Line maju 1,75 m: cope masuk, drag berinti keluar.", 0, [3.4, 1.6, 2.2], [1.0, 0.2, 0], [-0.8, 0, 0]],
-    [1.9, "Jig inti", "Paket inti dirakit operator di jig yang dimiringkan; tuas mendatarkan jig sebelum inti diambil.", "Jig kembali datar.", 0, [-0.6, 1.1, 3.2], [0, 0.25, 1.15], [0.2, 0, 0]],
-    [2.6, "Setter", "Kereta setter meluncur di balok rangka kuning ke atas jig, lalu penjepit turun.", "Setter ke atas jig dan turun.", 0, [-1.2, 2.6, 3.4], [0, 1.0, 0.9], [0.2, 0, 0]],
-    [3.7, "Penjepit", "Dua jari menjepit ujung paket inti; setter mengangkatnya 350 mm dari jig.", "Inti dijepit dan diangkat.", 0, [-0.5, 0.9, 2.5], [0, 0.35, 1.15], [0.1, 0, 0]],
-    [5.4, "Bawa ke line", "Kereta membawa inti dari sisi operator ke atas line; jig dimiringkan lagi untuk inti berikutnya.", "Inti dibawa ke atas line; jig miring lagi.", 0, [2.4, 1.3, 2.7], [0, 0.6, 0.5], [-0.3, 0, 0]],
-    [8.0, "Line maju", "Cope ke pembalik; drag dari V/Check masuk ke bawah inti yang menunggu. Paket inti baru dirakit di jig.", "Line maju: cope ke pembalik, drag ke bawah setter.", 0, [0.6, 1.9, 3.4], [-0.6, 0.4, 0.2], [-0.3, 0, 0]],
-    [10.2, "Inti ke rongga", "Inti turun ke rongga drag: dudukannya masuk lubang dudukan, badannya menonjol 50 mm di atas muka drag.", "Inti turun ke rongga drag dan dilepas.", 1, [0.45, 0.75, 1.5], [0, 0.2, 0], [0.1, 0, 0]],
-    [12.2, "Balik 180°", "Cope dijepit di bos bush, diangkat 700 mm, dan diputar setengah putaran: kedua kalinya sesudah Drill.", "Cope dijepit, naik, dan berputar 180°.", 0, [-1.2, 2.6, 1.6], [-1.75, 0.8, 0], [0.15, 0, 0.1]],
-    [14.4, "Rongga ke bawah", "Cope turun ke rol dengan rongga di bawah, siap menutup drag berinti di F/Closing.", "Cope terbalik di rol; penjepit lepas.", 0, [-0.9, 1.1, 1.5], [-1.75, 0.15, 0], [-0.15, 0, 0]],
+    [0, "Roller line", "Drag berisi core keluar ke F/Closing; cope dari V/Check (cavity di atas) masuk ke bawah setter tanpa core.", "Line maju 1,75 m: cope masuk, drag berisi core keluar.", 0, [3.4, 1.6, 2.2], [1.0, 0.2, 0], [-0.8, 0, 0]],
+    [1.9, "Core jig", "Core set dirakit operator di jig yang dimiringkan; lever mendatarkan jig sebelum core diambil.", "Jig kembali datar.", 0, [-0.6, 1.1, 3.2], [0, 0.25, 1.15], [0.2, 0, 0]],
+    [2.6, "Setter", "Carriage setter meluncur di beam frame kuning ke atas jig, lalu gripper turun.", "Setter ke atas jig dan turun.", 0, [-1.2, 2.6, 3.4], [0, 1.0, 0.9], [0.2, 0, 0]],
+    [3.7, "Gripper", "Dua finger menjepit ujung core set; setter mengangkatnya 350 mm dari jig.", "Core dijepit dan diangkat.", 0, [-0.5, 0.9, 2.5], [0, 0.35, 1.15], [0.1, 0, 0]],
+    [5.4, "Carry to line", "Carriage membawa core dari sisi operator ke atas line; jig dimiringkan lagi untuk core berikutnya.", "Core dibawa ke atas line; jig miring lagi.", 0, [2.4, 1.3, 2.7], [0, 0.6, 0.5], [-0.3, 0, 0]],
+    [8.0, "Line index", "Cope ke flipper; drag dari V/Check masuk ke bawah core yang menunggu. Core set baru dirakit di jig.", "Line maju: cope ke flipper, drag ke bawah setter.", 0, [0.6, 1.9, 3.4], [-0.6, 0.4, 0.2], [-0.3, 0, 0]],
+    [10.2, "Core setting", "Core turun ke cavity drag: core print masuk print hole, badannya menonjol 50 mm di atas muka drag.", "Core turun ke cavity drag dan dilepas.", 1, [0.45, 0.75, 1.5], [0, 0.2, 0], [0.1, 0, 0]],
+    [12.2, "Flip 180°", "Cope dijepit di bush boss, diangkat 700 mm, dan diputar setengah putaran: kedua kalinya sesudah Drill.", "Cope dijepit, naik, dan berputar 180°.", 0, [-1.2, 2.6, 1.6], [-1.75, 0.8, 0], [0.15, 0, 0.1]],
+    [14.4, "Cavity down", "Cope turun ke roller dengan cavity di bawah dan pouring cup di atas, siap menutup drag berisi core di F/Closing.", "Cope terbalik di roller; clamp lepas.", 0, [-0.9, 1.1, 1.5], [-1.75, 0.15, 0], [-0.15, 0, 0]],
   ],
   wide: [[3.0, 2.6, 6.8], [-0.6, 0.7, 0.3]],
   icons: [
@@ -166,7 +166,7 @@ function csPanel(data) {
   const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${wall}"/></g>`;
   const rolls = [-1, 1].map((s) => P(rect(...[s * 306, s * 412].sort((a, b) => a - b), -100, 0)) + P(rect(s * 465 - 20, s * 465 + 20, -142, -120))).join("");
   const grip = P(rect(-110, 90, 360, 390)) + P(rect(-100, 80, 318, 360)) + P(rect(-40, 20, 430, 1390));
-  const svg = `<svg viewBox="-1750 -2350 2800 3150" role="img" aria-label="Skema tampak dari ujung line stasiun C/S Jig: jig inti di sisi operator, setter di rangka kuning membawa inti ke rongga drag di line">
+  const svg = `<svg viewBox="-1750 -2350 2800 3150" role="img" aria-label="Skema tampak dari ujung line stasiun C/S Jig: core jig di sisi operator, setter di frame kuning membawa core ke cavity drag di line">
     <path class="an-bl" d="M-1750 700H1050"/><path class="an-st" d="${rolls}"/>
     <path class="an-hid" d="${P(rect(-1620, -1500, -700, 2150))}${P(rect(740, 860, -700, 2150))}${P(rect(-1620, 860, 2030, 2150))}"/>
     <path class="an-hatch" d="${P(rect(J - 180, J + 170, -700, 40))}${P(rect(HY - 45, HY + 45, 40, 88))}"/>
@@ -198,10 +198,10 @@ function csPanel(data) {
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
       ["Setter Y", "mm", -1150, 0, 0, (s) => s.sy * 1000], ["Setter Z", "mm", 0, 350, 0, (s) => s.sz * 1000], ["Jig", "°", 0, CS.tilt, 0, (s) => s.tilt * CS.tilt],
-      ["Balik", "°", 0, 180, 0, (s) => (s.ang * 180) / Math.PI], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Waktu", "s", 0, ANIM_CS.T, 1, (s, t) => t],
+      ["Flip", "°", 0, 180, 0, (s) => (s.ang * 180) / Math.PI], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Time", "s", 0, ANIM_CS.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KCS.index, 0, 2], ["Setter Y", KCS.sy, -CS.jigY, 0], ["Setter Z", KCS.sz, 0, CS.ls], ["Balik", KCS.ang, 0, Math.PI]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Jig datar", (s) => s.tilt < 1e-3], ["Jepit inti", (s) => s.grip > 0.999], ["Balik", (s) => s.jaw > 0.999]],
+    rows: [["Line", KCS.index, 0, 2], ["Setter Y", KCS.sy, -CS.jigY, 0], ["Setter Z", KCS.sz, 0, CS.ls], ["Flip", KCS.ang, 0, Math.PI]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Jig flat", (s) => s.tilt < 1e-3], ["Core grip", (s) => s.grip > 0.999], ["Flip", (s) => s.jaw > 0.999]],
     sec: { svg, init },
   };
 }

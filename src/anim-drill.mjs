@@ -21,15 +21,15 @@ export const ANIM_DR = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Rol line", "Cope bercawan dari Pouring cup dan drag (rongga sudah di atas) bergantian di rol; cope lebih dulu.", "Line maju 1,75 m: cope masuk ke bor.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
-    [2.0, "Sensor cope", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, bor boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
-    [2.7, "Spindel turun", "Motor memutar bor; kereta meluncur turun di kolom belakang.", "Bor berputar, turun cepat masuk ke cawan sampai 15 mm di atas dasarnya.", 0, [0.7, 1.5, 1.9], [-0.43, 0.9, 0.1], [0, -0.2, 0]],
-    [3.8, "Mata bor", "Bor Ø48 mm menembus pasir dari dasar cawan ke saluran di muka bawah cope.", "Bor makan pelan 200 mm sampai tembus saluran.", 1, [0.15, 0.35, 1.15], [-0.43, 0.17, 0], [0, -0.04, -0.1]],
-    [5.4, "Hisap serpihan", "Selubung di atas bor menghisap pasir yang naik lewat alur, lalu lewat pipa ke bak.", "Serpihan pasir dihisap naik lewat pipa, jatuh ke bak di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
-    [7.0, "Lubang sprue", "Sprue Ø48 mm, panjang 200 mm: cawan kini tersambung ke saluran. Spindel naik dan berhenti.", "Bor naik; sprue tembus dari cawan ke saluran.", 1, [-0.1, 0.6, 1.0], [-0.43, 0.17, 0], [0, 0.05, 0]],
-    [9.2, "Drag lewat", "Line maju: cope bersprue ke pembalik; drag masuk dan lewat tanpa dibor.", "Line maju: cope ke pembalik, drag lewat tanpa dibor.", 0, [0.6, 1.9, 3.2], [-0.9, 0.4, 0], [-0.3, 0, 0]],
-    [11.4, "Balik 180°", "Penjepit menjepit bos bush cope; cope diangkat 700 mm lalu diputar setengah putaran.", "Cope dijepit, naik, dan berputar 180°.", 0, [-1.2, 2.6, 1.6], [-1.75, 0.8, 0], [0.15, 0, 0.1]],
-    [13.8, "Rongga ke atas", "Cope turun ke rol: rongga kini di atas, cawan tuang di muka bawah; siap ke S/Cutter.", "Cope di rol; penjepit lepas, piringan berputar kembali.", 0, [-0.9, 1.1, 1.5], [-1.75, 0.15, 0], [-0.15, 0, 0]],
+    [0, "Roller line", "Cope dengan pouring cup dan drag (cavity sudah di atas) bergantian di line; cope lebih dulu.", "Line maju 1,75 m: cope masuk ke drill.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
+    [2.0, "Cope sensor", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, drill boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
+    [2.7, "Spindle down", "Motor memutar drill; slide meluncur turun di column belakang.", "Drill berputar, turun cepat masuk ke pouring cup sampai 15 mm di atas dasarnya.", 0, [0.7, 1.5, 1.9], [-0.43, 0.9, 0.1], [0, -0.2, 0]],
+    [3.8, "Drill bit", "Drill bit Ø48 mm menembus pasir dari dasar pouring cup ke runner di muka bawah cope.", "Drill makan pelan (feed) 200 mm sampai tembus runner.", 1, [0.15, 0.35, 1.15], [-0.43, 0.17, 0], [0, -0.04, -0.1]],
+    [5.4, "Chip suction", "Suction hood di atas drill menghisap pasir yang naik lewat flute, lalu lewat duct ke bin.", "Serpihan pasir dihisap naik lewat duct, jatuh ke bin di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
+    [7.0, "Sprue hole", "Sprue Ø48 mm, panjang 200 mm: pouring cup kini tersambung ke runner. Spindle naik dan berhenti.", "Drill naik; sprue tembus dari pouring cup ke runner.", 1, [-0.1, 0.6, 1.0], [-0.43, 0.17, 0], [0, 0.05, 0]],
+    [9.2, "Drag bypass", "Line maju: cope dengan sprue ke flipper; drag masuk dan lewat tanpa dibor.", "Line maju: cope ke flipper, drag lewat tanpa dibor.", 0, [0.6, 1.9, 3.2], [-0.9, 0.4, 0], [-0.3, 0, 0]],
+    [11.4, "Flip 180°", "Clamp menjepit bush boss cope; cope diangkat 700 mm lalu diputar setengah putaran.", "Cope dijepit, naik, dan berputar 180°.", 0, [-1.2, 2.6, 1.6], [-1.75, 0.8, 0], [0.15, 0, 0.1]],
+    [13.8, "Cavity up", "Cope turun ke roller: cavity kini di atas, pouring cup di muka bawah; siap ke S/Cutter.", "Cope di roller; clamp lepas, disc berputar kembali.", 0, [-0.9, 1.1, 1.5], [-1.75, 0.15, 0], [-0.15, 0, 0]],
   ],
   wide: [[2.2, 2.6, 6.8], [-0.8, 0.4, 0]],
   icons: [
@@ -163,7 +163,7 @@ function drPanel(data) {
   const rolls = Array.from({ length: 16 }, (_, i) => `<circle class="an-st" cx="${-2575 + 250 * i}" cy="52" r="50"/>`).join(""), fx = mm(DR.flipX), piv = mm(DR.piv);
   const bit = P([[-23.5, 14], [0, 0], [23.5, 14], [23.5, 290], [-23.5, 290]]) + P(rect(-40, 40, 290, 370));
   const body = [[-90, -82, 300, 400], [82, 90, 300, 400], [-90, -55, 400, 410], [55, 90, 400, 410], [-55, 55, 370, 470], [-75, 75, 470, 730], [-95, 95, 730, 970], [-172, -90, 335, 375]].map((q) => P(rect(...q))).join("");
-  const svg = `<svg viewBox="-2650 -2050 3900 2350" role="img" aria-label="Penampang tengah stasiun Drill: flask di rol, bor turun dari atas lewat cawan tuang dan menembus pasir cope sampai saluran di muka bawah; satu pitch sesudahnya cope dibalik 180°">
+  const svg = `<svg viewBox="-2650 -2050 3900 2350" role="img" aria-label="Penampang tengah stasiun Drill: flask di line, drill turun dari atas lewat pouring cup dan menembus pasir cope sampai runner di muka bawah; satu pitch sesudahnya cope dibalik 180°">
     <path class="an-axis" d="M${x0} -2050V300"/>
     <path class="an-bl" d="M-2650 150H1250"/>${rolls}
     <path class="an-hid" d="${P(rect(fx - 630, fx - 490, -150, 2150))}${P(rect(fx + 490, fx + 630, -150, 2150))}${P(rect(fx - 50, fx + 50, 1200, 2100))}"/>
@@ -213,11 +213,11 @@ function drPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Bor Z", "mm", 30, 520, 0, (s) => s.tip * 1000], ["Putaran", "rpm", 0, 900, 0, (s) => s.spin * 900], ["Sprue", "mm", 0, 200, 0, (s) => s.hole * 200],
-      ["Balik", "°", 0, 180, 0, (s) => (s.ang * 180) / Math.PI], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Waktu", "s", 0, A.T, 1, (s, t) => t],
+      ["Drill Z", "mm", 30, 520, 0, (s) => s.tip * 1000], ["Speed", "rpm", 0, 900, 0, (s) => s.spin * 900], ["Sprue", "mm", 0, 200, 0, (s) => s.hole * 200],
+      ["Flip", "°", 0, 180, 0, (s) => (s.ang * 180) / Math.PI], ["Line X", "mm", 0, 3500, 0, (s) => s.index * 1750], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],
-    rows: [["Line", KDR.index, 0, 2], ["Spindel", KDR.lift, 0, DR.cut], ["Balik", KDR.ang, 0, Math.PI]],
-    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Putar", (s) => s.spin > 0.5], ["Hisap", (s) => s.chips > 0], ["Balik", (s) => s.jaw > 0.999]],
+    rows: [["Line", KDR.index, 0, 2], ["Spindle", KDR.lift, 0, DR.cut], ["Flip", KDR.ang, 0, Math.PI]],
+    lamps: [["Line", (s) => s.index % 1 > 1e-4], ["Spin", (s) => s.spin > 0.5], ["Suction", (s) => s.chips > 0], ["Flip", (s) => s.jaw > 0.999]],
     sec: { svg, init },
   };
 }

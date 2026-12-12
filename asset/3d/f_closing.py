@@ -5,7 +5,8 @@
 # Sumbu sama dengan mould_mc.py: X = arah line (flask datang dari +X), -Y = sisi operator, Z = atas, z=0 = dasar flask di rol.
 # Sumber bentuk: video "f closing" (flask tertutup, bush bulat di tengah dinding panjang, muka atas berpetak bekas kaki,
 # keluar di atas rol), foto "cs jig" (inti di drag), "vc input" (rongga menghadap ke atas di line).
-# Cara kerja dari pengguna: cope datang dulu, dijepit di bush, diangkat, dibalik 180°, lalu diturunkan ke drag.
+# Cara kerja dari pengguna: cope datang dulu, dijepit di bush, diangkat, lalu diturunkan ke drag. Koreksi 2026-12-12: cope sudah
+# dibalik di C/S Jig (rongga di bawah), jadi di sini tidak dibalik. Model pasir cope tetap digambar rongga di atas; animasi memutarnya 180°.
 # Ukuran dan arah transfer car = perkiraan, bukan gambar teknik.
 import json
 import os
@@ -23,7 +24,7 @@ FLOOR = -700
 ROLL_R, ROLL_Y, ROLL_P = 50, 400, 250   # rol line: jari-jari, letak kiri-kanan, jarak
 BUSH_Z, BUSH_Y = 150, 520               # sumbu bush (tengah kedalaman) dan muka bos bush
 JAW = 80                                # langkah pin penjepit masuk ke bush
-LIFT_UP, CLOSE = 700, 300               # lengan: tinggi saat membalik, tinggi saat cope duduk di drag
+LIFT_UP, CLOSE = 450, 300               # lengan: tinggi menunggu drag (di atas pin pemandu), tinggi saat cope duduk di drag
 PIN_X = 710                             # pin pemandu di flens ujung drag
 CAR_AWAY = 2100                         # transfer car: jarak ke belakang mesin
 SAND_TOL = 2
@@ -82,14 +83,14 @@ put("sand_cope", "sand", cut(sand(0, FLASK_H), pocket(-CAV_X, CAV_X, CAV_Y0, CAV
 core_z0 = FLASK_H - DRAG_D + 5
 put("core", "core_sand", fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in bores]))
 
-# ---------- lengan pembalik (sisi operator; sisi belakang dicerminkan animasi). Posisi lengan = 0: sumbu bush di z=BUSH_Z
+# ---------- lengan angkat (sisi operator; sisi belakang dicerminkan animasi). Posisi lengan = 0: sumbu bush di z=BUSH_Z
 L = "lift"
 put(L, "cream", box(-420, 420, -780, -740, -230, 470, 6))           # pelat luncur
 put(L, "dark", *[box(sx * 420, sx * 486, -800, -720, -210, 450, 4) for sx in (-1, 1)])  # sepatu luncur di kolom
 put(L, "chrome", cyl(0, -760, 470, 40, 900, seg=20))                 # batang silinder angkat
-put(L, "orange", cyl(0, -860, BUSH_Z, 118, 80, "y", 32, 6))           # rumah aktuator putar di luar pelat
+put(L, "orange", cyl(0, -860, BUSH_Z, 118, 80, "y", 32, 6))           # rumah bantalan dudukan penjepit di luar pelat
 bolts(L, [(x, -872, BUSH_Z + z) for x, z in ((-80, 0), (80, 0), (0, -80), (0, 80))], 10, 12, "y")
-# bagian yang berputar: sumbu di origin (dipasang animasi di tinggi bush)
+# dudukan penjepit: sumbu di origin (dipasang animasi di tinggi bush); tidak berputar lagi
 put("spin", "steel", cyl(0, -740, 0, 160, 28, "y", 36, 4))
 put("spin", "orange", cyl(0, -712, 0, 55, 82, "y", 24, 4))
 bolts("spin", [(130 * math.cos(a), -712, 130 * math.sin(a)) for a in [i * math.pi / 3 for i in range(6)]], 9, 8, "y")
@@ -187,10 +188,10 @@ for z in range(0, LIFT_UP + 1, 50):  # lengan naik-turun, penjepit terbuka dan t
             for lab, o in (("drag", drag0), ("cope", cope_closed)):
                 clear(f"{n} terbuka z={z} vs {lab}", tree(n, 0, 0, z + BUSH_Z), o)
 clear("penjepit masuk bush", tree("jaw", 0, JAW, BUSH_Z), drag0)
-for a in range(0, 181, 10):  # cope dibalik di atas: tidak menyentuh rangka, lengan, atau drag di rol sebelah kanan
-    cope = flask("half", 0, 0, LIFT_UP, math.radians(a))
-    for lab, o in (("rangka", static), ("pelat lengan", tree("lift", dz=LIFT_UP)), ("piringan putar", tree("spin", dz=LIFT_UP + BUSH_Z)), ("drag kanan", flask("half", PITCH))):
-        clear(f"cope {a}° vs {lab}", cope, o)
+for z in range(1, LIFT_UP + 1, 50):  # cope terbalik (dari C/S Jig) diangkat: tidak menyentuh rangka atau lengan
+    cope = flask("half", 0, 0, z, math.pi)
+    for lab, o in (("rangka", static), ("pelat lengan", tree("lift", dz=z)), ("dudukan", tree("spin", dz=z + BUSH_Z))):
+        clear(f"cope z={z} vs {lab}", cope, o)
 cope_up = flask("half", 0, 0, LIFT_UP, math.pi)
 for x in range(0, PITCH + 1, 125):  # drag masuk di bawah cope yang menunggu
     clear(f"drag x={x} vs cope atas", flask("half", x), cope_up)
@@ -202,10 +203,10 @@ for z in range(LIFT_UP, CLOSE - 1, -25):  # cope turun ke drag, pin masuk lubang
 clear("inti vs pasir drag", flask("core"), flask("sand_drag"))
 clear("inti vs pasir cope tertutup", flask("core"), flask("sand_cope", 0, 0, CLOSE, math.pi))
 assert not hits, "tabrakan:\n" + "\n".join(hits)
-assert LIFT_UP + BUSH_Z - math.hypot(TOP_X / 2, FLASK_H - BUSH_Z) > 0, "cope menyapu rol saat dibalik"
+assert LIFT_UP > 380 + 30, "cope menunggu terlalu rendah: drag dan pin pemandu tidak bisa lewat"
 
 
-# ---------- profil penampang y=0 untuk skema 2D: muka atas pasir drag/cope (sebelum dibalik), bawah dan atas inti
+# ---------- profil penampang y=0 untuk skema 2D: muka atas pasir drag/cope (cope digambar rongga di atas), bawah dan atas inti
 def ray(bm, x, down=True):
     h = BVHTree.FromBMesh(bm).ray_cast(Vector((x * MM + 1e-5, 1e-5, 2 if down else -1)), Vector((0, 0, -1 if down else 1)))[0]
     return round(h.z / MM) if h else None

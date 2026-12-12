@@ -31,18 +31,18 @@ for (let t = 0; t < A.T; t += 0.01) {
   assert.ok(s.sandH <= DIM.flaskH + DIM.frameH + 1e-9, at);
   assert.ok(!(s.fillOn && s.mouldOn), `dua pasir sekaligus: ${at}`);
 }
-// F/Closing: cope bergerak hanya selama dijepit; drag masuk hanya saat cope di atas; cope turun hanya setelah drag di tempat
+// F/Closing: cope (sudah terbalik dari C/S Jig) bergerak hanya selama dijepit; drag masuk hanya saat cope di atas; cope turun hanya setelah drag di tempat
 for (let t = 0; t < ANIM_FC.T; t += 0.01) {
   const s = fcPose(t), u = fcPose(t + 0.01), at = `F/C t=${t.toFixed(2)}`;
   if (s.jaw < 1) assert.ok([0, FC.close].some((y) => near(s.copeY, y)) && [0, 1].some((r) => near(s.copeRot, r)), `cope lepas tapi bergerak: ${at}`);
   if (s.jaw > 0 && s.jaw < 1) assert.ok(near(s.lift, u.lift), `penjepit bergerak saat lengan bergerak: ${at}`);
-  if (s.copeRot > 0 && s.copeRot < 1) assert.ok(near(s.lift, FC.liftUp), `cope dibalik di bawah: ${at}`);
+  assert.ok(near(s.copeRot, 1), `cope tidak dibalik di F/Closing: ${at}`);
   if (s.index > 1 && s.index < 2) assert.ok(near(s.copeY, FC.liftUp) && near(s.copeRot, 1), `drag masuk, cope belum di atas: ${at}`);
-  if (s.copeY < FC.liftUp - 1e-9 && near(s.copeRot, 1)) assert.ok(near(s.index, 2), `cope turun tanpa drag: ${at}`);
+  if (u.copeY < s.copeY - 1e-9) assert.ok(near(s.index, 2) && s.jaw > 0.999, `cope turun tanpa drag/penjepit: ${at}`);
   if (s.index > 0 && s.index < 1) assert.ok(near(s.car, 0) && near(s.lift, 0) && near(s.jaw, 0), `line maju saat car/lengan tidak siap: ${at}`);
   if (s.car > 0 && s.car < 1) assert.ok(near(s.index % 1, 0), `car bergerak saat line maju: ${at}`);
 }
-{ const a = fcPose(0), b = fcPose(ANIM_FC.T); for (const k of ["car", "jaw", "lift", "rot"]) assert.ok(near(a[k], b[k]), `F/C loop ${k}`); }
+{ const a = fcPose(0), b = fcPose(ANIM_FC.T); for (const k of ["car", "jaw", "lift"]) assert.ok(near(a[k], b[k]), `F/C loop ${k}`); }
 
 // pasir padat persis saat meja di puncak
 assert.ok(near(mouldPose(10.2).sandH, DIM.flaskH) && near(mouldPose(10.2).table, DIM.high));

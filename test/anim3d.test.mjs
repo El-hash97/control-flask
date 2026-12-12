@@ -111,10 +111,11 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.camera.length, ANIM_PC.steps.length + 1, "P/C kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_PC.steps.filter((s) => s[4]).length, "P/C penampang sekali per adegan dalam");
 }
-{ // Drill = drill.py; bor hanya turun saat cope di stasiun dan berputar, dan tembus saluran
-  const py = readFileSync(new URL("../asset/3d/drill.py", import.meta.url), "utf8");
+{ // Drill = drill.py + line.py; bor hanya turun saat cope di stasiun dan berputar, tembus saluran; cope dibalik sesudah dibor
+  const py = ["drill.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
-  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
+  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X", piv: "PIV", up: "LIFT", jaw: "JAW" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
+  assert.ok(/^FLIP_X = -PITCH\b/m.test(py) && near(DR.flipX, -DR.pitch), "Drill flipX ≠ FLIP_X");
   assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(DR.ductX, DR.cupX - 0.21), "Drill ductX ≠ DUCT_X");
   const fcSprue = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8").match(/^sprue = cyl\((-?\d+), 0, -?\d+, (\d+),/m);
   assert.ok(near(DR.cupX, PC.cupX) && near(DR.cupX, fcSprue[1] / 1000) && near(DR.sprueR, fcSprue[2] / 1000), "sprue di bawah cawan Pouring cup, sama dengan sprue F/Closing");
@@ -122,10 +123,15 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
     const s = drPose(t);
     if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `bor turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);
     if (s.hole > 0 && s.hole < 1) assert.ok(s.spin > 0.999, `mengebor tanpa putaran penuh: t=${t.toFixed(2)}`);
+    if (s.index % 1 > 1e-6) assert.ok(s.jaw === 0 && s.up === 0 && s.ang === 0, `line maju saat pembalik bekerja: t=${t.toFixed(2)}`);
+    if (s.jaw > 0 || s.up > 0 || s.ang > 0) assert.ok(near(s.index, 2), `pembalik bekerja tanpa cope bersprue di depannya: t=${t.toFixed(2)}`);
+    if (s.up > 1e-6 || (s.ang > 1e-6 && t < 14.5)) assert.ok(s.jaw === 1, `cope diangkat/dibalik tanpa dijepit: t=${t.toFixed(2)}`);
+    if (t > 14.5 && s.jaw < 1) assert.ok(s.up === 0 && s.fup === 0 && near(s.fang, Math.PI), `penjepit lepas sebelum cope terbalik di rol: t=${t.toFixed(2)}`);
   }
   assert.ok(drPose(KDR.lift[2][0]).tip < DR.runnerZ && drPose(KDR.lift[1][0]).hole === 0, "bor mulai di dasar cawan dan tembus saluran");
   const a = drPose(0), b = drPose(ANIM_DR.T), tooth = (2 * Math.PI) / 3;
-  for (const k of ["spin", "lift"]) assert.ok(near(a[k], b[k]), `Drill loop ${k}`);
+  for (const k of ["spin", "lift", "jaw", "up", "ang"]) assert.ok(near(a[k], b[k]), `Drill loop ${k}`);
+  assert.ok(near(b.fang, Math.PI) && b.fup === 0, "cope bersprue sudah terbalik di rol sebelum loop");
   assert.ok(Math.abs(b.turn / tooth - Math.round(b.turn / tooth)) < 1e-6 && b.turn > 0, "bor berhenti di kelipatan 120°");
   const tl = timeline(DRILL), cues = DRILL.cues(tl);
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_DR.LOOP && (!i || cues[i - 1].t <= c.t)), "Drill cue berurutan");

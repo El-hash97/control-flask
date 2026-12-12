@@ -15,7 +15,7 @@ export const ANIM_PC = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Flask beroda", "Cope dan drag datang dari Mould M/C bergantian di rel; cope lebih dulu.", "Line maju 1,75 m: cope masuk, cope bercawan keluar ke Drill.", 0, [2.6, 1.2, 2.9], [0.8, 0.1, 0], [-0.6, 0, 0]],
+    [0, "Rol line", "Cope (rongga di bawah) dan drag (rongga di atas) dari Mould M/C bergantian di rol; cope lebih dulu.", "Line maju 1,75 m: cope masuk, cope bercawan keluar ke Drill.", 0, [2.6, 1.2, 2.9], [0.8, 0.1, 0], [-0.6, 0, 0]],
     [2.1, "Sensor cope", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, spindel boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
     [2.9, "Spindel turun", "Motor memutar pisau; kereta meluncur turun di kolom belakang.", "Pisau berputar, turun cepat sampai 15 mm di atas pasir.", 0, [0.6, 1.3, 1.8], [-0.43, 0.8, 0.1], [0, -0.15, 0]],
     [4.6, "Pisau kerucut", "Pisau berbentuk cawan mengeruk muka atas cope.", "Pisau makan pelan 60 mm ke dalam pasir.", 1, [0.1, 0.5, 1.1], [-0.43, 0.32, 0], [0, -0.03, -0.1]],
@@ -64,7 +64,7 @@ const pcNo = (i) => 41 + ((i % 40) + 40) % 40;
 
 function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains }) {
   for (const [n, k, from] of [
-    ["floor", 0, [0, -0.3, 0]], ["rail", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["post", 0.4], ["beam", 0.48],
+    ["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["bin", 0.3, [0, 0, 0.9]], ["post", 0.4], ["beam", 0.48],
     ["col", 0.56], ["duct", 0.62], ["sensor", 0.68, [0, 0, 0.8]], ["panel", 0.92, [0, 0, 0.9]],
   ]) use(`s_${n}`, part(k, from));
   const mast = part(1);
@@ -79,14 +79,13 @@ function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
   const beam = use("beam", part(0.7));
   const chips = grains(160);
 
-  // setengah flask beroda; slot j ganjil = cope, genap = drag. Sumbat = isi cawan yang belum dikeruk
+  // setengah flask di rol; slot j ganjil = cope, genap = drag. Sumbat = isi cawan yang belum dikeruk
   const units = [-1, 0, 1, 2, 3, 4].map((j, i) => {
     const cope = j % 2 !== 0, g = new T3.Group();
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
     const sets = [pair("half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
     const plug = cope ? pair("plug", g, atEdge) : null;
-    const wheels = [-0.48, 0.48].flatMap((x) => [0.465, -0.465].map((z) => { const w = use("wheel", g, x, -0.06, z, atEdge); if (z < 0) w.rotation.y = Math.PI; return w; }));
-    return { j, g, sets, plug, wheels, ...label(g) };
+    return { j, g, sets, plug, ...label(g) };
   });
 
   function apply(s, { t, cycle, section }) {
@@ -100,7 +99,6 @@ function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
         for (const o of u.plug) o.position.y = -p * PC.cupD;
         u.plug[0].visible = !cut && p < 1; u.plug[1].visible = cut && p < 1;
       }
-      u.wheels.forEach((w, i) => { w.visible = !(cut && i % 2 === 0); w.rotation.z = (i % 2 ? -1 : 1) * (s.index * P) / 0.06; });
       u.label.visible = !cut;
       u.setNo(pcNo(2 * cycle + u.j));
       u.lm.opacity = paintAt(x);
@@ -113,10 +111,10 @@ function pcBuild({ T3, use, pair, part, atEdge, paintAt, label, lamps, grains })
     setLamps([s.index % 1 > 1e-4, s.lift > 1e-4, s.spin > 0.5]);
   }
   const anchor = (i, s, section) => [
-    () => [(1 - Math.min(s.index, 1)) * PC.pitch + 0.48, -0.06, 0.5], () => [0.4, 0.15, 0.78],
+    () => [1.175, 0, 0.4], () => [0.4, 0.15, 0.78],
     () => [PC.cupX, s.tip + 0.64, 0.1], () => [PC.cupX, s.tip + 0.03, section ? 0 : 0.06],
     () => [PC.ductX, 0.8, 0.04], () => [PC.cupX + 0.05, PC.flaskH, section ? 0 : 0.1],
-    () => [PC.cupX, s.tip + 0.4, 0.1], () => [(2 - s.index) * PC.pitch + 0.48, -0.06, 0.5],
+    () => [PC.cupX, s.tip + 0.4, 0.1], () => [(2 - s.index) * PC.pitch, 0.32, 0.1],
   ][i]();
   return { apply, anchor, name: (cycle) => `FLASK ${pcNo(2 * cycle + 1)}` };
 }
@@ -127,13 +125,12 @@ function pcPanel(data) {
   const x0 = mm(PC.cupX), r0 = mm(PC.cupR0), r1 = mm(PC.cupR1), d = mm(PC.cupD), H = mm(PC.flaskH), dx = mm(PC.ductX);
   const wall = both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]]);
   const sand = ([top, bot]) => P([...top, ...[...bot].reverse()].map(([x, z]) => [x, z ?? 0]));
-  const unit = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/>${cope ? `<path class="an-sand" data-g="${n}p"/>` : ""}<path class="an-hatch" d="${wall}"/>
-    ${[-480, 480].map((x) => `<circle class="an-st" cx="${x}" cy="60" r="60"/>`).join("")}</g>`;
+  const unit = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/>${cope ? `<path class="an-sand" data-g="${n}p"/>` : ""}<path class="an-hatch" d="${wall}"/></g>`;
   const knife = P([[-23, 1], [23, 1], [49, 61], [-49, 61]]) + P(rect(-22, 22, 61, 132)) + P(rect(-40, 40, 132, 162));
   const body = [[-90, -82, 70, 170], [82, 90, 70, 170], [-90, -54, 170, 180], [54, 90, 170, 180], [-55, 55, 180, 262], [-75, 75, 262, 522], [-95, 95, 522, 762], [-172, -90, 105, 145]].map((r) => P(rect(...r))).join("");
   const svg = `<svg viewBox="-1250 -1600 2500 1800" role="img" aria-label="Penampang tengah stasiun Pouring cup: flask di rel, spindel dengan pisau kerucut turun dari atas mengeruk cawan tuang di muka atas cope">
     <path class="an-axis" d="M${x0} -1600V200"/>
-    <path class="an-bl" d="M-1250 120H1250"/>
+    <path class="an-bl" d="M-1250 150H1250"/>${Array.from({ length: 10 }, (_, i) => `<circle class="an-st" cx="${-1075 + 250 * i}" cy="52" r="50"/>`).join("")}
     <path class="an-hid" d="${P(rect(x0 - 85, x0 + 85, 700, 1400))}${P(rect(dx - 36, dx + 36, 330, 1340))}"/>
     <path class="an-hatch" d="${P(rect(x0 - 90, x0 + 90, 1400, 1530))}"/>
     ${unit("a", true)}${unit("b", false)}${unit("c", true)}${unit("d", false)}

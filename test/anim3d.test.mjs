@@ -90,8 +90,8 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(seat.length, 2, "cope duduk sekali per siklus");
   for (const c of seat) assert.ok(near(fcPose((c.t - ANIM_FC.IN) % ANIM_FC.T).copeY, FC.close), `cope duduk di ${c.t}`);
 }
-{ // Pouring cup = pouring_cup.py; pisau hanya turun saat cope di stasiun dan berputar
-  const py = readFileSync(new URL("../asset/3d/pouring_cup.py", import.meta.url), "utf8");
+{ // Pouring cup = pouring_cup.py + line.py; pisau hanya turun saat cope di stasiun dan berputar
+  const py = ["pouring_cup.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
   for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", cupR0: "CUP_R0", cupR1: "CUP_R1", binX: "BIN_X" })) assert.ok(near(PC[k], n(p)), `P/C ${k} ≠ ${p}`);
   assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(PC.ductX, PC.cupX - 0.21), "P/C ductX ≠ DUCT_X");

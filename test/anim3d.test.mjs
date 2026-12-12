@@ -154,28 +154,22 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(tl.camera.length, ANIM_SC.steps.length + 1, "S/Cutter kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_SC.steps.filter((s) => s[4]).length, "S/Cutter penampang sekali per adegan dalam");
 }
-{ // V/Check = v_check.py; pembalik hanya bergerak saat flask diam, menjepit selama flask diangkat/dibalik, kembali kosong dengan penjepit terbuka
-  const py = readFileSync(new URL("../asset/3d/v_check.py", import.meta.url), "utf8");
+{ // V/Check = v_check.py + line.py; tanpa pembalik: air gun turun hanya saat line diam dan meniup hanya di atas rongga
+  const py = ["v_check.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
-  for (const [k, p] of Object.entries({ pitch: "PITCH", lift: "LIFT", jaw: "JAW", gunTop: "GUN_TOP" })) assert.ok(near(VC[k], n(p)), `V/Check ${k} ≠ ${p}`);
-  assert.ok(/^PIV, LIFT, DOWN = 150, \d+, RAIL_TOP\b/m.test(py) && near(VC.piv, 0.15) && near(VC.down, -2 * n("WHEEL_R")) && /^INSPECT_X = -PITCH\b/m.test(py) && near(VC.ix, -VC.pitch), "V/Check piv/down/ix ≠ model");
-  assert.ok(near(VC.bal[1], n("BAL_Y")) && near(VC.bal[2], n("BAL_Z")), "V/Check balancer ≠ model");
+  assert.ok(near(VC.pitch, n("PITCH")) && near(VC.gunTop, n("GUN_TOP")) && near(VC.bal[1], n("BAL_Y")) && near(VC.bal[2], n("BAL_Z")), "V/Check ≠ model");
+  assert.ok(!/slide|spin|jaw/.test(py), "V/Check tidak punya pembalik");
   assert.deepEqual(VC_GUN.map((g) => g.slice(1)), JSON.parse(py.match(/^GUN = (\[.*?\])\s*#/m)[1].replace(/\(/g, "[").replace(/\)/g, "]")), "lintasan air gun ≠ model");
   const park = VC_GUN[0][3] / 1000;
   for (let t = 0; t < ANIM_VC.T; t += 0.01) {
-    const s = vcPose(t), still = Math.abs(s.index - Math.round(s.index)) < 1e-6, u = t % 8;
-    if (!still) assert.ok(s.jaw === 0 && s.lift === 0 && s.ang === 0 && near(s.gz, park), `line maju saat pembalik/air gun bekerja: t=${t.toFixed(2)}`);
-    if (u > 3.1 && u < 5.7) assert.ok(s.jaw === 1, `flask diangkat/dibalik tanpa dijepit: t=${t.toFixed(2)}`);
-    if (u > 5.7 && s.jaw > 0) assert.ok(near(s.lift, VC.down) && near(s.ang, Math.PI), `penjepit lepas sebelum flask di rel: t=${t.toFixed(2)}`);
-    if (u > 6.1 && s.ang < Math.PI - 1e-6) assert.ok(s.jaw === 0 && near(s.flift, VC.down) && near(s.fang, Math.PI), `piringan kembali sambil menjepit: t=${t.toFixed(2)}`);
-    if (s.air) assert.ok(near(s.gz, 0.24) && Math.abs(s.gx) <= 0.34 && s.gy >= -0.23 && s.gy <= 0.21, `air gun meniup di luar rongga: t=${t.toFixed(2)}`);
+    const s = vcPose(t), still = Math.abs(s.index - Math.round(s.index)) < 1e-6;
+    if (!still) assert.ok(near(s.gz, park) && !s.air, `line maju saat air gun bekerja: t=${t.toFixed(2)}`);
+    if (s.air) assert.ok(still && near(s.gz, 0.24) && Math.abs(s.gx) <= 0.3 + 1e-9 && s.gy >= -0.15 - 1e-9 && s.gy <= 0.08 + 1e-9, `air gun meniup di luar rongga: t=${t.toFixed(2)}`);
   }
   const a = vcPose(0), b = vcPose(ANIM_VC.T);
-  for (const k of ["jaw", "lift", "ang", "gx", "gy", "gz"]) assert.ok(near(a[k], b[k]), `V/Check loop ${k}`);
-  assert.ok(near(b.flift, VC.down) && near(b.fang, Math.PI), "flask terakhir sudah dibalik sebelum loop");
+  for (const k of ["gx", "gy", "gz"]) assert.ok(near(a[k], b[k]), `V/Check loop ${k}`);
   const tl = timeline(VCHECK), cues = VCHECK.cues(tl);
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_VC.LOOP && (!i || cues[i - 1].t <= c.t)), "V/Check cue berurutan");
-  assert.equal(cues.filter((c) => c.k === "clamp").length, 4, "cope dan drag dijepit tiap siklus");
   assert.equal(tl.camera.length, ANIM_VC.steps.length + 1, "V/Check kamera: tiap bagian + awal siklus 2");
   assert.equal(tl.sectionOn.length, ANIM_VC.steps.filter((s) => s[4]).length, "V/Check penampang sekali per adegan dalam");
 }

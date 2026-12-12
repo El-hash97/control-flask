@@ -261,11 +261,11 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     aria: "Animasi 3D stasiun S/Cutter: flask beroda di rel, portal dengan kereta dan pisau datar, talang pasir, dan bak",
     note: "Dipercepat: 16 detik per pasang flask. Stasiun ini belum difoto: bentuk, ukuran, dan waktu adalah perkiraan." }),
   vcheck: animDlg("vcheck", { title: "V/Check",
-    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Pembalik", "#e0612a"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
+    legend: [["Rangka", "#d6d2c1"], ["Baja", "#9da1a5"], ["Kap", "#2a2e33"], ["Pasir", "#3f464c"], ["Muka potong", "#d9432b"]],
     ask: "Bagaimana rongga flask diperiksa?",
-    intro: "Flask datang dengan rongga di bawah. Pembalik menjepit bos dinding, mengangkat, dan membalik flask 180° ke rel. Satu pitch sesudahnya, di bawah kap berlampu, air gun meniup sisa pasir dari rongga yang kini menghadap ke atas. Cope dan drag sama-sama dibalik.",
-    aria: "Animasi 3D stasiun V/Check: flask beroda di rel, pembalik dua piringan berpenjepit, kap hisap berlampu, air gun di selang gantung, dan baki alat",
-    note: "Dipercepat: 16 detik per pasang flask. Kap, air gun, dan baki alat dari foto; pembalik, ukuran, dan waktu adalah perkiraan." }),
+    intro: "Flask datang di atas rol dengan rongga di atas: drag sejak Mould M/C, cope sesudah dibalik di Drill. Di bawah kap berlampu, air gun di selang gantung meniup sisa pasir dari rongga; alat perapi siap di baki depan. Tidak ada pembalikan di stasiun ini.",
+    aria: "Animasi 3D stasiun V/Check: flask di atas rol, kap hisap berlampu, air gun di selang gantung, dan baki alat",
+    note: "Dipercepat: 16 detik per pasang flask. Kap, air gun, dan baki alat dari foto; ukuran dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");

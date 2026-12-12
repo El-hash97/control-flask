@@ -204,8 +204,10 @@ def ray(bm, x, down=True, y=0):
 
 # sambungan dengan stasiun sebelumnya: cope dibalik dua kali (Drill, C/S Jig), jadi di model ini (rongga di atas) cawan di x = -CUP_X
 # dan bekas kaki di bawah dengan x dicerminkan; drag tidak pernah dibalik, dasarnya rata
-assert ray(PARTS["sand_cope"][0][0], -line.CUP_X) is None, "sprue cope tidak di bawah cawan Pouring cup"
-assert all(ray(PARTS["sand_cope"][0][0], -x, False, y) == d for x, y, d in line.foot_xy), "bekas kaki cope tidak di muka belakang"
+assert ray(PARTS["sand_cope"][0][0], -line.CUP_X, y=line.CUP_Y) is None, "sprue cope tidak di bawah cawan Pouring cup"
+clear_of_cup = [(x, y, d) for x, y, d in line.foot_xy  # bekas kaki yang terpotong pouring cup tidak diuji
+                if abs(-x + line.CUP_X) >= line.CUP_A[0] + line.FOOT_X / 2 or abs(y - line.CUP_Y) >= line.CUP_A[1] + line.FOOT_Y / 2]
+assert len(clear_of_cup) >= len(line.foot_xy) - 2 and all(ray(PARTS["sand_cope"][0][0], -x, False, y) == d for x, y, d in clear_of_cup), "bekas kaki cope tidak di muka belakang"
 assert all(ray(PARTS["sand_drag"][0][0], x, False, y) == 0 for x, y, _ in line.foot_xy), "dasar drag tidak rata"
 
 

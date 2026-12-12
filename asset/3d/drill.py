@@ -7,6 +7,7 @@
 # dari dasar cawan tuang (dibuat di Pouring cup) tembus ke saluran di muka bawah; drag (rongga sudah di atas) hanya lewat.
 # Sesudah dibor cope dibalik 180° (koreksi pengguna 2026-12-12) supaya rongganya di atas. Pembalik dua piringan menjepit bos
 # bush di tengah dinding (seperti F/Closing), satu pitch sesudah bor karena flask yang diputar akan menyapu spindel.
+# Pouring cup kotak di pojok sisi operator (koreksi pengguna 2026-12-12), jadi bor turun di (CUP_X, CUP_Y).
 # Rangka, spindel, selubung hisap, dan bak sama dengan pouring_cup.py. Semua ukuran, langkah, dan waktu = perkiraan.
 import json
 import os
@@ -38,22 +39,17 @@ flask_half()
 
 
 # ---------- pasir cope seperti keluar dari Mould M/C: rongga di muka bawah, bekas kaki squeeze di muka atas, cawan dari Pouring cup
-def pocket_down(x0, x1, y0, y1, depth, d=8):  # rongga dari muka bawah
-    return loft([(-2, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), (depth, [(x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d)])])
-
-
 def cope(drilled):  # cope sebelum/sesudah dibor; yang sebelum hanya untuk profil skema 2D
-    holes = [pocket_down(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D), pocket_down(-455, -CAV_X + 10, -32, 32, RUNNER_Z, 3), stamp(),
-             turn([(CUP_R1, FLASK_H - CUP_D), (CUP_R0, FLASK_H), (CUP_R0, FLASK_H + 20)], (CUP_X, 0, 0), seg=36)]
-    return cut(sand(0, FLASK_H), *holes, *([cyl(CUP_X, 0, RUNNER_Z - 10, SPRUE_R, FLASK_H - CUP_D - RUNNER_Z + 20, seg=32)] if drilled else []))
+    holes = [pocket_down(rect(-CAV_X, CAV_X, CAV_Y0, CAV_Y1), COPE_D), pocket_down(runner(-1), RUNNER_Z, 3), stamp(), cup(CUP_X, FLASK_H)]
+    return cut(sand(0, FLASK_H), *holes, *([sprue(CUP_X, RUNNER_Z - 10, FLASK_H - CUP_D - RUNNER_Z + 20)] if drilled else []))
 
 
 put("sand_drag", "sand", drag_up())
 put("sand_cope", "sand", cope(True))
 # sumbat = isi sprue yang belum dibor; animasi memendekkannya dari atas (skala tinggi) lalu menyembunyikannya
-put("plug", "sand", cyl(CUP_X, 0, RUNNER_Z, SPRUE_R + 0.5, FLASK_H - CUP_D - RUNNER_Z, seg=32))
+put("plug", "sand", cyl(CUP_X, CUP_Y, RUNNER_Z, SPRUE_R + 0.5, FLASK_H - CUP_D - RUNNER_Z, seg=32))
 
-# ---------- mata bor (origin = ujung bor di sumbu; dipasang animasi di x=CUP_X, z=HOME-lift; berputar pada sumbu Z)
+# ---------- mata bor (origin = ujung bor di sumbu; dipasang animasi di x=CUP_X, y=CUP_Y, z=HOME-lift; berputar pada sumbu Z)
 put("cutter", "chrome", turn([(0.5, 0), (BIT_R, 14), (BIT_R, BIT_L)], seg=32))
 put("cutter", "dark", *[box(-1.5, 1.5, -BIT_R - 0.3, BIT_R + 0.3, z, z + 8) for z in range(40, BIT_L - 20, 36)])  # alur ulir (tanda)
 put("cutter", "dark", cyl(0, 0, BIT_L, 40, 80, seg=24, b=3))  # cekam
@@ -116,11 +112,11 @@ for s in (-1, 1):
     put(S, "cream", box(-970, 970, s * 730, s * 870, BEAM_Z, BEAM_Z + 150, 8))
 put(S, "cream", box(CUP_X - 90, CUP_X + 90, -730, 730, BEAM_Z, BEAM_Z + 130, 8))  # palang spindel
 S = "s_col"  # kolom luncur spindel menggantung dari palang, di belakang sumbu bor
-put(S, "cream", box(CUP_X - 85, CUP_X + 85, COL_Y, COL_Y + 110, 780, BEAM_Z, 6))
-put(S, "chrome", *[box(x - 14, x + 14, COL_Y - 4, COL_Y, 800, BEAM_Z - 20) for x in (CUP_X - 55, CUP_X + 55)])
-put(S, "steel", cyl(CUP_X, COL_Y + 160, BEAM_Z - 400, 40, 400, seg=20))  # silinder angkat
+put(S, "cream", box(CUP_X - 85, CUP_X + 85, CUP_Y + COL_Y, CUP_Y + COL_Y + 110, 780, BEAM_Z, 6))
+put(S, "chrome", *[box(x - 14, x + 14, CUP_Y + COL_Y - 4, CUP_Y + COL_Y, 800, BEAM_Z - 20) for x in (CUP_X - 55, CUP_X + 55)])
+put(S, "steel", cyl(CUP_X, CUP_Y + COL_Y + 160, BEAM_Z - 400, 40, 400, seg=20))  # silinder angkat
 S = "s_duct"  # pipa hisap tegak (kerah spindel meluncur di sepanjangnya), lalu ke bak serpihan di depan
-put(S, "steel", cyl(DUCT_X, 0, 330, 36, BEAM_Z - 390, seg=20), tube([(DUCT_X, 0, BEAM_Z - 60), (DUCT_X, -500, BEAM_Z - 60), (DUCT_X, -1000, BEAM_Z - 60), (DUCT_X, -1000, 400), (DUCT_X, -1000, -600)], 36, 16))
+put(S, "steel", cyl(DUCT_X, CUP_Y, 330, 36, BEAM_Z - 390, seg=20), tube([(DUCT_X, CUP_Y, BEAM_Z - 60), (DUCT_X, -650, BEAM_Z - 60), (DUCT_X, -1000, BEAM_Z - 60), (DUCT_X, -1000, 400), (DUCT_X, -1000, -600)], 36, 16))
 S = "s_bin"
 put(S, "blue", cut(box(BIN_X - 260, BIN_X + 260, -1300, -880, FLOOR, -620, 8), box(BIN_X - 240, BIN_X + 240, -1280, -900, FLOOR + 20, -600)))
 put(S, "sand", box(BIN_X - 238, BIN_X + 238, -1278, -902, FLOOR + 20, -720))
@@ -140,7 +136,8 @@ for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(900, -800, BEAM_Z + 281 + i * 72, 36, 68, b=4))
 
 drag_wheels()
-halves("half", "sand_cope", "sand_drag", "plug", "cutter", "spindle", "wheel_bkt")
+halves("half", "sand_cope", "sand_drag", "plug", "wheel_bkt", front=CUP_FRONT)
+halves("cutter", "spindle")  # dibuat di sumbunya sendiri: bidang lokal y=0.3 = bidang sprue
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -148,7 +145,7 @@ static = tree("s_")
 
 
 def spin_at(lift):
-    return tree("spindle", CUP_X, 0, HOME - lift), tree("cutter", CUP_X, 0, HOME - lift)
+    return tree("spindle", CUP_X, CUP_Y, HOME - lift), tree("cutter", CUP_X, CUP_Y, HOME - lift)
 
 
 def at(n, x=0, L=0, a=0, w=(0, 0, 0)):  # bagian di letak lokal w, diputar a pada sumbu Y lewat (0, PIV), lalu digeser (x, angkat L)
@@ -200,9 +197,10 @@ assert HOME - LIFT_APP == FLASK_H - CUP_D + 15 and HOME - LIFT_CUT < RUNNER_Z, "
 
 
 # ---------- profil penampang y=0 untuk skema 2D (cope sebelum dibor; sprue digambar animasi): muka atas dan muka bawah pasir
-def ray(bm, x, down=True):
-    h = BVHTree.FromBMesh(bm).ray_cast(Vector((x * MM + 1e-5, 1e-5, 2 if down else -1)), Vector((0, 0, -1 if down else 1)))[0]
-    return round(h.z / MM) if h else None
+def ray(bm, x, down=True):  # gabungan PROF_YS: rongga terdalam; None = tembus
+    t = BVHTree.FromBMesh(bm)
+    hs = [t.ray_cast(Vector((x * MM + 1e-5, y * MM + 1e-5, 2 if down else -1)), Vector((0, 0, -1 if down else 1)))[0] for y in PROF_YS]
+    return None if None in hs else round((min if down else max)(h.z for h in hs) / MM)
 
 
 def profile(bm, down=True):
@@ -219,6 +217,6 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 if "--sheet" in argv:
     sheet(objs, ("lamp0", "lamp1", "lamp2", "beam"),
           [("half", 0, 0, 0), ("sand_cope", 0, 0, 0), ("half", PITCH, 0, 0), ("sand_drag", PITCH, 0, 0), ("half", -PITCH, 0, 0), ("sand_cope", -PITCH, 0, 0),
-           ("spindle", CUP_X, 0, HOME - LIFT_APP), ("cutter", CUP_X, 0, HOME - LIFT_APP)]
+           ("spindle", CUP_X, CUP_Y, HOME - LIFT_APP), ("cutter", CUP_X, CUP_Y, HOME - LIFT_APP)]
           + [("slide", FLIP_X, 0, LIFT), ("spin", FLIP_X, 0, PIV + LIFT), ("jaw0", FLIP_X, 0, PIV + LIFT), ("jaw1", FLIP_X, 0, PIV + LIFT)],
           scale=5.6, center_z=.2)

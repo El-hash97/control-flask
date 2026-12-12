@@ -8,8 +8,8 @@
 # handwheel di gearbox sisi operator; pouring cup menyala sesudah dituang. Dari pengguna (2026-12-12): logam cair dituang ke
 # pouring cup dengan ladle yang bergantung di hoist; stasiun tanpa orang. Closed mould = F/Closing (cope dibalik duduk di drag).
 # Koreksi pengguna 2026-12-12 (foto pouring operator): ladle tergantung di SAMPING flask (di lorong operator), tidak di
-# atasnya, dan sejajar tinggi mould; spout panjang menjangkau pouring cup; tutup ladle hanya setengah belakang; handwheel di
-# belakang ladle, sumbunya searah line.
+# atasnya, dan sejajar tinggi mould; tutup ladle hanya setengah belakang; handwheel di belakang ladle, sumbunya searah line.
+# Koreksi berikutnya (foto cope): pouring cup kotak di pojok sisi operator (line.py CUP_Y), jadi spout pendek cukup menjangkaunya.
 # Penyederhanaan: line maju satu pitch per mould dan ladle tetap di satu tempat (di lapangan ladle digeser di monorail).
 # Ukuran, sudut, dan waktu = perkiraan.
 import json
@@ -23,16 +23,15 @@ from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/d
 FLOOR = -700
 PITCH = 1600                            # pouring line: closed mould hampir bersentuhan (foto)
 X_L = CUP_X                             # ladle sebaris dengan pouring cup mould di stasiun
-Y_T, Z_T, DROP = -848, 1209, 150        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
+Y_T, Z_T, DROP = -848, 1208, 400        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
 TILT_PRE, TILT = 25, 40                 # ladle dimiringkan di atas (belum menuang), lalu dimiringkan penuh sesudah turun (°)
-LIP = (0, 880, 270)                     # bibir spout panjang di bingkai ladle (origin = sumbu trunnion)
+LIP = (0, 489, 270)                     # bibir spout di bingkai ladle (origin = sumbu trunnion)
 HW = (680, -620, -250)                  # pusat handwheel di bingkai bail, di belakang ladle; sumbunya X (searah line)
 RATIO = 12                              # putaran handwheel per putaran trunnion (worm gear)
 HOOK_TOP, HOIST_Z, BEAM_Z = 1420, 3000, 3300   # ujung atas hook (bingkai bail), dasar badan hoist, dasar I-beam monorail
 MELT_TOP = 2 * FLASK_H - 16             # logam cair penuh: 16 mm di bawah bibir pouring cup
 MELT_BOT = FLASK_H - DRAG_D             # dasar cavity drag: logam naik dari sini
 RUNNER_TOP = FLASK_H + RUNNER_Z         # dasar sprue = atas runner di cope tertutup
-PROF_Y = 1                              # bidang skema 2D (tampak depan), di samping bidang potong 3D
 
 
 FLIP = Matrix.Translation(Vector((0, 0, 2 * FLASK_H)) * MM) @ Matrix.Rotation(math.pi, 4, "Y")  # cope: 180° pada sumbu Y, duduk di drag
@@ -74,9 +73,8 @@ drag_wheels()
 # pouring cup; dirakit dari bentuk rongganya, bukan pasir dikurangi pasir (muka cope dan drag berimpit di bidang pisah)
 cx = -CUP_X
 put("melt", "lamp_melt", cut(fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D), flipped(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D)),
-                                  flipped(pocket(CAV_X - 10, 455, -32, 32, RUNNER_Z, FLASK_H, 3)),
-                                  flipped(cyl(cx, 0, CUP_D - 10, SPRUE_R, FLASK_H - RUNNER_Z - CUP_D + 20, seg=32)),
-                                  flipped(turn([(CUP_R0, -20), (CUP_R0, 0), (CUP_R1, CUP_D)], (cx, 0, 0), seg=36))),
+                                  flipped(pocket(0, 0, 0, 0, RUNNER_Z, FLASK_H, 3, runner())),
+                                  flipped(sprue(cx, CUP_D - 10, FLASK_H - RUNNER_Z - CUP_D + 20)), flipped(cup(cx, 0, -1))),
                              core, box(-600, 600, -600, 600, MELT_TOP, 2 * FLASK_H + 100)))
 put("stream", "lamp_melt", cyl(0, 0, -1000, 16, 1000, seg=16))  # aliran dari bibir spout ke bawah, panjang 1 m (diregang animasi)
 
@@ -84,8 +82,8 @@ put("stream", "lamp_melt", cyl(0, 0, -1000, 16, 1000, seg=16))  # aliran dari bi
 L = "ladle"
 put(L, "ladle", turn([(1, -560), (290, -560), (340, 250), (352, 254), (352, 300), (1, 300)], seg=48))
 put(L, "ladle", cut(cyl(0, 0, 300, 358, 28, seg=48, b=4), box(-400, 400, 3, 400, 290, 340)))  # tutup setengah belakang (3 mm: tidak lewat titik silinder)
-put(L, "ladle", cut(yz_prism([(250, 40), (880, 240), (880, 300), (250, 300)], -80, 80),        # spout panjang, beralur
-                    yz_prism([(200, 210), (900, 262), (900, 320), (200, 320)], -52, 52)))
+put(L, "ladle", cut(yz_prism([(250, 140), (500, 240), (500, 300), (250, 300)], -80, 80),       # spout beralur
+                    yz_prism([(200, 250), (520, 262), (520, 320), (200, 320)], -52, 52)))
 put(L, "dark", turn([(330, -70), (346, -60), (346, 60), (330, 70)], seg=48))             # sabuk trunnion
 put(L, "dark", cyl(300, 0, 0, 50, 140, "x", 24), cyl(-440, 0, 0, 50, 140, "x", 24))      # pena trunnion
 put(L, "steel", box(-150, 150, -194, -166, 370, 386, 3), *[box(x - 10, x + 10, -194, -166, 326, 372) for x in (-140, 140)])  # pegangan tutup
@@ -134,7 +132,7 @@ put(S, "dark", box(X_L - 200, X_L + 200, Y_T + 95, Y_T + 110, HOIST_Z + 240, BEA
 put(S, "dark", *[cyl(x, Y_T + y, BEAM_Z + 60, 40, 50, "y", 20) for x in (X_L - 120, X_L + 120) for y in (30, -80)])  # roda trolley di flens
 put(S, "dark", cbox(X_L, Y_T, HOIST_Z - 20, 90, 90, 40, 4))                                              # pemandu rantai
 
-halves("mould", "melt", "wheel_bkt")
+halves("mould", "melt", "wheel_bkt", front=STEP_FRONT)  # bertangga: lewat cawan + sprue, runner, lalu cavity
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -183,7 +181,7 @@ assert not hits, "tabrakan:\n" + "\n".join(hits)
 
 # bibir spout saat menuang tepat di atas pouring cup, dan aliran jatuh ke dalamnya
 lip = at(TILT, DROP)[1] @ (Vector(LIP) * MM) / MM
-assert abs(lip.x - CUP_X) < 1 and abs(lip.y) < 3 and 60 < lip.z - 2 * FLASK_H < 160, f"bibir spout {lip}"
+assert abs(lip.x - CUP_X) < 1 and abs(lip.y - CUP_Y) < 3 and 60 < lip.z - 2 * FLASK_H < 160, f"bibir spout {lip}"
 lip_pre = at(TILT_PRE, DROP)[1] @ (Vector(LIP) * MM) / MM
 assert lip_pre.z > lip.z + 60, "ladle sudah menuang sebelum dimiringkan penuh"
 for k in range(0, 21):  # badan ladle (tanpa spout) di samping flask: bagian yang lebih rendah dari bibir flask + 100 ada di luar |y| 520
@@ -195,18 +193,27 @@ for k in range(0, 21):  # badan ladle (tanpa spout) di samping flask: bagian yan
 print(f"bibir spout {lip.x:.0f}, {lip.y:.0f}, {lip.z:.0f}; sebelum miring penuh z {lip_pre.z:.0f}")
 
 
-# ---------- skema 2D: potongan y=PROF_Y (tampak depan) sebagai persegi [x0, x1, z0, z1]
+# ---------- skema 2D: gabungan potongan di PROF_YS (tampak depan) sebagai persegi [x0, x1, z0, z1]
 def strips(bm, x0=-500, x1=500, step=2):
     bm = bm.copy()
     bmesh.ops.triangulate(bm, faces=bm.faces)
     t = BVHTree.FromBMesh(bm)
 
     def spans(x):
-        z, hit = -1.0, []
-        while (h := t.ray_cast(Vector((x * MM + 1e-5, PROF_Y * MM, z)), Vector((0, 0, 1)))[0]):
-            hit.append(round(h.z / MM))
-            z = h.z + 1e-5
-        return tuple(zip(hit[0::2], hit[1::2]))
+        out = []
+        for y in PROF_YS:
+            z, hit = -1.0, []
+            while (h := t.ray_cast(Vector((x * MM + 1e-5, (y + 1) * MM, z)), Vector((0, 0, 1)))[0]):
+                hit.append(round(h.z / MM))
+                z = h.z + 1e-5
+            out += zip(hit[0::2], hit[1::2])
+        merged = []
+        for a, b in sorted(out):
+            if merged and a <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+            else:
+                merged.append((a, b))
+        return tuple(merged)
     out, run = [], None
     for x in [*range(x0, x1 + 1, step), None]:
         s = spans(x) if x is not None else None

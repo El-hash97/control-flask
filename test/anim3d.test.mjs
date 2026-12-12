@@ -93,21 +93,23 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.equal(seat.length, 2, "cope duduk sekali per siklus");
   for (const c of seat) assert.ok(near(fcPose((c.t - ANIM_FC.IN) % ANIM_FC.T).copeY, FC.close), `cope duduk di ${c.t}`);
 }
-{ // Pouring cup = pouring_cup.py + line.py; pisau hanya turun saat cope di stasiun dan berputar
+{ // Pouring cup = pouring_cup.py + line.py; box cutter hanya turun saat cope di stasiun, blok pasir naik bersamanya lalu dihisap
   const py = ["pouring_cup.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
-  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", cupR0: "CUP_R0", cupR1: "CUP_R1", binX: "BIN_X" })) assert.ok(near(PC[k], n(p)), `P/C ${k} ≠ ${p}`);
+  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupY: "CUP_Y", cupD: "CUP_D", binX: "BIN_X" })) assert.ok(near(PC[k], n(p)), `P/C ${k} ≠ ${p}`);
+  const cupAB = py.match(/^CUP_A, CUP_B = \((\d+), \d+\), \((\d+), \d+\)/m);
+  assert.ok(near(PC.cupA, cupAB[1] / 1000) && near(PC.cupB, cupAB[2] / 1000), "P/C cupA/cupB ≠ CUP_A/CUP_B");
   assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(PC.ductX, PC.cupX - 0.21), "P/C ductX ≠ DUCT_X");
   for (let t = 0; t < ANIM_PC.T; t += 0.01) {
     const s = pcPose(t);
-    if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `pisau turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);
-    if (s.chips) assert.ok(near(s.index, 1), `serpihan saat line jalan: t=${t.toFixed(2)}`);
-    if (s.cup > 0 && s.cup < 1) assert.ok(s.spin > 0.999, `mengeruk tanpa putaran penuh: t=${t.toFixed(2)}`);
+    if (s.lift > 1e-6) assert.ok(near(s.index, 1), `pisau turun tanpa cope di stasiun: t=${t.toFixed(2)}`);
+    if (s.chips) assert.ok(near(s.index, 1) && !s.plug, `pasir jatuh saat line jalan / blok belum dihisap: t=${t.toFixed(2)}`);
+    if (s.carry > 0) assert.ok(s.cup === 1 && near(s.carry, s.tip - (PC.flaskH - PC.cupD)), `blok pasir lepas dari cutter: t=${t.toFixed(2)}`);
+    if (s.plug && pcPose(t + 0.01).plug === 0) assert.ok(near(s.lift, 0), `blok dihisap sebelum cutter di atas: t=${t.toFixed(2)}`);
   }
   assert.ok(near(pcPose(KPC.lift[2][0]).cup, 1) && pcPose(KPC.lift[1][0]).cup === 0, "cawan mulai dikeruk sesudah pendekatan, penuh di puncak");
-  const a = pcPose(0), b = pcPose(ANIM_PC.T), tooth = (2 * Math.PI) / 3;
-  for (const k of ["spin", "lift"]) assert.ok(near(a[k], b[k]), `P/C loop ${k}`);
-  assert.ok(Math.abs(b.turn / tooth - Math.round(b.turn / tooth)) < 1e-6 && b.turn > 0, "pisau berhenti di kelipatan 120°");
+  const a = pcPose(0), b = pcPose(ANIM_PC.T);
+  for (const k of ["lift", "suck", "carry"]) assert.ok(near(a[k], b[k]), `P/C loop ${k}`);
   const tl = timeline(POURINGCUP), cues = POURINGCUP.cues(tl);
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_PC.LOOP && (!i || cues[i - 1].t <= c.t)), "P/C cue berurutan");
   assert.equal(cues.filter((c) => c.k === "sand").length, 2, "mengeruk sekali per siklus");
@@ -117,12 +119,12 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 { // Drill = drill.py + line.py; bor hanya turun saat cope di stasiun dan berputar, tembus saluran; cope dibalik sesudah dibor
   const py = ["drill.py", "line.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
   const n = (k) => +py.match(new RegExp(`^([A-Z0-9_, ]*\\b${k}\\b[A-Z0-9_, ]*) = ([-\\d., ]+)`, "m")).slice(1).reduce((names, vals) => vals.split(",")[names.split(",").findIndex((x) => x.trim() === k)]) / 1000;
-  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X", piv: "PIV", up: "LIFT", jaw: "JAW" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
+  for (const [k, p] of Object.entries({ pitch: "PITCH", flaskH: "FLASK_H", home: "HOME", app: "LIFT_APP", cut: "LIFT_CUT", cupX: "CUP_X", cupY: "CUP_Y", cupD: "CUP_D", runnerZ: "RUNNER_Z", sprueR: "SPRUE_R", binX: "BIN_X", piv: "PIV", up: "LIFT", jaw: "JAW" })) assert.ok(near(DR[k], n(p)), `Drill ${k} ≠ ${p}`);
   assert.ok(/^FLIP_X = -PITCH\b/m.test(py) && near(DR.flipX, -DR.pitch), "Drill flipX ≠ FLIP_X");
   assert.ok(/^DUCT_X = CUP_X - 210\b/m.test(py) && near(DR.ductX, DR.cupX - 0.21), "Drill ductX ≠ DUCT_X");
   // cope F/Closing = cope_up line.py (cawan + sprue + bekas kaki sama dengan stasiun sebelumnya; letaknya diuji di f_closing.py)
   const fcSand = readFileSync(new URL("../asset/3d/f_closing.py", import.meta.url), "utf8");
-  assert.ok(near(DR.cupX, PC.cupX) && /^put\("sand_cope", "sand", line\.cope_up\(\)\)/m.test(fcSand) && /^put\("sand_drag", "sand", line\.drag_up\(\)\)/m.test(fcSand), "sprue di bawah cawan Pouring cup; pasir F/Closing = line.py");
+  assert.ok(near(DR.cupX, PC.cupX) && near(DR.cupY, PC.cupY) && /^put\("sand_cope", "sand", line\.cope_up\(\)\)/m.test(fcSand) && /^put\("sand_drag", "sand", line\.drag_up\(\)\)/m.test(fcSand), "sprue di bawah cawan Pouring cup; pasir F/Closing = line.py");
   for (let t = 0; t < ANIM_DR.T; t += 0.01) {
     const s = drPose(t);
     if (s.lift > 1e-6) assert.ok(near(s.index, 1) && s.spin > 0, `bor turun tanpa cope di stasiun/berputar: t=${t.toFixed(2)}`);
@@ -221,7 +223,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   }
   const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
   const tup = (k) => py.match(new RegExp(`^${k} = \\(([-\\d, ]+)\\)`, "m"))[1].split(",").map((v) => +v);
-  for (const [v, k] of [[PO.pitch, "PITCH"], [PO.xl, "CUP_X"], [PO.yt, "Y_T"], [PO.zt, "Z_T"], [PO.drop, "DROP"], [PO.hoistZ, "HOIST_Z"], [PO.hookTop, "HOOK_TOP"],
+  for (const [v, k] of [[PO.pitch, "PITCH"], [PO.xl, "CUP_X"], [PO.cupY, "CUP_Y"], [PO.yt, "Y_T"], [PO.zt, "Z_T"], [PO.drop, "DROP"], [PO.hoistZ, "HOIST_Z"], [PO.hookTop, "HOOK_TOP"],
     [PO.tilt / 1000, "TILT"], [PO.pre * PO.tilt / 1000, "TILT_PRE"], [PO.ratio / 1000, "RATIO"], [PO.flaskH, "FLASK_H"], [PO.melt[0], "MELT_BOT"], [PO.melt[1], "MELT_TOP"], [PO.runner, "RUNNER_TOP"]])
     assert.ok(near(v, n(k)), `Pouring ${k} ≠ model`);
   assert.deepEqual([PO.lip, PO.hw].map((a) => a.map((v) => Math.round(v * 1000))), [tup("LIP"), tup("HW")], "bibir spout / handwheel ≠ model");

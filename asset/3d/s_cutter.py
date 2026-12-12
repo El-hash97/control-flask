@@ -35,7 +35,7 @@ TOP = FLASK_H + EXCESS
 put("sand_cope", "sand", cope_up(CUT_Z))
 put("sand_drag", "sand", drag_up(CUT_Z))
 # pasir lebih = yang dibuang pisau; animasi memotongnya dengan bidang yang ikut pisau
-put("skin_cope", "sand", cut(sand(CUT_Z, TOP), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, TOP), pocket(CAV_X - 10, 455, -32, 32, RUNNER_Z, TOP, 3)))
+put("skin_cope", "sand", cut(sand(CUT_Z, TOP), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, TOP), pocket(0, 0, 0, 0, RUNNER_Z, TOP, 3, runner())))
 put("skin_drag", "sand", cut(sand(CUT_Z, TOP), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D, TOP)))
 
 # ---------- pisau (origin = muka bawah pisau di tengah; dipasang animasi di y=by, z=CUT_Z+lift)

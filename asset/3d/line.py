@@ -18,8 +18,15 @@ PIN_X = 710
 SAND_TOL = 2
 CAV_X, CAV_Y0, CAV_Y1 = 340, -230, 210  # rongga produk
 DRAG_D, COPE_D = 130, 100
-CUP_X, CUP_R0, CUP_R1, CUP_D = -430, 50, 24, 60  # cawan tuang cope sebelum dibalik (sesudahnya di x = -CUP_X, di muka bawah)
+# pouring cup kotak di pojok sisi operator, ujung depan (pengguna 2026-12-12, foto cope): cope sebelum dibalik di (CUP_X, CUP_Y),
+# sesudah dibalik di x = -CUP_X (muka bawah); y tetap karena cope selalu dibalik pada sumbu Y. Ukuran = perkiraan.
+CUP_X, CUP_Y, CUP_D = -430, -300, 60
+CUP_A, CUP_B = (40, 65), (27, 48)       # setengah lebar (x, y) mulut dan dasar cawan
 RUNNER_Z, SPRUE_R = 40, 24
+RUN_Y, RUN_W = -150, 32                 # runner L di bidang pisah: dari bawah sprue ke +Y sampai RUN_Y, lalu searah X masuk cavity
+CUP_FRONT = plane_front(CUP_Y + 0.3)    # bidang potong 3D lewat sumbu cawan dan sprue (stasiun Pouring cup, Drill)
+STEP_FRONT = [(-4000, -4000), (4000, -4000), (4000, RUN_Y + .3), (CUP_X + .3, RUN_Y + .3), (CUP_X + .3, CUP_Y + .3), (-4000, CUP_Y + .3)]  # bertangga (Pouring)
+PROF_YS = (CUP_Y, RUN_Y)                # skema 2D: gabungan dua bidang, lewat cawan + sprue dan lewat runner + cavity
 BORES = [-192 + 128 * i for i in range(4)]
 FOOT_NX, FOOT_NY, FOOT_PX, FOOT_PY, FOOT_X, FOOT_Y = 6, 4, 158, 190, 150, 182  # bekas kaki squeeze cope (mould_mc.py)
 FOOT_D = [[6 + (i * 7 + j * 5) % 4 * 3 for j in range(FOOT_NY)] for i in range(FOOT_NX)]
@@ -92,8 +99,44 @@ def sand(z0, z1):
     return prism(rrect(IN_X - 2 * SAND_TOL, IN_Y - 2 * SAND_TOL, IN_R - SAND_TOL), z0, z1)
 
 
-def pocket(x0, x1, y0, y1, depth, top=FLASK_H, d=8):  # rongga dari muka atas: dasar di FLASK_H - depth, tembus sampai top
-    return loft([(FLASK_H - depth, [(x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d)]), (top + 2, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])])
+def rect(x0, x1, y0, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def inset(pts, d):  # poligon siku CCW digeser d ke dalam
+    out = []
+    for a, b, c in zip(pts[-1:] + pts[:-1], pts, pts[1:] + pts[:1]):
+        n0, n1 = Vector((a[1] - b[1], b[0] - a[0])).normalized(), Vector((b[1] - c[1], c[0] - b[0])).normalized()
+        out.append((b[0] + d * (n0.x + n1.x), b[1] + d * (n0.y + n1.y)))
+    return out
+
+
+def pocket(x0, x1, y0, y1, depth, top=FLASK_H, d=8, pts=None):  # rongga dari muka atas: dasar di FLASK_H - depth, tembus sampai top
+    pts = pts or rect(x0, x1, y0, y1)
+    return loft([(FLASK_H - depth, inset(pts, d)), (top + 2, pts)])
+
+
+def pocket_down(pts, depth, d=8):  # rongga dari muka bawah
+    return loft([(-2, pts), (depth, inset(pts, d))])
+
+
+def runner(s=1):  # runner L: s=1 cope dibalik (sprue di x = -CUP_X), s=-1 cope sebelum dibalik dan mould tertutup (x = CUP_X)
+    x, w = -CUP_X, RUN_W
+    pts = [(CAV_X - 10, RUN_Y - w), (x - w, RUN_Y - w), (x - w, CUP_Y - w), (x + w, CUP_Y - w), (x + w, RUN_Y + w), (CAV_X - 10, RUN_Y + w)]
+    return pts if s > 0 else [(-px, py) for px, py in reversed(pts)]
+
+
+def cup_rect(half, x=CUP_X):
+    return rect(x - half[0], x + half[0], CUP_Y - half[1], CUP_Y + half[1])
+
+
+def cup(x, z, s=1):  # pouring cup kotak di (x, CUP_Y), mulut di z; s=1 terbuka ke atas, s=-1 ke bawah; 20 mm lebih di luar mulut
+    a, b = cup_rect(CUP_A, x), cup_rect(CUP_B, x)
+    return loft(sorted([(z + 20 * s, a), (z, a), (z - CUP_D * s, b)], key=lambda r: r[0]))
+
+
+def sprue(x, z0, h):
+    return cyl(x, CUP_Y, z0, SPRUE_R, h, seg=32)
 
 
 def drag_up(top=FLASK_H):  # pasir drag, rongga + lubang baut di muka atas
@@ -107,7 +150,5 @@ def stamp(up=True):  # bekas kaki di muka belakang cope: di atas sampai dibalik 
 
 
 def cope_up(top=FLASK_H):  # pasir cope sesudah dibalik di Drill: rongga + saluran di atas, cawan + bekas kaki di muka bawah, sprue tembus
-    x = -CUP_X
-    return cut(sand(0, top), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, top), pocket(CAV_X - 10, 455, -32, 32, RUNNER_Z, top, 3),
-               turn([(CUP_R0, -20), (CUP_R0, 0), (CUP_R1, CUP_D)], (x, 0, 0), seg=36),
-               cyl(x, 0, CUP_D - 10, SPRUE_R, FLASK_H - RUNNER_Z - CUP_D + 20, seg=32), stamp(False))
+    return cut(sand(0, top), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, top), pocket(0, 0, 0, 0, RUNNER_Z, top, 3, runner()),
+               cup(-CUP_X, 0, -1), sprue(-CUP_X, CUP_D - 10, FLASK_H - RUNNER_Z - CUP_D + 20), stamp(False))

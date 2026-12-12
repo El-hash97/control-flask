@@ -164,13 +164,24 @@ def bolts(node, pts, r=11, h=10, axis="z"):  # kepala baut segi enam
     put(node, "chrome", *[cyl(*p, r, h, axis, 6) for p in pts])
 
 
-def halves(*names):  # belahan y>CUT_Y untuk adegan penampang: node <nama>_cut
-    front = box(-4000, 4000, -4000, CUT_Y, -3000, 4000)
+CAPS = []  # muka potong semua halves(): normal (nx, ny) dan nx*x + ny*y = c (mm)
+
+
+def plane_front(y):  # poligon yang dibuang di depan bidang y
+    return [(-4000, -4000), (4000, -4000), (4000, y), (-4000, y)]
+
+
+def halves(*names, front=None):  # belahan untuk adegan penampang: node <nama>_cut. front = poligon XY (CCW) yang dibuang, bawaan y<CUT_Y
+    front = front or plane_front(CUT_Y)
+    for (ax, ay), (bx, by) in zip(front, front[1:] + front[:1]):  # muka sisa potongan menghadap ke dalam poligon yang dibuang
+        n = Vector((ay - by, bx - ax)).normalized()
+        CAPS.append((n.x, n.y, n.x * ax + n.y * ay))
+    F = prism(front, -3000, 4000)
     for src in names:
         for bm, m in PARTS[src]:
-            ys = [v.co.y for v in bm.verts]
-            if max(ys) > CUT_Y * MM:
-                put(src + "_cut", m, bm.copy() if min(ys) >= CUT_Y * MM else cut(bm, front))
+            c = cut(bm, F)
+            if c.verts:
+                put(src + "_cut", m, c)
 
 
 # ---------- census: tiap solid harus tertutup, searah, tanpa sisa, dan bervolume positif
@@ -226,7 +237,8 @@ def make_objects():
             cap = CUT.get(m, "cut_steel") if n.endswith("_cut") else m
             used += [q for q in dict.fromkeys((m, cap)) if q not in used]
             for f in bm.faces:
-                capped = cap != m and f.normal.y < -.999 and abs(f.calc_center_median().y - CUT_Y * MM) < 1e-6
+                p = f.calc_center_median() / MM
+                capped = cap != m and any(f.normal.x * nx + f.normal.y * ny > .999 and abs(p.x * nx + p.y * ny - c) < 1e-3 for nx, ny, c in CAPS)
                 f.material_index, f.smooth = used.index(cap if capped else m), True
             me = bpy.data.meshes.new("tmp")
             bm.to_mesh(me)

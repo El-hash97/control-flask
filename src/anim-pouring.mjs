@@ -1,17 +1,17 @@
 // Popup animasi stasiun Pouring (docs/plan-animasi-line.md): closed mould dari F/Closing maju di pouring line; ladle bertutup
 // di bail pada hook chain hoist monorail tergantung di samping flask (lorong operator), dimiringkan dengan handwheel di
-// belakangnya, diturunkan sejajar mould, lalu spout panjangnya menuang molten iron ke pouring cup.
+// belakangnya, diturunkan sejajar mould, lalu spout menuang molten iron ke pouring cup kotak di pojok sisi operator.
 // Logam turun lewat sprue dan runner dan mengisi cavity dari bawah. Kerangka popup, suara, dan panel ada di anim3d.mjs.
 // Model: asset/3d/pouring.glb dari asset/3d/pouring.py. Dari foto pouring1; ukuran, sudut, dan waktu perkiraan.
 import { keyAt, clamp, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m, °), sama dengan parameter di pouring.py / line.py
-export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, yt: -0.848, zt: 1.209, drop: 0.15, tilt: 40, pre: 0.625, ratio: 12, hw: [0.68, -0.62, -0.25],
-  lip: [0, 0.88, 0.27], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
+export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, cupY: -0.3, yt: -0.848, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [0.68, -0.62, -0.25],
+  lip: [0, 0.489, 0.27], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
 export const KPO = {
   index: [[0, 0], [2.2, 1]],                                                                    // line maju satu pitch
   tilt: [[3.0, 0], [4.2, PO.pre], [5.6, PO.pre], [6.3, 1], [10.9, 1], [11.5, PO.pre], [12.9, PO.pre], [14.1, 0]], // 1 = 40°
-  hoist: [[4.3, 0], [5.5, 1], [11.6, 1], [12.8, 0]],                                            // 1 = turun 150 mm
+  hoist: [[4.3, 0], [5.5, 1], [11.6, 1], [12.8, 0]],                                            // 1 = turun 400 mm
   level: [[6.35, 0], [10.0, 0.72], [10.85, 1]],                                                 // muka logam: dasar cavity -> penuh
 };
 const PO_FLOW = [6.15, 10.9]; // aliran keluar spout: ladle hampir miring penuh sampai mulai ditegakkan
@@ -23,12 +23,12 @@ export const ANIM_PO = {
     [0, "Pouring line", "Closed mould dari F/Closing (pouring cup di atas) maju satu pitch di rail pouring line.", "Pouring line maju 1,6 m; mould berikutnya berhenti di bawah ladle.", 0, [3.0, 1.9, 4.2], [0.6, 0.4, 0], [-0.5, 0, 0]],
     [2.0, "Chain hoist", "Chain hoist di trolley monorail menggantung ladle lewat hook dan bail, di samping flask.", "Ladle tegak menggantung di samping mould.", 0, [1.8, 2.9, 3.6], [-0.43, 2.4, 0.85], [-0.3, 0, 0]],
     [3.0, "Handwheel", "Handwheel di belakang ladle memutar roda gigi di gearbox; trunnion memiringkan ladle 25° sebelum turun.", "Ladle dimiringkan 25° di samping mould.", 0, [1.7, 1.4, 2.7], [0.1, 1.0, 1.2], [0, 0.05, 0.15]],
-    [4.3, "Hoist down", "Hoist menurunkan ladle 150 mm sampai sejajar mould; spout panjang menjangkau pouring cup.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [1.6, 2.0, 3.4], [-0.43, 1.2, 0.85], [-0.2, -0.2, 0]],
+    [4.3, "Hoist down", "Hoist menurunkan ladle 400 mm sampai sejajar mould; spout menjangkau pouring cup di pojok flask.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [1.6, 1.9, 3.4], [-0.43, 1.0, 0.75], [-0.2, -0.2, 0]],
     [5.6, "Molten iron", "Ladle miring 40°: molten iron mengalir dari spout ke pouring cup.", "Molten iron mengalir dari spout.", 0, [-2.2, 1.2, -0.1], [-0.43, 0.75, 0.3], [0.15, 0, 0.15]],
-    [7.0, "Sprue", "Logam turun lewat sprue ke runner di parting line, lalu masuk cavity.", "Logam turun lewat sprue dan runner.", 1, [-0.1, 0.75, 1.5], [-0.43, 0.42, 0], [0.1, 0, 0]],
-    [8.4, "Cavity fill", "Cavity drag dan cope terisi dari bawah, mengelilingi core, sampai pouring cup penuh.", "Cavity terisi dari bawah sampai pouring cup penuh.", 1, [0.3, 0.9, 2.3], [-0.05, 0.36, 0], [-0.2, 0, 0]],
+    [7.0, "Sprue", "Logam turun lewat sprue ke runner di parting line, lalu masuk cavity.", "Logam turun lewat sprue dan runner.", 1, [0.0, 0.8, 1.6], [-0.4, 0.42, 0.22], [0.1, 0, 0]],
+    [8.4, "Cavity fill", "Cavity drag dan cope terisi dari bawah, mengelilingi core, sampai pouring cup penuh.", "Cavity terisi dari bawah sampai pouring cup penuh.", 1, [0.3, 0.9, 2.4], [-0.05, 0.36, 0.15], [-0.2, 0, 0]],
     [10.9, "Ladle back", "Ladle ditegakkan sedikit supaya aliran putus, lalu hoist mengangkatnya.", "Aliran putus; ladle naik.", 0, [2.0, 1.9, 3.4], [-0.43, 1.0, 0.75], [-0.3, 0.1, 0]],
-    [12.9, "Poured mould", "Pouring cup menyala: mould berisi molten iron mendingin di pouring line, lalu ke cooling.", "Mould sudah dituang; lanjut ke mould berikutnya.", 0, [0.9, 1.4, 0.55], [-0.43, 0.6, 0], [-0.15, 0, 0.05]],
+    [12.9, "Poured mould", "Pouring cup menyala: mould berisi molten iron mendingin di pouring line, lalu ke cooling.", "Mould sudah dituang; lanjut ke mould berikutnya.", 0, [0.45, 1.25, 0.15], [-0.43, 0.6, 0.3], [-0.12, 0, 0]],
   ],
   wide: [[3.9, 3.1, 8.2], [-0.1, 1.2, 0]],
   icons: [
@@ -131,14 +131,15 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
     const y = PO.zt - PO.drop * s.hoist;
     return [
       [(1 - s.index) * PO.pitch + 0.45, 0.32, 0.52], [PO.xl, PO.hoistZ + 0.12, -PO.yt + 0.17], [PO.xl + PO.hw[0], y + PO.hw[2] + 0.27, -PO.yt - PO.hw[1]],
-      [PO.xl, (PO.hoistZ + y + PO.hookTop) / 2, -PO.yt], [PO.xl, 0.7, 0], [PO.xl, 0.45, section ? 0 : 0.1], [0.1, 0.38, section ? 0 : 0.2],
-      [PO.xl, y - 0.2, -PO.yt + 0.36], [(1 - s.index) * PO.pitch + PO.xl + 0.08, 0.6, 0.06],
+      [PO.xl, (PO.hoistZ + y + PO.hookTop) / 2, -PO.yt], [PO.xl, 0.7, -PO.cupY], [PO.xl, 0.45, -PO.cupY + (section ? 0 : 0.1)], [0.1, 0.38, section ? 0.15 : 0.3],
+      [PO.xl, y - 0.2, -PO.yt + 0.36], [(1 - s.index) * PO.pitch + PO.xl + 0.06, 0.6, -PO.cupY + 0.08],
     ][i];
   };
   return { apply, anchor, name: (cycle) => `FLASK ${poNo(2 * cycle)}/${poNo(2 * cycle + 1)}` };
 }
 
-// skema tampak depan, penampang y=1 mm (mm, x ke kanan = arah datang mould, y svg = -z): mould dituang di x=0 sesudah line maju.
+// skema tampak depan, penampang bertangga lewat pouring cup dan runner (mm, x ke kanan = arah datang mould, y svg = -z): mould
+// dituang di x=0 sesudah line maju.
 // Ladle, bail, dan handwheel ada di depan bidang ini: garis putus. Handwheel tampak dari samping (sumbunya searah line).
 function poPanel(data) {
   const A = ANIM_PO, { P, both, rect } = svgPath, mm = (v) => v * 1000;
@@ -149,13 +150,13 @@ function poPanel(data) {
   const unit = (k) => `<g data-u="${k}"><path class="an-sand" d="${P(rect(-498, 498, 0, 600))}"/><path class="an-wh" d="${cav}"/>
     <path class="an-melt" data-g="m${k}" d="${k === 0 ? cav : ""}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/>
     ${[-480, 480].map((x) => `<circle class="an-st" cx="${x}" cy="60" r="60"/>`).join("")}</g>`;
-  const svg = `<svg viewBox="-1150 -1750 2300 1880" role="img" aria-label="Skema tampak depan stasiun Pouring: closed mould terpotong di tengah, ladle di depan bidang potong, aliran molten iron ke pouring cup, dan muka logam yang naik di cavity">
+  const svg = `<svg viewBox="-1150 -1750 2300 1880" role="img" aria-label="Skema tampak depan stasiun Pouring: closed mould terpotong lewat pouring cup dan runner, ladle di depan bidang potong, aliran molten iron ke pouring cup, dan muka logam yang naik di cavity">
     <path class="an-bl" d="M-1150 120H1150"/>
     ${[0, 1, 2].map(unit).join("")}
     <path class="an-hid" data-g="chain"/><path class="an-hid" data-g="rig"/>
     <g data-g="wheel"><path class="an-hid" d="${P(rect(-14, 14, -270, 270))}M14 0H-100"/></g>
     <path class="an-ms" data-g="flow"/></svg>`;
-  const corners = [[-290, -560], [290, -560], [-352, 254], [352, 254], [-358, 328], [358, 328], [880, 240], [880, 300]]; // profil ladle (y, z), spout panjang
+  const corners = [[-290, -560], [290, -560], [-352, 254], [352, 254], [-358, 328], [358, 328], [500, 240], [500, 300]]; // profil ladle (y, z) dengan spout
   const init = (sec) => {
     const g = Object.fromEntries(["chain", "rig", "wheel", "flow", "m1"].map((n) => [n, sec.querySelector(`[data-g="${n}"]`)]));
     const us = [0, 1, 2].map((k) => sec.querySelector(`[data-u="${k}"]`));
@@ -176,7 +177,7 @@ function poPanel(data) {
   };
   return {
     R: [ // [label, satuan, min, max, desimal, nilai]
-      ["Tilt", "°", 0, PO.tilt, 0, (s) => s.tilt * PO.tilt], ["Hoist", "mm", 0, 150, 0, (s) => s.hoist * 150],
+      ["Tilt", "°", 0, PO.tilt, 0, (s) => s.tilt * PO.tilt], ["Hoist", "mm", 0, 400, 0, (s) => s.hoist * 400],
       ["Handwheel", "rev", 0, 1.33, 2, (s) => s.tilt * PO.tilt * PO.ratio / 360],
       ["Fill", "%", 0, 100, 0, (s) => s.level * 100], ["Line X", "mm", 0, 1600, 0, (s) => s.index * 1600], ["Time", "s", 0, A.T, 1, (s, t) => t],
     ],

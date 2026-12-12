@@ -5,7 +5,7 @@
 import { keyAt, clamp, put, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m), sama dengan parameter di drill.py
-export const DR = { piv: 0.15, up: 0.7, jaw: 0.08, flipX: -1.75, pitch: 1.75, flaskH: 0.3, home: 0.52, app: 0.265, cut: 0.49, cupX: -0.43, cupD: 0.06, runnerZ: 0.04, sprueR: 0.024, ductX: -0.64, binX: -0.5 };
+export const DR = { piv: 0.15, up: 0.7, jaw: 0.08, flipX: -1.75, pitch: 1.75, flaskH: 0.3, home: 0.52, app: 0.265, cut: 0.49, cupX: -0.43, cupY: -0.3, cupD: 0.06, runnerZ: 0.04, sprueR: 0.024, ductX: -0.64, binX: -0.5 };
 const DR_TOP = DR.flaskH - DR.cupD, DR_LEN = DR_TOP - DR.runnerZ; // sprue dari dasar cawan ke atap saluran
 export const KDR = {
   index: [[0, 0], [2, 1], [9.2, 1], [11.2, 2]],                    // line maju dua kali: cope masuk ke bor, lalu cope ke pembalik dan drag masuk
@@ -23,10 +23,10 @@ export const ANIM_DR = {
   steps: [
     [0, "Roller line", "Cope dengan pouring cup dan drag (cavity sudah di atas) bergantian di line; cope lebih dulu.", "Line maju 1,75 m: cope masuk ke drill.", 0, [2.6, 1.3, 2.9], [0.8, 0.15, 0], [-0.6, 0, 0]],
     [2.0, "Cope sensor", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, drill boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
-    [2.7, "Spindle down", "Motor memutar drill; slide meluncur turun di column belakang.", "Drill berputar, turun cepat masuk ke pouring cup sampai 15 mm di atas dasarnya.", 0, [0.7, 1.5, 1.9], [-0.43, 0.9, 0.1], [0, -0.2, 0]],
-    [3.8, "Drill bit", "Drill bit Ø48 mm menembus pasir dari dasar pouring cup ke runner di muka bawah cope.", "Drill makan pelan (feed) 200 mm sampai tembus runner.", 1, [0.15, 0.35, 1.15], [-0.43, 0.17, 0], [0, -0.04, -0.1]],
+    [2.7, "Spindle down", "Motor memutar drill; slide meluncur turun di column belakang.", "Drill berputar, turun cepat masuk ke pouring cup sampai 15 mm di atas dasarnya.", 0, [0.7, 1.5, 2.2], [-0.43, 0.9, 0.4], [0, -0.2, 0]],
+    [3.8, "Drill bit", "Drill bit Ø48 mm menembus pasir dari dasar pouring cup ke runner di muka bawah cope.", "Drill makan pelan (feed) 200 mm sampai tembus runner.", 1, [0.15, 0.35, 1.45], [-0.43, 0.17, 0.3], [0, -0.04, -0.1]],
     [5.4, "Chip suction", "Suction hood di atas drill menghisap pasir yang naik lewat flute, lalu lewat duct ke bin.", "Serpihan pasir dihisap naik lewat duct, jatuh ke bin di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
-    [7.0, "Sprue hole", "Sprue Ø48 mm, panjang 200 mm: pouring cup kini tersambung ke runner. Spindle naik dan berhenti.", "Drill naik; sprue tembus dari pouring cup ke runner.", 1, [-0.1, 0.6, 1.0], [-0.43, 0.17, 0], [0, 0.05, 0]],
+    [7.0, "Sprue hole", "Sprue Ø48 mm, panjang 200 mm: pouring cup kini tersambung ke runner. Spindle naik dan berhenti.", "Drill naik; sprue tembus dari pouring cup ke runner.", 1, [-0.1, 0.6, 1.3], [-0.43, 0.17, 0.3], [0, 0.05, 0]],
     [9.2, "Drag bypass", "Line maju: cope dengan sprue ke flipper; drag masuk dan lewat tanpa dibor.", "Line maju: cope ke flipper, drag lewat tanpa dibor.", 0, [0.6, 1.9, 3.2], [-0.9, 0.4, 0], [-0.3, 0, 0]],
     [11.4, "Flip 180°", "Clamp menjepit bush boss cope; cope diangkat 700 mm lalu diputar setengah putaran.", "Cope dijepit, naik, dan berputar 180°.", 0, [-1.2, 2.6, 1.6], [-1.75, 0.8, 0], [0.15, 0, 0.1]],
     [13.8, "Cavity up", "Cope turun ke roller: cavity kini di atas, pouring cup di muka bawah; siap ke S/Cutter.", "Cope di roller; clamp lepas, disc berputar kembali.", 0, [-0.9, 1.1, 1.5], [-1.75, 0.15, 0], [-0.15, 0, 0]],
@@ -132,7 +132,7 @@ function drBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps, g
       u.setNo(drNo(2 * cycle + u.j));
       u.lm.opacity = paintAt(x);
     }
-    sp.position.set(DR.cupX, s.tip, 0);
+    sp.position.set(DR.cupX, s.tip, -DR.cupY);
     bit.rotation.y = s.turn;
     for (const p of [spin, drill]) { p[0].visible = !section; p[1].visible = section; }
     beam.visible = Math.abs(s.index - Math.round(s.index)) < 1e-4;
@@ -145,8 +145,8 @@ function drBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps, g
   }
   const anchor = (i, s, section) => [
     () => [1.175, 0, 0.4], () => [0.4, 0.15, 0.78],
-    () => [DR.cupX, s.tip + 0.85, 0.1], () => [DR.cupX, Math.max(s.tip, DR.runnerZ) + 0.05, section ? 0 : 0.06],
-    () => [DR.ductX, 1.0, 0.04], () => [DR.cupX, 0.14, section ? 0 : 0.1],
+    () => [DR.cupX, s.tip + 0.85, 0.4], () => [DR.cupX, Math.max(s.tip, DR.runnerZ) + 0.05, section ? 0.3 : 0.36],
+    () => [DR.ductX, 1.0, 0.34], () => [DR.cupX, 0.14, section ? 0.3 : 0.4],
     () => [(2 - s.index) * DR.pitch, 0.32, 0.1], () => [DR.flipX, DR.piv + s.up + 0.16, 0.2], () => [DR.flipX, 0.2, 0.1],
   ][i]();
   return { apply, anchor, name: (cycle) => `FLASK ${drNo(2 * cycle + 1)}` };
@@ -163,7 +163,7 @@ function drPanel(data) {
   const rolls = Array.from({ length: 16 }, (_, i) => `<circle class="an-st" cx="${-2575 + 250 * i}" cy="52" r="50"/>`).join(""), fx = mm(DR.flipX), piv = mm(DR.piv);
   const bit = P([[-23.5, 14], [0, 0], [23.5, 14], [23.5, 290], [-23.5, 290]]) + P(rect(-40, 40, 290, 370));
   const body = [[-90, -82, 300, 400], [82, 90, 300, 400], [-90, -55, 400, 410], [55, 90, 400, 410], [-55, 55, 370, 470], [-75, 75, 470, 730], [-95, 95, 730, 970], [-172, -90, 335, 375]].map((q) => P(rect(...q))).join("");
-  const svg = `<svg viewBox="-2650 -2050 3900 2350" role="img" aria-label="Penampang tengah stasiun Drill: flask di line, drill turun dari atas lewat pouring cup dan menembus pasir cope sampai runner di muka bawah; satu pitch sesudahnya cope dibalik 180°">
+  const svg = `<svg viewBox="-2650 -2050 3900 2350" role="img" aria-label="Penampang lewat pouring cup stasiun Drill: flask di line, drill turun dari atas lewat pouring cup dan menembus pasir cope sampai runner di muka bawah; satu pitch sesudahnya cope dibalik 180°">
     <path class="an-axis" d="M${x0} -2050V300"/>
     <path class="an-bl" d="M-2650 150H1250"/>${rolls}
     <path class="an-hid" d="${P(rect(fx - 630, fx - 490, -150, 2150))}${P(rect(fx + 490, fx + 630, -150, 2150))}${P(rect(fx - 50, fx + 50, 1200, 2100))}"/>

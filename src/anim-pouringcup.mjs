@@ -4,7 +4,7 @@
 import { keyAt, clamp, put, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m), sama dengan parameter di pouring_cup.py
-export const PC = { pitch: 1.75, flaskH: 0.3, home: 0.5, app: 0.185, cut: 0.26, cupX: -0.43, cupY: -0.3, cupD: 0.06, cupA: 0.04, cupB: 0.027, ductX: -0.64, binX: -0.5 };
+export const PC = { pitch: 1.75, flaskH: 0.3, home: 0.5, app: 0.185, cut: 0.26, cupX: -0.4, cupY: -0.26, cupD: 0.06, cupA: 0.065, cupB: 0.044, ductX: -0.61, binX: -0.5 };
 export const KPC = {
   index: [[0, 0], [2, 1], [11.6, 1], [13.6, 2]],                   // line maju dua kali: cope masuk, lalu drag masuk (cope keluar ke Drill)
   lift: [[3.4, 0], [4.6, PC.app], [7.2, PC.cut], [7.8, PC.cut], [9.4, 0]], // turun cepat, lalu ditekan pelan sedalam cawan, lalu naik
@@ -17,10 +17,10 @@ export const ANIM_PC = {
   steps: [
     [0, "Roller line", "Cope (cavity di bawah) dan drag (cavity di atas) dari Mould M/C bergantian di line; cope lebih dulu.", "Line maju 1,75 m: cope masuk, cope dengan pouring cup keluar ke Drill.", 0, [2.6, 1.2, 2.9], [0.8, 0.1, 0], [-0.6, 0, 0]],
     [2.1, "Cope sensor", "Sensor membaca cope atau drag di stasiun.", "Cope terbaca: line berhenti, ram boleh turun.", 0, [1.5, 0.55, 2.1], [0.3, 0.15, 0.6], [0, 0, 0.15]],
-    [2.9, "Ram down", "Cylinder menurunkan ram; slide meluncur di column belakang.", "Box cutter turun cepat sampai 15 mm di atas pasir.", 0, [0.6, 1.3, 2.1], [-0.43, 0.8, 0.4], [0, -0.15, 0]],
-    [4.6, "Box cutter", "Box cutter (pisau kotak berdinding tipis, tidak berputar) ditekan ke muka atas cope.", "Cutter ditekan pelan 60 mm; pasir di dalamnya terpotong jadi blok.", 1, [0.1, 0.5, 1.4], [-0.43, 0.32, 0.3], [0, -0.03, -0.1]],
-    [7.2, "Sand plug", "Blok pasir terjepit di dalam cutter dan ikut terangkat.", "Cutter naik membawa blok pasir; pouring cup tertinggal di cope.", 0, [0.2, 0.7, 1.5], [-0.43, 0.42, 0.3], [0, 0.06, 0]],
-    [8.6, "Pouring cup", "Pouring cup kotak 80 × 130 mm, dalam 60 mm, di pojok sisi operator, ujung depan cope.", "Pouring cup jadi di muka atas cope.", 0, [-0.15, 0.95, 0.95], [-0.43, 0.3, 0.3], [0, 0.05, 0]],
+    [2.9, "Ram down", "Cylinder menurunkan ram; slide meluncur di column belakang.", "Box cutter turun cepat sampai 15 mm di atas pasir.", 0, [0.6, 1.3, 2.1], [-0.4, 0.8, 0.4], [0, -0.15, 0]],
+    [4.6, "Box cutter", "Box cutter (pisau kotak berdinding tipis, tidak berputar) ditekan ke muka atas cope.", "Cutter ditekan pelan 60 mm; pasir di dalamnya terpotong jadi blok.", 1, [0.1, 0.5, 1.4], [-0.4, 0.32, 0.3], [0, -0.03, -0.1]],
+    [7.2, "Sand plug", "Blok pasir terjepit di dalam cutter dan ikut terangkat.", "Cutter naik membawa blok pasir; pouring cup tertinggal di cope.", 0, [0.2, 0.7, 1.5], [-0.4, 0.42, 0.3], [0, 0.06, 0]],
+    [8.6, "Pouring cup", "Pouring cup kotak 130 × 190 mm, dalam 60 mm, di pojok sisi operator, ujung depan cope.", "Pouring cup jadi di muka atas cope.", 0, [-0.15, 0.95, 0.95], [-0.4, 0.3, 0.3], [0, 0.05, 0]],
     [9.5, "Plug suction", "Suction hood di sekeliling cutter menghisap blok pasir lewat duct ke bin.", "Blok pasir dihisap dari cutter, jatuh ke bin di depan mesin.", 0, [-1.4, 0.6, 3.0], [-0.55, -0.1, 0.8], [0.2, 0, 0]],
     [11.5, "Drag bypass", "Sensor membaca drag: cutter tidak turun.", "Line maju: cope ke Drill, drag masuk dan lewat tanpa dikeruk.", 0, [1.4, 1.8, 2.6], [0.8, 0.1, 0], [-0.3, 0, 0]],
   ],

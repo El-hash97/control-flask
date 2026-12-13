@@ -20,8 +20,8 @@ CAV_X, CAV_Y0, CAV_Y1 = 340, -230, 210  # rongga produk
 DRAG_D, COPE_D = 130, 100
 # pouring cup kotak di pojok sisi operator, ujung depan (pengguna 2026-12-12, foto cope): cope sebelum dibalik di (CUP_X, CUP_Y),
 # sesudah dibalik di x = -CUP_X (muka bawah); y tetap karena cope selalu dibalik pada sumbu Y. Ukuran = perkiraan.
-CUP_X, CUP_Y, CUP_D = -430, -300, 60
-CUP_A, CUP_B = (40, 65), (27, 48)       # setengah lebar (x, y) mulut dan dasar cawan
+CUP_X, CUP_Y, CUP_D = -400, -260, 60  # pengguna 2026-12-13: cup diperbesar, pusat digeser ke dalam dari pojok
+CUP_A, CUP_B = (65, 95), (44, 66)       # setengah lebar (x, y) mulut dan dasar cawan
 RUNNER_Z, SPRUE_R = 40, 24
 RUN_Y, RUN_W = -150, 32                 # runner L di bidang pisah: dari bawah sprue ke +Y sampai RUN_Y, lalu searah X masuk cavity
 CUP_FRONT = plane_front(CUP_Y + 0.3)    # bidang potong 3D lewat sumbu cawan dan sprue (stasiun Pouring cup, Drill)

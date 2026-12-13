@@ -6,7 +6,7 @@
 import { keyAt, clamp, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m, °), sama dengan parameter di pouring.py / line.py
-export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.43, cupY: -0.3, yt: -0.848, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [-0.69, 0, 0.2],
+export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.4, cupY: -0.26, yt: -0.808, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [-0.69, 0, 0.2],
   lip: [0, 0.489, 0.27], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
 export const KPO = {
   index: [[0, 0], [2.2, 1]],                                                                    // line maju satu pitch
@@ -21,14 +21,14 @@ export const ANIM_PO = {
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
     [0, "Pouring line", "Closed mould dari F/Closing (pouring cup di atas) maju satu pitch di rail pouring line.", "Pouring line maju 1,6 m; mould berikutnya berhenti di bawah ladle.", 0, [3.0, 1.9, 4.2], [0.6, 0.4, 0], [-0.5, 0, 0]],
-    [2.0, "Chain hoist", "Chain hoist di trolley monorail menggantung ladle lewat hook dan bail, di samping flask.", "Ladle tegak menggantung di samping mould.", 0, [1.8, 2.9, 3.6], [-0.43, 2.4, 0.85], [-0.3, 0, 0]],
+    [2.0, "Chain hoist", "Chain hoist di trolley monorail menggantung ladle lewat hook dan bail, di samping flask.", "Ladle tegak menggantung di samping mould.", 0, [1.8, 2.9, 3.6], [-0.4, 2.4, 0.85], [-0.3, 0, 0]],
     [3.0, "Handwheel", "Handwheel di belakang ladle memutar roda gigi di gearbox; trunnion memiringkan ladle 25° sebelum turun.", "Ladle dimiringkan 25° di samping mould.", 0, [1.7, 1.4, 2.7], [0.1, 1.0, 1.2], [0, 0.05, 0.15]],
-    [4.3, "Hoist down", "Hoist menurunkan ladle 400 mm sampai sejajar mould; spout menjangkau pouring cup di pojok flask.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [1.6, 1.9, 3.4], [-0.43, 1.0, 0.75], [-0.2, -0.2, 0]],
-    [5.6, "Molten iron", "Ladle miring 40°: molten iron mengalir dari spout ke pouring cup.", "Molten iron mengalir dari spout.", 0, [-2.2, 1.2, -0.1], [-0.43, 0.75, 0.3], [0.15, 0, 0.15]],
+    [4.3, "Hoist down", "Hoist menurunkan ladle 400 mm sampai sejajar mould; spout menjangkau pouring cup di pojok flask.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [1.6, 1.9, 3.4], [-0.4, 1.0, 0.75], [-0.2, -0.2, 0]],
+    [5.6, "Molten iron", "Ladle miring 40°: molten iron mengalir dari spout ke pouring cup.", "Molten iron mengalir dari spout.", 0, [-2.2, 1.2, -0.1], [-0.4, 0.75, 0.3], [0.15, 0, 0.15]],
     [7.0, "Sprue", "Logam turun lewat sprue ke runner di parting line, lalu masuk cavity.", "Logam turun lewat sprue dan runner.", 1, [0.0, 0.8, 1.6], [-0.4, 0.42, 0.22], [0.1, 0, 0]],
     [8.4, "Cavity fill", "Cavity drag dan cope terisi dari bawah, mengelilingi core, sampai pouring cup penuh.", "Cavity terisi dari bawah sampai pouring cup penuh.", 1, [0.3, 0.9, 2.4], [-0.05, 0.36, 0.15], [-0.2, 0, 0]],
-    [10.9, "Ladle back", "Ladle ditegakkan sedikit supaya aliran putus, lalu hoist mengangkatnya.", "Aliran putus; ladle naik.", 0, [2.0, 1.9, 3.4], [-0.43, 1.0, 0.75], [-0.3, 0.1, 0]],
-    [12.9, "Poured mould", "Pouring cup menyala: mould berisi molten iron mendingin di pouring line, lalu ke cooling.", "Mould sudah dituang; lanjut ke mould berikutnya.", 0, [0.45, 1.25, 0.15], [-0.43, 0.6, 0.3], [-0.12, 0, 0]],
+    [10.9, "Ladle back", "Ladle ditegakkan sedikit supaya aliran putus, lalu hoist mengangkatnya.", "Aliran putus; ladle naik.", 0, [2.0, 1.9, 3.4], [-0.4, 1.0, 0.75], [-0.3, 0.1, 0]],
+    [12.9, "Poured mould", "Pouring cup menyala: mould berisi molten iron mendingin di pouring line, lalu ke cooling.", "Mould sudah dituang; lanjut ke mould berikutnya.", 0, [0.45, 1.25, 0.15], [-0.4, 0.6, 0.3], [-0.12, 0, 0]],
   ],
   wide: [[3.9, 3.1, 8.2], [-0.1, 1.2, 0]],
   icons: [

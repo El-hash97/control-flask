@@ -25,7 +25,7 @@ from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/d
 FLOOR = -700
 PITCH = 1600                            # pouring line: closed mould hampir bersentuhan (foto)
 X_L = CUP_X                             # ladle sebaris dengan pouring cup mould di stasiun
-Y_T, Z_T, DROP = -848, 1208, 400        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
+Y_T, Z_T, DROP = -808, 1208, 400        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
 TILT_PRE, TILT = 25, 40                 # ladle dimiringkan di atas (belum menuang), lalu dimiringkan penuh sesudah turun (°)
 LIP = (0, 489, 270)                     # bibir spout di bingkai ladle (origin = sumbu trunnion)
 HW = (-690, 0, 200)                     # pusat handwheel di bingkai bail, di luar lengan -X; sumbunya X (searah line)

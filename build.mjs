@@ -102,7 +102,7 @@ out.push(conveyor("K", S.T11.y + 26, S.K05.y + pad, S.K05.x, true));
 for (const car of Object.values(G.cars)) out.push(track(car.x, car.y0, car.y1));
 // label Barashi: tegak di sisi kiri kolom kanan, di celah antara alas conveyor dan panel konsol
 { const bx = S.K01.x - 46, by = (S.K01.y + S.K04.y) / 2;
-  out.push(`<text class="area-label" data-area="K" x="${bx}" y="${by}" text-anchor="middle" transform="rotate(-90 ${bx} ${by})">Barashi</text>`); }
+  out.push(`<text class="area-label" data-area="K" x="${bx}" y="${by}" text-anchor="middle" transform="rotate(-90 ${bx} ${by})" data-anim="barashi" role="button" tabindex="0" aria-label="Barashi: buka animasi proses 3D">Barashi<tspan class="anim-cue" dx="5">▶</tspan></text>`); }
 // lintasan Full out (dua rel horizontal dari Excel)
 const ft = layout.fullOutTrack;
 const fo = []; // subsistem Full out: rel, kotak putus-putus, slot standby, label
@@ -278,6 +278,12 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     intro: "Closed mould dari F/Closing maju di pouring line. Ladle di hook chain hoist tergantung di samping flask; handwheel di belakangnya memiringkan ladle, hoist menurunkannya sejajar mould, lalu molten iron mengalir dari spout ke pouring cup dan mengisi cavity dari bawah.",
     aria: "Animasi 3D stasiun Pouring: closed mould di pouring line, chain hoist di monorail, ladle di bail dengan handwheel, aliran molten iron ke pouring cup, dan hood",
     note: "Dipercepat: 16 detik per mould. Ladle, hoist, dan hood dari foto; di animasi line yang maju, di lapangan ladle digeser di monorail. Ukuran, sudut, dan waktu adalah perkiraan." }),
+  barashi: animDlg("barashi", { title: "Barashi",
+    legend: [["Frame", "#d6d2c1"], ["Lifter", "#f5b52a"], ["Gantry", "#e98a4f"], ["Casting", "#8d9297"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
+    ask: "Bagaimana pasir dan casting dikeluarkan dari flask?",
+    intro: "Punch hidrolik menekan blok pasir keluar lewat dasar drag ke vibrating grid. Pasir lolos ke kolong, casting dibawa ke sisi operator. Satu pitch kemudian cope lifter mengangkat cope kosong dari drag ke cope return conveyor.",
+    aria: "Animasi 3D Barashi: line flask, punch-out hidrolik, vibrating grid di atas kolong, casting, cope lifter gantry, dan cope return conveyor",
+    note: "Dipercepat: 16 detik per mould. Belum ada foto Barashi: punch-out dari atas dan pemisahan cope dari jawaban pengguna; grid, lifter, dan conveyor disimpulkan. Ukuran dan waktu adalah perkiraan." }),
   tcar: animDlg("tcar", { title: "Transfer car",
     legend: [["Frame", "#d6d2c1"], ["Car", "#f5b52a"], ["Scissor", "#e98a4f"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
     ask: "Bagaimana mould pindah dari pouring line ke cooling tunnel?",
@@ -409,6 +415,7 @@ ${ANIM_DLG().vcheck}
 ${ANIM_DLG().csjig}
 ${ANIM_DLG().pouring}
 ${ANIM_DLG().tcar}
+${ANIM_DLG().barashi}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -458,6 +465,7 @@ ${ANIM_DLG().tcar}
 <script type="text/plain" id="glb-csjig">${packed("./asset/3d/c-s-jig.glb")}</script>
 <script type="text/plain" id="glb-pouring">${packed("./asset/3d/pouring.glb")}</script>
 <script type="text/plain" id="glb-tcar">${packed("./asset/3d/transfer-car.glb")}</script>
+<script type="text/plain" id="glb-barashi">${packed("./asset/3d/barashi.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -485,7 +493,8 @@ ${strip(read("./src/anim-vcheck.mjs"))}
 ${strip(read("./src/anim-csjig.mjs"))}
 ${strip(read("./src/anim-pouring.mjs"))}
 ${strip(read("./src/anim-tcar.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR } };
+${strip(read("./src/anim-barashi.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR, barashi: BARASHI } };
 })();
 ${read("./src/app.js")}
 </script>

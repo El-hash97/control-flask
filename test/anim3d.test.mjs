@@ -11,6 +11,7 @@ import { VCHECK, vcPose, VC, VC_GUN, ANIM_VC } from "../src/anim-vcheck.mjs";
 import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
 import { POURING, poPose, PO, ANIM_PO } from "../src/anim-pouring.mjs";
 import { TCAR, tcPose, TC, ANIM_TC } from "../src/anim-tcar.mjs";
+import { BARASHI, brPose, BR, ANIM_BR } from "../src/anim-barashi.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -56,7 +57,7 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A, POURING.A, TCAR.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A, POURING.A, TCAR.A, BARASHI.A]) {
   assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
@@ -269,6 +270,33 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   const tl = timeline(TCAR), cues = TCAR.cues(tl);
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_TC.LOOP && (!i || cues[i - 1].t <= c.t)), "Transfer car cue berurutan");
 }
+{ // Barashi = barashi.py + line.py; punch hanya turun saat line diam, blok ikut pelat, lifter hanya bergeser di atas dan menjepit saat diam
+  const py = ["line.py", "barashi.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
+  const env = {};
+  for (const [, names, vals] of py.matchAll(/^([A-Z_][A-Z0-9_, ]*?) = ([-\w.,*+/ ]+?)\s*(?:#|$)/gm)) {
+    const ns = names.split(",").map((x) => x.trim()), vs = vals.split(",");
+    if (ns.length === vs.length) ns.forEach((k, i) => { try { env[k] = Function(...Object.keys(env), `return ${vs[i]}`)(...Object.values(env)); } catch { /* bukan angka */ } });
+  }
+  const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
+  for (const [v, k] of [[BR.pitch, "PITCH"], [BR.plate0, "PLATE0"], [BR.stroke, "STROKE"], [BR.flaskH, "FLASK_H"], [BR.gTop, "G_TOP"], [BR.castDrop, "CAST_DROP"],
+    [BR.castOut, "CAST_OUT"], [BR.liftX, "LIFT_X"], [BR.gripZ, "GRIP_Z"], [BR.liftZ, "LIFT_Z"], [BR.yc, "YC"], [BR.padOpen, "PAD_OPEN"]])
+    assert.ok(near(v, n(k)), `Barashi ${k} ≠ model`);
+  const mid = (v) => v > 1e-9 && v < 1 - 1e-9;
+  for (let t = 0; t < ANIM_BR.T; t += 0.01) {
+    const s = brPose(t), at = `Barashi t=${t.toFixed(2)}`;
+    if (mid(s.index)) assert.ok(s.ram === 0 && s.grip === 0 && near(s.gz, BR.gripZ) && s.gy === 0, `line maju saat punch/lifter bekerja: ${at}`);
+    if (s.block < 0 && t <= 4) assert.ok(Math.abs(s.plate - (2 * BR.flaskH + s.block)) < 1e-9, `blok pasir lepas dari pelat punch: ${at}`);
+    assert.ok(s.block >= BR.gTop, `blok menembus grid: ${at}`);
+    if (mid(s.gy)) assert.ok(near(s.gz, BR.liftZ), `lifter bergeser tidak di atas: ${at}`);
+    if (mid(s.grip)) assert.ok(s.gy === 0 ? near(s.gz, BR.gripZ) : s.gy === 1 && s.gz === 0, `pad bergerak saat lifter jalan: ${at}`);
+    if (s.held && s.gy === 0) assert.ok(s.gz >= BR.gripZ - 1e-9, `cope turun ke drag lagi: ${at}`);
+    if (s.out > 0) assert.ok(s.sink === 1 && s.settle === 1, `casting keluar sebelum pasir rontok: ${at}`);
+  }
+  const a = brPose(0), b = brPose(ANIM_BR.T);
+  assert.ok(a.ram === b.ram && a.gz === b.gz && a.gy === b.gy && a.grip === b.grip && a.index === 0 && b.index === 1 && b.out === 1, "Barashi loop: satu mould per siklus");
+  const tl = timeline(BARASHI), cues = BARASHI.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_BR.LOOP && (!i || cues[i - 1].t <= c.t)), "Barashi cue berurutan");
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -283,7 +311,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 }
 
 { // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
-  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig", "anim-pouring", "anim-tcar"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig", "anim-pouring", "anim-tcar", "anim-barashi"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
 }
 console.log("anim3d ok");

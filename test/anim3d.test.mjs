@@ -10,6 +10,7 @@ import { SCUTTER, scPose, SC, KSC, ANIM_SC } from "../src/anim-scutter.mjs";
 import { VCHECK, vcPose, VC, VC_GUN, ANIM_VC } from "../src/anim-vcheck.mjs";
 import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
 import { POURING, poPose, PO, ANIM_PO } from "../src/anim-pouring.mjs";
+import { TCAR, tcPose, TC, ANIM_TC } from "../src/anim-tcar.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -55,7 +56,7 @@ for (const k of ["table", "flaskY", "frameY", "louvre", "cart", "feet", "stock"]
 assert.equal(stepAt(A.steps, 0), 0);
 assert.equal(stepAt(A.steps, A.T - 0.01), A.steps.length - 1);
 
-for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A, POURING.A]) {
+for (const A of [MOULD.A, FCLOSING.A, POURINGCUP.A, DRILL.A, SCUTTER.A, VCHECK.A, CSJIG.A, POURING.A, TCAR.A]) {
   assert.equal(A.icons.length, A.steps.length, "satu ikon per langkah");
   // kamera tidak boleh melompat, juga di sambungan loop
   let prev = shotAt(A, A.LOOP - 0.01).cam;
@@ -242,6 +243,32 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_PO.LOOP && (!i || cues[i - 1].t <= c.t)), "Pouring cue berurutan");
   assert.equal(cues.filter((c) => c.k === "pour").length, 2, "satu tuang per siklus");
 }
+{ // Transfer car = transfer_car.py + line.py; kereta hanya berjalan dengan deck di kolong, deck hanya naik-turun di ujung rel, flask hanya digeser saat deck di atas
+  const py = ["line.py", "transfer_car.py"].map((f) => readFileSync(new URL(`../asset/3d/${f}`, import.meta.url), "utf8")).join("\n");
+  const env = {};
+  for (const [, names, vals] of py.matchAll(/^([A-Z_][A-Z0-9_, ]*?) = ([-\w.,*+/ ]+?)\s*(?:#|$)/gm)) {
+    const ns = names.split(",").map((x) => x.trim()), vs = vals.split(",");
+    if (ns.length === vs.length) ns.forEach((k, i) => { try { env[k] = Function(...Object.keys(env), `return ${vs[i]}`)(...Object.values(env)); } catch { /* bukan angka */ } });
+  }
+  const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
+  for (const [v, k] of [[TC.pitch, "PITCH"], [TC.yp, "YP"], [TC.drop, "DROP"], [TC.deckB, "DECK_B"], [TC.hMin, "H_MIN"], [TC.ct, "CT"], [TC.arm, "ARM"], [TC.armX, "ARM_X"],
+    [TC.pinD, "PIN_D"], [TC.pushZ, "PUSH_Z"], [TC.plateX, "PLATE_X"], [TC.pitZ, "PIT_Z"]])
+    assert.ok(near(v, n(k)), `Transfer car ${k} ≠ model`);
+  const mid = (v) => v > 1e-9 && v < 1 - 1e-9;
+  for (let t = 0; t < ANIM_TC.T; t += 0.01) {
+    const s = tcPose(t), at = `Transfer car t=${t.toFixed(2)}`;
+    if (mid(s.car)) assert.ok(s.lift === 1, `kereta berjalan dengan deck di atas lantai: ${at}`);
+    if (mid(s.lift)) assert.ok(s.car === 0 || s.car === 1, `deck naik-turun di tengah kolong: ${at}`);
+    if (mid(s.inP)) assert.ok(s.car === 0 && s.lift === 0, `mould masuk deck yang tidak siap: ${at}`);
+    if (mid(s.inC) || (mid(s.push) && tcPose(t + 0.01).push > s.push)) assert.ok(s.car === 1 && s.lift === 0, `pusher mendorong tanpa deck di sisi cooling: ${at}`);
+    if (mid(s.push)) assert.ok(s.car === 1, `pusher bergerak saat kereta pergi: ${at}`); // mundur boleh sambil deck turun: pelat di atas deck kosong
+    if (mid(s.lift) && s.inC === 0) assert.ok(s.inP === 1, `deck turun sebelum mould naik penuh: ${at}`);
+  }
+  const a = tcPose(0), b = tcPose(ANIM_TC.T);
+  assert.ok(a.lift === b.lift && a.car === b.car && a.push === b.push && a.inP === 0 && b.inP === 1 && b.inC === 1, "Transfer car loop: satu mould pindah per siklus");
+  const tl = timeline(TCAR), cues = TCAR.cues(tl);
+  assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_TC.LOOP && (!i || cues[i - 1].t <= c.t)), "Transfer car cue berurutan");
+}
 // suara: kejadian dari pose yang sama; hantaman kaki tepat saat meja di puncak, bunyi berurutan dan di dalam loop
 {
   const tl = timeline(MOULD), cues = cuesMould(tl);
@@ -256,7 +283,7 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
 }
 
 { // build.mjs menggabung modul mesin dalam satu scope: nama tingkat atas tidak boleh ganda
-  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig", "anim-pouring"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
+  const names = ["anim3d", "anim-fclosing", "anim-pouringcup", "anim-drill", "anim-scutter", "anim-vcheck", "anim-csjig", "anim-pouring", "anim-tcar"].flatMap((f) => [...readFileSync(new URL(`../src/${f}.mjs`, import.meta.url), "utf8").matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)].map((m) => m[1]));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "nama ganda antar modul mesin");
 }
 console.log("anim3d ok");

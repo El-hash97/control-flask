@@ -118,7 +118,7 @@ out.push(`<g data-area="O"><rect class="outline-area" x="${ol.x0}" y="${ol.y0}" 
 for (const l of layout.labels) {
   const big = !stations.includes(l);
   // stasiun yang sudah punya animasi proses 3D: label bisa diklik (src/anim3d.mjs)
-  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter", "V/ Check": "vcheck", "C/S Jig": "csjig", "Pouring Line A": "pouring", "Pouring Line B": "pouring" }[l.text];
+  const key = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter", "V/ Check": "vcheck", "C/S Jig": "csjig", "Pouring Line A": "pouring", "Pouring Line B": "pouring", "Cooling Area": "tcar" }[l.text];
   const anim = key ? ` data-anim="${key}" role="button" tabindex="0" aria-label="${l.text.replace("/ ", "/")}: buka animasi proses 3D"` : "";
   const cue = anim ? '<tspan class="anim-cue" dx="5">▶</tspan>' : "";
   out.push(`<text class="${big ? "area-label" : "station"}"${big ? "" : ' data-area="T"'}${anim} x="${X(l.x)}" y="${big ? Y(l.y) + 4 : G.rows.T - 52}" text-anchor="middle">${l.text.replace("/ ", "/")}${cue}</text>`);
@@ -278,6 +278,12 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     intro: "Closed mould dari F/Closing maju di pouring line. Ladle di hook chain hoist tergantung di samping flask; handwheel di belakangnya memiringkan ladle, hoist menurunkannya sejajar mould, lalu molten iron mengalir dari spout ke pouring cup dan mengisi cavity dari bawah.",
     aria: "Animasi 3D stasiun Pouring: closed mould di pouring line, chain hoist di monorail, ladle di bail dengan handwheel, aliran molten iron ke pouring cup, dan hood",
     note: "Dipercepat: 16 detik per mould. Ladle, hoist, dan hood dari foto; di animasi line yang maju, di lapangan ladle digeser di monorail. Ukuran, sudut, dan waktu adalah perkiraan." }),
+  tcar: animDlg("tcar", { title: "Transfer car",
+    legend: [["Frame", "#d6d2c1"], ["Car", "#f5b52a"], ["Scissor", "#e98a4f"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
+    ask: "Bagaimana mould pindah dari pouring line ke cooling tunnel?",
+    intro: "Pusher di hulu pouring line mendorong deretan mould satu pitch, mould paling depan masuk ke deck transfer car. Scissor lift menurunkannya ke kolong, kereta menyeberang di bawah walkway, deck naik, lalu pusher hidrolik mendorong mould ke cooling tunnel.",
+    aria: "Animasi 3D transfer car: pouring line, kolong dengan rail, transfer car dengan scissor lift dan deck, walkway grating, pusher hidrolik, cooling line, dan cooling tunnel",
+    note: "Dipercepat: 16 detik per mould. Deck, locating post, dan pusher dari video; scissor lift, kolong, dan cooling tunnel disimpulkan. Ukuran dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");
@@ -402,6 +408,7 @@ ${ANIM_DLG().scutter}
 ${ANIM_DLG().vcheck}
 ${ANIM_DLG().csjig}
 ${ANIM_DLG().pouring}
+${ANIM_DLG().tcar}
 
 <dialog id="dlg-settings"><form method="dialog" class="settings"><header><h2>Pengaturan</h2><button aria-label="Tutup">${ICON.close}</button></header>
   <fieldset><legend>Ubah flask</legend>
@@ -450,6 +457,7 @@ ${ANIM_DLG().pouring}
 <script type="text/plain" id="glb-vcheck">${packed("./asset/3d/v-check.glb")}</script>
 <script type="text/plain" id="glb-csjig">${packed("./asset/3d/c-s-jig.glb")}</script>
 <script type="text/plain" id="glb-pouring">${packed("./asset/3d/pouring.glb")}</script>
+<script type="text/plain" id="glb-tcar">${packed("./asset/3d/transfer-car.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -476,7 +484,8 @@ ${strip(read("./src/anim-scutter.mjs"))}
 ${strip(read("./src/anim-vcheck.mjs"))}
 ${strip(read("./src/anim-csjig.mjs"))}
 ${strip(read("./src/anim-pouring.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING } };
+${strip(read("./src/anim-tcar.mjs"))}
+return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR } };
 })();
 ${read("./src/app.js")}
 </script>

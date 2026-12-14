@@ -17,9 +17,7 @@ from bentuk import *  # noqa: E402,F403
 import line  # noqa: E402  rel + rol pendek + roda drag (hanya drag beroda, pengguna 2026-12-12)
 
 # ---------- parameter (mm)
-IN_X, IN_Y, IN_R = 1000, 800, 60        # lubang dalam flask (sama dengan Mould M/C)
 FLASK_H = 300
-TOP_X, TOP_Y = 1560, 1000
 PITCH = 1750
 FLOOR = -700
 ROLL_R, ROLL_P = 50, 250                 # rol line: jari-jari, jarak (letak kiri-kanan: line.py)
@@ -33,30 +31,8 @@ PANEL_X = 1300
 
 
 # ---------- setengah flask: cope dan drag bentuknya sama; terbuka atas-bawah. Hanya drag beroda (di rel), cope di rol pendek
-def opening(z0, z1, grow=0):
-    return prism(rrect(IN_X + grow, IN_Y + grow, IN_R + grow / 2), z0, z1)
-
-
-body = fuse(prism(rrect(IN_X + 60, IN_Y + 60, IN_R + 30), 0, FLASK_H - 3),
-            box(-650, 650, -TOP_Y / 2, TOP_Y / 2, 268, FLASK_H - 3),
-            box(-TOP_X / 2, -640, -TOP_Y / 2, TOP_Y / 2, 252, 282), box(640, TOP_X / 2, -TOP_Y / 2, TOP_Y / 2, 252, 282),
-            box(-600, 600, -TOP_Y / 2, TOP_Y / 2, 1, 26))
-put("half", "steel", cut(body, opening(-50, 400), join(*[cyl(x, 0, 100, 27, 400) for x in (-PIN_X, PIN_X)])))
-put("half", "chrome", cut(prism(rrect(IN_X + 34, IN_Y + 110, 85), FLASK_H - 4, FLASK_H - 1), opening(0, 400, 1)))  # muka pisah; cope-drag tertutup bercelah 2 mm
-for s in (-1, 1):  # dinding samping bercat putih dengan jendela lonjong; bos bush bulat di tengah (video)
-    slots = []
-    for x in (-395, 395):
-        slot = prism(rrect(230, 92, 44, 5), -60, 60)
-        slot.transform(Matrix.Translation(Vector((x, s * 460, 145)) * MM) @ AXIS["y"])
-        slots.append(slot)
-    put("half", "white", cut(box(-585, 585, s * 452, s * 468, 25, 269), join(*slots)))
-    boss, hole = (-BUSH_Y, -BUSH_Y - 10) if s < 0 else (468, 476)  # bos 52 mm, lubang bush 44 mm dari mukanya
-    put("half", "steel", cut(cyl(0, boss, BUSH_Z, 70, BUSH_Y - 468, "y", 28, 4), cyl(0, hole, BUSH_Z, 26, 54, "y", 20)))
-    bolts("half", [(x, -BUSH_Y - 8 if s < 0 else BUSH_Y, BUSH_Z) for x in (-46, 46)], 8, 8, "y")
-    put("half", "steel", *[cbox(s * 572, y, 139, 90, 14, 228) for y in (-330, -120, 120, 330)])
-# pin pemandu di flens ujung drag, masuk ke lubang flens cope saat ditutup
-put("pins", "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])
-put("pins", "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
+line.flask_half("half")  # = line.py (bush bercincin di -X, lubang kecil rata di +X)
+line.guide_pins("pins")  # pin pemandu di flens ujung drag, masuk ke lubang flens cope saat ditutup
 
 
 # ---------- pasir = bentuk stasiun sebelumnya (line.py): drag rongga di atas, dasar rata (meja Mould M/C, tanpa bekas kaki);

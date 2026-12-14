@@ -15,6 +15,11 @@ WHEEL_R, WHEEL_X, RAIL_Y = 60, 480, 465  # roda drag dan rel = Mould M/C
 RAIL_TOP = -2 * WHEEL_R
 BUSH_Z, BUSH_Y = 150, 520               # sumbu bush (tengah kedalaman) dan muka bos bush
 PIN_X = 710
+# lubang pin di flens ujung (foto pengguna 2026-12-14, cope di Mould M/C, cup di kiri bawah = -X, -Y), tembus; ukuran = perkiraan,
+# sama dengan pabrik.sculta (flask_bush, flask_hole): -X bush berlubang 52 mm dengan cincin chrome 90 x 12 mm menonjol dari muka
+# atas flens, +X lubang 44 mm rata tanpa cincin. Cope dibalik di sumbu Y, jadi di atas drag cincinnya di +X menghadap ke bawah.
+PIN_R, HOLE_R, RING_R, RING_H = 26, 22, 45, 12
+GUIDE_R = 21                             # pin pemandu drag (Pouring, Transfer car, Barashi, F/Closing) masuk lubang 44 mm
 SAND_TOL = 2
 CAV_X, CAV_Y0, CAV_Y1 = 340, -230, 210  # rongga produk
 DRAG_D, COPE_D = 130, 100
@@ -40,7 +45,8 @@ def flask_half(n="half"):  # setengah flask f_closing.py: terbuka atas-bawah, si
                 box(-650, 650, -TOP_Y / 2, TOP_Y / 2, 268, FLASK_H - 3),
                 box(-TOP_X / 2, -640, -TOP_Y / 2, TOP_Y / 2, 252, 282), box(640, TOP_X / 2, -TOP_Y / 2, TOP_Y / 2, 252, 282),
                 box(-600, 600, -TOP_Y / 2, TOP_Y / 2, 1, 26))
-    put(n, "steel", cut(body, opening(-50, 400), join(*[cyl(x, 0, 100, 27, 400) for x in (-PIN_X, PIN_X)])))
+    put(n, "steel", cut(body, opening(-50, 400), join(cyl(-PIN_X, 0, 100, PIN_R, 400), cyl(PIN_X, 0, 100, HOLE_R, 400))))
+    put(n, "chrome", cut(cyl(-PIN_X, 0, 282, RING_R, RING_H, seg=32, b=2), cyl(-PIN_X, 0, 270, PIN_R, 40)))  # cincin bush di flens
     put(n, "chrome", cut(prism(rrect(IN_X + 34, IN_Y + 110, 85), FLASK_H - 4, FLASK_H - 1), opening(0, 400, 1)))
     for s in (-1, 1):
         slots = []
@@ -53,6 +59,11 @@ def flask_half(n="half"):  # setengah flask f_closing.py: terbuka atas-bawah, si
         put(n, "steel", cut(cyl(0, boss, BUSH_Z, 70, BUSH_Y - 468, "y", 28, 4), cyl(0, hole, BUSH_Z, 26, 54, "y", 20)))
         bolts(n, [(x, -BUSH_Y - 8 if s < 0 else BUSH_Y, BUSH_Z) for x in (-46, 46)], 8, 8, "y")
         put(n, "steel", *[cbox(s * 572, y, 139, 90, 14, 228) for y in (-330, -120, 120, 330)])
+
+
+def guide_pins(n):  # pin pemandu di flens ujung drag, masuk ke lubang flens cope saat ditutup
+    put(n, "chrome", *[turn([(GUIDE_R, 254), (GUIDE_R, 356), (15, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])
+    put(n, "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
 
 
 def rail(n, x0, x1, s):  # rel roda drag di y = s * RAIL_Y, kepala rel rata RAIL_TOP

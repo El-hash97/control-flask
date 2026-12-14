@@ -67,8 +67,7 @@ flip_onto("tmp", M)
 core_z0 = FLASK_H - DRAG_D + 5
 core = fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in BORES])
 put(M, "core_sand", core.copy())
-put(M, "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])  # guide pin
-put(M, "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
+guide_pins(M)
 drag_wheels()
 
 # logam cair = rongga yang sama dengan pasir (line.py drag_up/cope_up): cavity drag + cope di sekeliling core, runner, sprue,

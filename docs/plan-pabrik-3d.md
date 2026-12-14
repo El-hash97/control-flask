@@ -99,11 +99,16 @@ Sumber [asset/3d/pabrik.sculta](../asset/3d/pabrik.sculta) → `asset/3d/pabrik.
 |---|---|---|---|---|
 | 1 | 544 | 760 | 122 ribu | Lebih dari separuh anggaran; semua abu-abu (pelat putih hilang); warna pasir bukan palet Blender |
 | 2 | 488 | 784 | 120 ribu | Boolean union memecah pelat putih (107 segitiga untuk 2 balok) dan roda (236) |
-| 3 (dipakai) | 224 | 384 | **58 ribu** | — |
+| 3 | 224 | 384 | 58 ribu | Lubang pin di flens ujung dibuang, padahal terlihat jelas dari atas (foto pengguna) |
+| 4 (dipakai) | 332 | 492 | **77 ribu** | — |
 
 Perbaikan di versi 3: bagian yang tidak perlu dilebur (pelat, bos, roda) diekspor sebagai node sendiri lalu digabung di three.js; sudut lubang chamfer 1 segmen; dinding luar tanpa bevel (tertutup flens); rib di bawah flens dibuang. Warna = palet `bentuk.py` (steel, white, dark, sand), sama dengan popup.
 
-Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, lubang pin di flens ujung, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
+Versi 4 (foto pengguna 2026-12-14, cope di Mould M/C, cup kotak di kiri bawah = sisi −X, −Y): di flens ujung sisi −X ada bush dengan cincin sedikit menonjol ke atas (perkiraan Ø90 mm, tinggi 12 mm, lubang Ø52); di sisi +X lubang sedikit lebih kecil (perkiraan Ø44) tanpa cincin. Lubang tembus, jadi lingkaran gelap juga di muka bawah flens untuk cope yang dibalik.
+
+Belum cocok: dari perspektif foto, pusat lubang tampak sekitar ±0,6 m dari tengah flask (dekat tepi lubang dalam), sedangkan `line.py` memakai `PIN_X` = ±710 mm (di flens ujung). Pabrik tetap memakai ±710 supaya sama dengan popup sampai ada ukuran lapangan. Model Blender di popup juga belum punya cincin bush dan perbedaan ukuran lubang ini.
+
+Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
 
 ## Yang diperkirakan (perlu dicek orang lapangan)
 

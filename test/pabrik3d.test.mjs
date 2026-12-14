@@ -81,9 +81,15 @@ const fs_ = part("flask_steel"), gear = part("flask_gear"), sandP = part("sand")
 near(fs_.hi[0] - fs_.lo[0], FLASK_M.x); near(fs_.hi[2] - fs_.lo[2], FLASK_M.z); near(fs_.lo[1], 0); near(fs_.hi[1], 0.297);
 near(gear.lo[1], -0.12); near(sandP.hi[1], 0.298);
 assert.ok(sandP.hi[0] - sandP.lo[0] < 1.0 && sandP.hi[2] - sandP.lo[2] < 0.8, "pasir di dalam lubang flask 1000 × 800");
-// anggaran segitiga: ≤ 450 per setengah flask, 176 setengah + pasir ≤ 80 ribu
-const copeT = ["flask_steel", "flask_plate", "flask_boss"].reduce((s, n) => s + part(n).tris, 0), dragT = copeT + gear.tris;
-assert.ok(copeT <= 450 && dragT <= 450, `cope ${copeT}, drag ${dragT} segitiga`);
+// lubang pin di flens ujung (foto pengguna 2026-12-14): sisi -X bush bercincin menonjol di atas flens ujung (z 282 mm),
+// sisi +X lubang lebih kecil rata dengan flens; keduanya tembus (lingkaran gelap juga di muka bawah flens, z 252 mm)
+const bush = part("flask_bush"), hole = part("flask_hole");
+assert.ok(bush.hi[0] < -0.6 && bush.lo[1] >= 0.282 - 1e-6 && bush.hi[1] > 0.29, "bush menonjol di flens ujung sisi -X");
+assert.ok(hole.lo[0] < -0.6 && hole.hi[0] > 0.6 && hole.lo[1] < 0.252, "lubang di kedua flens ujung, tembus ke muka bawah");
+assert.ok(-0.71 - hole.lo[0] > hole.hi[0] - 0.71, "lubang sisi +X lebih kecil dari bush sisi -X");
+// anggaran segitiga: ≤ 500 per setengah flask, 176 setengah + pasir ≤ 80 ribu
+const copeT = ["flask_steel", "flask_plate", "flask_boss", "flask_bush", "flask_hole"].reduce((s, n) => s + part(n).tris, 0), dragT = copeT + gear.tris;
+assert.ok(copeT <= 500 && dragT <= 500, `cope ${copeT}, drag ${dragT} segitiga`);
 const flaskT = (TOTAL * (copeT + dragT + 2 * sandP.tris)) / 1000;
 assert.ok(flaskT <= 80, `${flaskT} ribu segitiga untuk ${TOTAL} flask`);
 

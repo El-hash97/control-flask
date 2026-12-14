@@ -113,7 +113,7 @@ function csBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
     g.add(f);
     f.add(c);
     c.position.y = -CS.piv;
-    const sets = [pair("half", c, atEdge), pair(cope ? "sand_cope" : "sand_drag", c, atEdge)];
+    const sets = [pair(cope ? "cope_half" : "half", c, atEdge), pair(cope ? "sand_cope" : "sand_drag", c, atEdge)];
     return { j, cope, g, f, sets, core: cope ? null : pair("core", c, atEdge), wh: cope ? null : wheels(c), ...label(c) }; // hanya drag beroda
   });
   const show = (p, on, cut) => { p[0].visible = on && !cut; p[1].visible = on && cut; };

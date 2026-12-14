@@ -56,7 +56,7 @@ def moved(src, dst, dx=0, dy=0, dz=0):
 # ---------- closed mould sesudah dituang (= pouring.py): drag beroda, cope terbalik, core, logam di cavity, pouring cup menyala
 M = "mould"
 flask_half(M)
-flask_half("tmp")
+cope_half("tmp")
 flip_onto("tmp", M)
 put(M, "sand", drag_up())
 put("tmp", "sand", cope_up())

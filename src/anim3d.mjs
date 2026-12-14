@@ -584,7 +584,7 @@ function mouldBuild({ T3, N, data, A, root, use, pair, wheels, part, body, overS
     const g = new T3.Group();
     part(0.44 + slot * 0.04, [1.3, 0, 0]).add(g); // masuk lewat rel
     const [full, half] = pair("flask", g, atEdge), moulds = [pair("sand_mould", g, atEdge), pair("sand_drag", g, atEdge)]; // cope, drag
-    return { slot, g, full, half, moulds, wh: wheels(g), ...label(g) }; // roda hanya tampil di flask drag
+    return { slot, g, full, half, moulds, bush: pair("bush", g, atEdge), wh: wheels(g), ...label(g) }; // roda hanya di drag, cincin bush hanya di cope
   });
 
   const framePart = part(0.56), frame = pair("frame", framePart, body), press = new T3.Group(), cart = new T3.Group();
@@ -645,6 +645,7 @@ function mouldBuild({ T3, N, data, A, root, use, pair, wheels, part, body, overS
       f.full.visible = !cutIt; f.half.visible = cutIt; f.label.visible = !cutIt;
       const done = f.slot <= 0 || (inMc && s.mouldOn), drag = (((cycle + f.slot) % 2) + 2) % 2; // flask slot ini dicetak di siklus cycle + slot
       f.moulds.forEach(([a, b], i) => { a.visible = done && !cutIt && i === drag; b.visible = done && cutIt && i === drag; });
+      f.bush[0].visible = !drag && !cutIt; f.bush[1].visible = !drag && cutIt;
       f.wh.set(-s.index * DIM.pitch, cutIt, drag === 1);
       f.setNo(71 + ((cycle + f.slot) % 20 + 20) % 20);
     }
@@ -780,7 +781,7 @@ function mouldSection(data) {
     <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
       <path class="an-sand" data-g="sand"/><path class="an-pat" data-g="pat" d="${P([...data.profile, [500, 0]])}"/></g>
     <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
-    <path class="an-hatch" data-g="frame" d="${both([[500, 360], [555, 360], [555, 560], [500, 560]])}"/>
+    <path class="an-hatch" data-g="frame" d="${both([[500, 360], [550, 360], [550, 560], [500, 560]])}"/>
     <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
       ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
       <g data-g="tp"><path class="an-st" d="${P(rect(1750 - 485, 1750 + 485, 600, 600 + data.plateT))}"/><path class="an-pat" d="${P([[1750 - 342, 601], ...data.patTop.map(([x, z]) => [1750 + x, z]), [1750 + 342, 601]])}"/></g>

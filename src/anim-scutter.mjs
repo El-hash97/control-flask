@@ -82,7 +82,7 @@ function scBuild({ T3, use, pair, wheels, part, atEdge, edge, variant, paintAt, 
     const cope = j % 2 !== 0, g = new T3.Group(), plane = new T3.Plane(new T3.Vector3(0, 0, 1), SC.by0);
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
     const skinMat = variant({ clippingPlanes: [...edge, plane], clipShadows: true, side: T3.DoubleSide });
-    const sets = [pair("half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
+    const sets = [pair(cope ? "cope_half" : "half", g, atEdge), pair(cope ? "sand_cope" : "sand_drag", g, atEdge)];
     const skin = pair(cope ? "skin_cope" : "skin_drag", g, skinMat);
     return { j, g, sets, skin, plane, wh: cope ? null : wheels(g), ...label(g) }; // hanya drag beroda
   });

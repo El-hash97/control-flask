@@ -31,7 +31,8 @@ PANEL_X = 1300
 
 
 # ---------- setengah flask: cope dan drag bentuknya sama; terbuka atas-bawah. Hanya drag beroda (di rel), cope di rol pendek
-line.flask_half("half")  # = line.py (bush bercincin di -X, lubang kecil rata di +X)
+line.flask_half("half")  # drag = line.py (lubang pin rata)
+line.cope_half()  # cope dari C/S Jig: flask terbalik dalam bingkai pasir cope_up, animasi memutarnya 180°
 line.guide_pins("pins")  # pin pemandu di flens ujung drag, masuk ke lubang flens cope saat ditutup
 
 
@@ -125,7 +126,7 @@ for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(560, -900, 2311 + i * 72, 36, 68, b=4))
 
 line.drag_wheels()
-halves("half", "sand_drag", "sand_cope", "core", "pins", "wheel_bkt")
+halves("half", "cope_half", "sand_drag", "sand_cope", "core", "pins", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -138,15 +139,16 @@ def flask(n, dx=0, dy=0, dz=0, r=0):  # r = putaran cope pada sumbu bush
 
 for x in range(-PITCH, 2 * PITCH + 1, 125):  # cope/drag berjalan di rol, sampai ke atas transfer car
     clear(f"flask x={x} vs rangka", flask("half", x), static)
+    clear(f"cope x={x} vs rangka", flask("cope_half", x, 0, 0, math.pi), static)
     clear(f"pin x={x} vs rangka", flask("pins", x), static)
     clear(f"roda drag x={x} vs rangka", line.gear_tree(x, 1), static)  # di rel, diuji 1 mm di atasnya
 for y in range(0, CAR_AWAY + 1, 150):  # transfer car membawa flask tertutup
     clear(f"car y={y} vs rangka", tree("car", -PITCH, y), static)
-    for n, dz, r in (("half", 0, 0), ("half", CLOSE, math.pi), ("pins", 0, 0)):
+    for n, dz, r in (("half", 0, 0), ("cope_half", CLOSE, math.pi), ("pins", 0, 0)):
         clear(f"{n} di car y={y} vs rangka", flask(n, -PITCH, y, dz, r), static)
     clear(f"roda drag di car y={y} vs rangka", line.gear_tree(-PITCH, 1, y), static)
     clear(f"roda drag di car y={y} vs car", line.gear_tree(-PITCH, 1, y), tree("car", -PITCH, y))
-drag0, pins0, cope_closed = flask("half"), flask("pins"), flask("half", 0, 0, CLOSE, math.pi)
+drag0, pins0, cope_closed = flask("half"), flask("pins"), flask("cope_half", 0, 0, CLOSE, math.pi)
 for z in range(0, LIFT_UP + 1, 50):  # lengan naik-turun, penjepit terbuka dan tertutup
     for n, dy in (("lift", 0), ("spin", 0), ("jaw", 0), ("jaw", JAW)):
         clear(f"{n} z={z} dy={dy} vs rangka", tree(n, 0, dy, z + (0 if n == "lift" else BUSH_Z)), static)
@@ -156,15 +158,15 @@ for z in range(0, LIFT_UP + 1, 50):  # lengan naik-turun, penjepit terbuka dan t
                 clear(f"{n} terbuka z={z} vs {lab}", tree(n, 0, 0, z + BUSH_Z), o)
 clear("penjepit masuk bush", tree("jaw", 0, JAW, BUSH_Z), drag0)
 for z in range(1, LIFT_UP + 1, 50):  # cope terbalik (dari C/S Jig) diangkat: tidak menyentuh rangka atau lengan
-    cope = flask("half", 0, 0, z, math.pi)
+    cope = flask("cope_half", 0, 0, z, math.pi)
     for lab, o in (("rangka", static), ("pelat lengan", tree("lift", dz=z)), ("dudukan", tree("spin", dz=z + BUSH_Z))):
         clear(f"cope z={z} vs {lab}", cope, o)
-cope_up = flask("half", 0, 0, LIFT_UP, math.pi)
+cope_up = flask("cope_half", 0, 0, LIFT_UP, math.pi)
 for x in range(0, PITCH + 1, 125):  # drag masuk di bawah cope yang menunggu
     clear(f"drag x={x} vs cope atas", flask("half", x), cope_up)
     clear(f"pin x={x} vs cope atas", flask("pins", x), cope_up)
 for z in range(LIFT_UP, CLOSE - 1, -25):  # cope turun ke drag, pin masuk lubang flens
-    c = flask("half", 0, 0, z, math.pi)
+    c = flask("cope_half", 0, 0, z, math.pi)
     clear(f"cope z={z} vs drag", c, drag0)
     clear(f"cope z={z} vs pin", c, pins0)
 clear("inti vs pasir drag", flask("core"), flask("sand_drag"))
@@ -205,7 +207,7 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 if "--sheet" in argv:
     sheet(objs, ("lamp0", "lamp1", "lamp2"),
           [("half", PITCH, 0, 0), ("sand_cope", PITCH, 0, 0), ("half", 0, 0, 0), ("sand_drag", 0, 0, 0), ("core", 0, 0, 0), ("pins", 0, 0, 0),
-           ("half", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi), ("sand_cope", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi),
+           ("cope_half", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi), ("sand_cope", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi),
            ("lift", 0, 0, LIFT_UP), ("spin", 0, 0, LIFT_UP + BUSH_Z), ("jaw", 0, JAW, LIFT_UP + BUSH_Z),
-           ("car", -PITCH, 0, 0), ("half", -PITCH, 0, 0), ("sand_drag", -PITCH, 0, 0), ("half", -PITCH, 0, CLOSE + 2 * BUSH_Z, math.pi)],
+           ("car", -PITCH, 0, 0), ("half", -PITCH, 0, 0), ("sand_drag", -PITCH, 0, 0), ("cope_half", -PITCH, 0, CLOSE + 2 * BUSH_Z, math.pi)],
           scale=6.2, center_z=.75)

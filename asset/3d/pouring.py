@@ -59,7 +59,7 @@ def yz_prism(pts, x0, x1):  # prisma dengan profil (y, z) memanjang searah X
 # ---------- closed mould (= F/Closing sesudah ditutup): drag beroda di rel, cope terbalik di atasnya, core di antaranya
 M = "mould"
 flask_half(M)
-flask_half("tmp")
+cope_half("tmp")
 flip_onto("tmp", M)
 put(M, "sand", drag_up())
 put("tmp", "sand", cope_up())

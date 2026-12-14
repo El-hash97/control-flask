@@ -78,7 +78,7 @@ function vcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, clayColor, labe
   const units = [-1, 0, 1, 2, 3].map((j, i) => {
     const g = new T3.Group();
     part(0.2 + i * 0.03, [1.3, 0, 0]).add(g);
-    return { j, g, sets: [pair("half", g, atEdge), pair(j % 2 !== 0 ? "sand_cope" : "sand_drag", g, atEdge)], wh: j % 2 !== 0 ? null : wheels(g), ...label(g) }; // hanya drag beroda
+    return { j, g, sets: [pair(j % 2 !== 0 ? "cope_half" : "half", g, atEdge), pair(j % 2 !== 0 ? "sand_cope" : "sand_drag", g, atEdge)], wh: j % 2 !== 0 ? null : wheels(g), ...label(g) }; // hanya drag beroda
   });
 
   function apply(s, { t, cycle, section }) {

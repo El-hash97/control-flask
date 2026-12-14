@@ -46,10 +46,11 @@ body = fuse(prism(rrect(IN_X + 60, IN_Y + 60, IN_R + 30), 0, FLASK_H - 3),
             box(-650, 650, -TOP_Y / 2, TOP_Y / 2, 268, FLASK_H - 3),
             box(-TOP_X / 2, -640, -TOP_Y / 2, TOP_Y / 2, 252, 282), box(640, TOP_X / 2, -TOP_Y / 2, TOP_Y / 2, 252, 282),
             box(-600, 600, -TOP_Y / 2, TOP_Y / 2, 1, 26))
-put("flask", "steel", cut(body, opening(-50, 400), join(cyl(-575, 0, 100, 27, 400), cyl(-710, 0, 100, 30, 400), cyl(710, 0, 100, 27, 400)), cyl(545, 0, 100, 27, 400)))
-# bibir yang dibubut mengilap di sekeliling lubang, lalu bushing cincin
+# lubang pin tembus = line.py (foto pengguna 2026-12-14): -X 52 mm, +X 44 mm, rata; cincin bush hanya di cope (node "bush")
+put("flask", "steel", cut(body, opening(-50, 400), join(cyl(-line.PIN_X, 0, -50, line.PIN_R, 400), cyl(line.PIN_X, 0, -50, line.HOLE_R, 400))))
+# bibir yang dibubut mengilap di sekeliling lubang
 put("flask", "chrome", cut(prism(rrect(IN_X + 34, IN_Y + 110, 85), FLASK_H - 4, FLASK_H), opening(0, 400, 1)))
-put("flask", "steel", *[cut(cyl(x, 0, z, 46, 22, b=3), cyl(x, 0, z - 9, 27, 60)) for x, z in ((-575, 296), (710, 281))])
+line.bush_ring("bush")  # cope di Mould M/C: muka belakang di atas
 for s in (-1, 1):  # dinding samping bercat putih, jendela lonjong, blok klem tengah
     slots = []
     for x in (-395, 395):
@@ -67,7 +68,7 @@ line.drag_wheels()
 
 # ---------- filling frame (posisi diam: FRAME_REST di atas flask)
 F0 = FLASK_H + FRAME_REST
-put("frame", "cast", cut(prism(rrect(IN_X + 110, IN_Y + 110, IN_R + 45), F0, F0 + FRAME_H), opening(0, 900)))
+put("frame", "cast", cut(prism(rrect(IN_X + 100, IN_Y + 110, IN_R + 40), F0, F0 + FRAME_H), opening(0, 900)))  # ujung X 550: bebas 5 mm dari cincin bush cope
 put("frame", "chrome", cut(prism(rrect(IN_X + 70, IN_Y + 70, IN_R + 30), F0 + FRAME_H - 1, F0 + FRAME_H + 4), opening(0, 900, 1)))
 for s in (-1, 1):
     arm = cut(box(-790, 790, s * 520, s * 645, F0 + 35, F0 + 78), join(*[cyl(x, s * GUIDE_Y, 0, 34, 900) for x in (-GUIDE_X, GUIDE_X)]))
@@ -289,7 +290,7 @@ put("door", "steel", *[cyl(-4, -24, z, 13, 120, seg=14) for z in (-60, 900)])
 bolts("door", [(x, -24, z) for x in (-1545, -1190, -795, -400, -45) for z in (-145, 1095)], 8, 8, "y")
 
 # ---------- belahan y>CUT_Y untuk adegan penampang
-halves("flask", "wheel_bkt", "frame", "table", "pattern", "sand_mould", "sand_drag", "pattern_top", "sand_loose", "hopper", "hopper_sand", "blade")
+halves("flask", "bush", "wheel_bkt", "frame", "table", "pattern", "sand_mould", "sand_drag", "pattern_top", "sand_loose", "hopper", "hopper_sand", "blade")
 
 check_census()
 
@@ -297,10 +298,11 @@ check_census()
 static, frame0 = tree("s_"), tree("frame")
 table_low, pattern_low = tree("table", dz=TABLE_LOW), tree("pattern", dz=TABLE_LOW)
 for x in range(0, PITCH + 1, 125):
-    f = tree("flask", x)  # flask berjalan: meja rendah, frame diam
+    f, b = tree("flask", x), tree("bush", x)  # flask berjalan: meja rendah, frame diam
     clear(f"roda drag x={x} vs rangka", line.gear_tree(x, 1), static)  # di rel, diuji 1 mm di atasnya
     for lab, o in (("meja", table_low), ("pola", pattern_low), ("frame", frame0), ("rangka", static)):
         clear(f"flask x={x} vs {lab}", f, o)
+        clear(f"cincin bush x={x} vs {lab}", b, o)
     for part, dx, dz in (("carriage", 0, 0), ("hopper", 0, 0), ("head", PITCH, 0), ("foot", PITCH, 0), ("pattern_top", PITCH, DRAG_UP)):  # kereta bergeser di atas frame yang diam
         c = tree(part, dx - x, 0, dz)
         clear(f"{part} x={-x} vs rangka", c, static)
@@ -313,6 +315,7 @@ for z in range(TABLE_LOW, TABLE_HIGH + 1, 40):  # meja naik membawa flask lalu f
     clear(f"frame z={z} vs rangka", fr, static)
     clear(f"frame z={z} vs kereta", fr, carr0)
     clear(f"frame z={z} vs head", fr, head0)
+    clear(f"frame z={z} vs cincin bush cope", fr, tree("bush", dz=max(0, z)))
     for k, foot in enumerate(feet):
         clear(f"frame z={z} vs kaki {k}", fr, foot)
     u = min(max((z - FRAME_REST) / (TABLE_HIGH - FRAME_REST), 0), 1)  # drag: pelat pola turun bersama naiknya meja (kunci feet = table)

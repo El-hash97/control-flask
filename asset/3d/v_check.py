@@ -26,6 +26,7 @@ SENSOR_X, PANEL_X = 700, 1300
 PROF_Y = 60                             # bidang profil skema 2D (tampak depan): lewat rongga, di samping sprue
 
 flask_half()
+cope_half()
 put("sand_cope", "sand", cope_up(CUT_Z))
 bush_ring("sand_cope", False)
 put("sand_drag", "sand", drag_up(CUT_Z))
@@ -73,7 +74,7 @@ for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(MX, MY, HOOD_Z1 + 260 + i * 72, 36, 68, b=4))
 
 drag_wheels()
-halves("half", "sand_cope", "sand_drag", "wheel_bkt")
+halves("half", "cope_half", "sand_cope", "sand_drag", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -81,7 +82,7 @@ static = tree("s_")
 
 
 def flask(x):
-    return [tree("half", x), tree("sand_cope", x), tree("sand_drag", x)]
+    return [tree("half", x), tree("cope_half", x), tree("sand_cope", x), tree("sand_drag", x)]
 
 
 def gun(g):
@@ -90,7 +91,7 @@ def gun(g):
 
 park = gun(GUN[0])
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # flask berjalan di rol (diuji 1 mm di atasnya) melewati kap, baki, dan air gun parkir
-    for n in ("half", "sand_cope", "sand_drag"):
+    for n in ("half", "cope_half", "sand_cope", "sand_drag"):
         clear(f"{n} x={x} vs rangka", tree(n, x, 0, 1), static)
         clear(f"{n} x={x} vs air gun parkir", tree(n, x), park)
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # roda drag di rel (diuji 1 mm di atasnya)

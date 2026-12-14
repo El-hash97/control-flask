@@ -75,7 +75,7 @@ function fcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
     part(k, [1.3, 0, 0]).add(g);
     g.add(inner);
     if (cope) inner.position.y = -FC.bushZ;
-    const sets = [pair("half", inner, atEdge), pair(cope ? "sand_cope" : "sand_drag", inner, atEdge), ...(cope ? [] : [pair("core", inner, atEdge), pair("pins", inner, atEdge)])];
+    const sets = [pair(cope ? "cope_half" : "half", inner, atEdge), pair(cope ? "sand_cope" : "sand_drag", inner, atEdge), ...(cope ? [] : [pair("core", inner, atEdge), pair("pins", inner, atEdge)])];
     return { g, cope, sets, wh: cope ? null : wheels(inner), ...label(inner, cope) }; // hanya drag beroda
   };
   const place = (u, x, y, rot, cut, n, z = 0) => {

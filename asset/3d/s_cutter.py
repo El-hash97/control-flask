@@ -29,6 +29,7 @@ BIN_X, SENSOR_X, PANEL_X = 0, 700, 1300
 
 
 flask_half()
+cope_half()
 
 # ---------- pasir: rongga di muka atas (cope sesudah dibalik di Drill, cawan + sprue di muka bawah), pasir lebih di atas bibir
 TOP = FLASK_H + EXCESS
@@ -93,7 +94,7 @@ for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(POST_X, -POST_Y - 100, POST_Z + 131 + i * 72, 36, 68, b=4))
 
 drag_wheels()
-halves("half", "sand_cope", "sand_drag", "skin_cope", "skin_drag", "wheel_bkt")
+halves("half", "cope_half", "sand_cope", "sand_drag", "skin_cope", "skin_drag", "wheel_bkt")
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -105,20 +106,23 @@ def rig(y, lift):  # pisau + kereta di posisi y, pisau setinggi lift di atas CUT
 
 
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # flask (dengan pasir lebih) lewat di bawah pisau yang terangkat
-    f, k = tree("half", x, 0, 1), tree("skin_cope", x, 0, 1)  # di atas rol, diuji dengan celah 1 mm
-    clear(f"flask x={x} vs rangka", f, static)
+    fs, k = (tree("half", x, 0, 1), tree("cope_half", x, 0, 1)), tree("skin_cope", x, 0, 1)  # di atas rol, diuji dengan celah 1 mm
+    for f in fs:
+        clear(f"flask x={x} vs rangka", f, static)
     for o in rig(BY0, LIFT):
-        clear(f"flask x={x} vs pisau diam", f, o)
+        for f in fs:
+            clear(f"flask x={x} vs pisau diam", f, o)
         clear(f"pasir lebih x={x} vs pisau diam", k, o)
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # roda drag di rel (diuji 1 mm di atasnya)
     for o in (static, *rig(BY0, LIFT)):
         clear(f"roda drag x={x} vs diam", gear_tree(x, 1), o)
-flask, body_sand = tree("half"), tree("sand_cope", 0, 0, -0.5)  # pasir sisa diuji 0,5 mm lebih rendah: muka bawah pisau tepat di muka atasnya
+flasks, body_sand = (tree("half"), tree("cope_half")), tree("sand_cope", 0, 0, -0.5)  # pasir sisa diuji 0,5 mm lebih rendah: muka bawah pisau tepat di muka atasnya
 for y in range(BY1, BY0 + 1, 10):  # kereta menyapu (pisau turun) dan kembali (pisau naik)
     for lift in (0, LIFT):
         for o in rig(y, lift):
             clear(f"kereta y={y} lift={lift} vs rangka", o, static)
-            clear(f"kereta y={y} lift={lift} vs flask", o, flask)
+            for f in flasks:
+                clear(f"kereta y={y} lift={lift} vs flask", o, f)
     clear(f"pisau y={y} vs pasir sisa", rig(y, 0)[0], body_sand)
 for lift in range(0, LIFT + 1, 10):  # pisau turun di belakang pasir: bebas
     clear(f"pisau turun lift={lift} vs pasir lebih", rig(BY0, lift)[0], tree("skin_cope"))

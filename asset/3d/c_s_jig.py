@@ -34,6 +34,7 @@ SENSOR_X, PANEL_X = 700, 1300
 PROF_X = -64                            # bidang skema 2D (tampak dari ujung line): lewat satu dudukan inti
 
 flask_half()
+cope_half()
 put("sand_cope", "sand", cope_up(CUT_Z))
 bush_ring("sand_cope", False)
 put("sand_drag", "sand", drag_up(CUT_Z))
@@ -132,7 +133,7 @@ put(S, "dark", cyl(POST_X, POST_Y0, SET_Z + 476, 38, 14))
 for i, m in enumerate(("lamp_g", "lamp_y", "lamp_r")):
     put(f"lamp{i}", m, cyl(POST_X, POST_Y0, SET_Z + 260 + i * 72, 36, 68, b=4))
 
-halves("half", "sand_cope", "sand_drag", "core", "wheel_bkt", "grip", "finger0", "finger1")  # jig jauh dari bidang potong: tanpa belahan
+halves("half", "cope_half", "sand_cope", "sand_drag", "core", "wheel_bkt", "grip", "finger0", "finger1")  # jig jauh dari bidang potong: tanpa belahan
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
@@ -176,7 +177,7 @@ def vs(lab, A, B):
 wait_line, park_jig = setter(0, LS), setter(-JIG_Y, LS, 0, False)
 for x in range(-2 * PITCH, 2 * PITCH + 1, 125):  # flask lewat di rol (diuji 1 mm di atasnya) di bawah inti yang menunggu; cope terbalik sesudah FLIP_X
     for a in ((0, flip) if x <= FLIP_X else (0,)):
-        vs(f"flask x={x} a={a:.2f}", [at(n, x, 1, a) for n in ("half", "sand_cope", "sand_drag")], [static, *wait_line, *park_jig, *rig()])
+        vs(f"flask x={x} a={a:.2f}", [at(n, x, 1, a) for n in ("half", "cope_half", "sand_cope", "sand_drag")], [static, *wait_line, *park_jig, *rig()])
     vs(f"roda drag x={x}", [gear_tree(x, 1)], [static, *wait_line, *rig()])
     vs(f"inti di drag x={x}", [tree("core", x)], [static, *wait_line, *rig()])
 for d in range(0, TILT + 1, 3):  # jig miring dengan inti
@@ -187,17 +188,17 @@ for z in range(LS, -1, -25):  # penjepit terbuka turun ke inti di jig, menjepit,
     vs(f"jig: penjepit + inti z={z}", setter(-JIG_Y, z)[:3], [static])
     vs(f"jig: inti z={z}", [tree("core", 0, -JIG_Y, z)], [static, tree("jig")])
 for y in range(-JIG_Y, 1, 50):  # kereta + penjepit membawa inti di atas flask di stasiun
-    vs(f"bawa y={y}", [tree("carriage", 0, y), *setter(y, LS)], [static, *[at(n, 0, 0) for n in ("half", "sand_cope", "sand_drag")]])
+    vs(f"bawa y={y}", [tree("carriage", 0, y), *setter(y, LS)], [static, *[at(n, 0, 0) for n in ("half", "cope_half", "sand_cope", "sand_drag")]])
     vs(f"kembali y={y}", [tree("carriage", 0, y), *setter(y, LS, 0, False)], [static])
 drag_here = [tree(n) for n in ("half", "sand_drag")] + [gear_tree()]
 for z in range(LS, -1, -10):  # inti turun ke rongga drag, jari lepas, penjepit naik
     vs(f"line: penjepit + inti z={z}", setter(0, z), [static, *drag_here])
     vs(f"line: penjepit terbuka z={z}", setter(0, z, 0, False), [static, *drag_here, tree("core")])
-flipping = lambda L=0, a=0, x=FLIP_X: [at("half", x, L, a), at("sand_cope", x, L, a)]
+flipping = lambda L=0, a=0, x=FLIP_X: [at("cope_half", x, L, a), at("sand_cope", x, L, a)]
 vs("penjepit pembalik tertutup", rig(0, 0, 1)[2:], flipping())
 for L in range(0, LIFT + 1, 50):
     vs(f"angkat L={L}", flipping(max(L, 1)) + rig(L, 0, 1), [static])
-neighbours = [at("half", FLIP_X - PITCH, 1, flip), at("half", 0, 1), tree("core"), *setter(0, LS, 0, False)]
+neighbours = [at("cope_half", FLIP_X - PITCH, 1, flip), at("half", 0, 1), tree("core"), *setter(0, LS, 0, False)]
 for k in range(25):  # balik di atas, di antara drag berinti di bawah setter dan cope terbalik sebelumnya
     a = flip * k / 24
     vs(f"balik {k}/24", flipping(LIFT, a) + rig(LIFT, a, 1), [static, *neighbours])

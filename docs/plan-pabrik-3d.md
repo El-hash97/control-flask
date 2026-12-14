@@ -104,9 +104,9 @@ Sumber [asset/3d/pabrik.sculta](../asset/3d/pabrik.sculta) → `asset/3d/pabrik.
 
 Perbaikan di versi 3: bagian yang tidak perlu dilebur (pelat, bos, roda) diekspor sebagai node sendiri lalu digabung di three.js; sudut lubang chamfer 1 segmen; dinding luar tanpa bevel (tertutup flens); rib di bawah flens dibuang. Warna = palet `bentuk.py` (steel, white, dark, sand), sama dengan popup.
 
-Versi 4 (foto pengguna 2026-12-14, cope di Mould M/C, cup kotak di kiri bawah = sisi −X, −Y): di flens ujung sisi −X ada bush dengan cincin sedikit menonjol ke atas (perkiraan Ø90 mm, tinggi 12 mm, lubang Ø52); di sisi +X lubang sedikit lebih kecil (perkiraan Ø44) tanpa cincin. Lubang tembus, jadi lingkaran gelap juga di muka bawah flens untuk cope yang dibalik.
+Versi 4 (foto pengguna 2026-12-14, cope di Mould M/C, cup kotak di kiri bawah = sisi −X, −Y): di sisi −X ada bush dengan cincin sedikit menonjol ke atas (perkiraan Ø90 mm, tinggi 12 mm, lubang Ø52); di sisi +X lubang sedikit lebih kecil (perkiraan Ø44) tanpa cincin. Lubang tembus, jadi lingkaran gelap juga di muka bawah flens untuk cope yang dibalik.
 
-Belum cocok: dari perspektif foto, pusat lubang tampak sekitar ±0,6 m dari tengah flask (dekat tepi lubang dalam), sedangkan `line.py` memakai `PIN_X` = ±710 mm (di flens ujung). Pabrik tetap memakai ±710 supaya sama dengan popup sampai ada ukuran lapangan. Model Blender di popup juga belum punya cincin bush dan perbedaan ukuran lubang ini.
+Posisi: pengguna mengonfirmasi pusat lubang **±0,6 m** dari tengah flask (dari foto tampak dekat tepi lubang dalam), bukan `PIN_X` ±710 mm di `line.py`. Di ±0,6 m lubang ada di flens atas tengah (±0,65 m, muka atas 297 mm), jadi cincin bush duduk di 297 mm. Model Blender di popup sedang diperbarui di sesi terpisah ("Bush pin flask di model Blender popup").
 
 Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
 

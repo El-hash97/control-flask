@@ -81,12 +81,13 @@ const fs_ = part("flask_steel"), gear = part("flask_gear"), sandP = part("sand")
 near(fs_.hi[0] - fs_.lo[0], FLASK_M.x); near(fs_.hi[2] - fs_.lo[2], FLASK_M.z); near(fs_.lo[1], 0); near(fs_.hi[1], 0.297);
 near(gear.lo[1], -0.12); near(sandP.hi[1], 0.298);
 assert.ok(sandP.hi[0] - sandP.lo[0] < 1.0 && sandP.hi[2] - sandP.lo[2] < 0.8, "pasir di dalam lubang flask 1000 × 800");
-// lubang pin di flens ujung (foto pengguna 2026-12-14): sisi -X bush bercincin menonjol di atas flens ujung (z 282 mm),
-// sisi +X lubang lebih kecil rata dengan flens; keduanya tembus (lingkaran gelap juga di muka bawah flens, z 252 mm)
-const bush = part("flask_bush"), hole = part("flask_hole");
-assert.ok(bush.hi[0] < -0.6 && bush.lo[1] >= 0.282 - 1e-6 && bush.hi[1] > 0.29, "bush menonjol di flens ujung sisi -X");
-assert.ok(hole.lo[0] < -0.6 && hole.hi[0] > 0.6 && hole.lo[1] < 0.252, "lubang di kedua flens ujung, tembus ke muka bawah");
-assert.ok(-0.71 - hole.lo[0] > hole.hi[0] - 0.71, "lubang sisi +X lebih kecil dari bush sisi -X");
+// lubang pin ±0,6 m dari tengah (foto dan jawaban pengguna 2026-12-14), di flens atas tengah (±0,65 m, muka atas 297 mm):
+// sisi -X bush bercincin menonjol, sisi +X lubang lebih kecil rata; keduanya tembus (lingkaran gelap juga di muka bawah 252 mm)
+const PIN = 0.6, bush = part("flask_bush"), hole = part("flask_hole");
+near((bush.lo[0] + bush.hi[0]) / 2, -PIN); near((bush.lo[2] + bush.hi[2]) / 2, 0);
+assert.ok(bush.lo[0] > -0.65 && bush.lo[1] >= 0.297 - 1e-6 && bush.hi[1] > 0.305, "bush menonjol di flens atas sisi -X");
+assert.ok(hole.lo[1] < 0.252 && hole.hi[0] < 0.65, "lubang tembus ke muka bawah, di dalam flens atas");
+assert.ok(-PIN - hole.lo[0] > hole.hi[0] - PIN, "lubang sisi +X lebih kecil dari lubang bush sisi -X");
 // anggaran segitiga: ≤ 500 per setengah flask, 176 setengah + pasir ≤ 80 ribu
 const copeT = ["flask_steel", "flask_plate", "flask_boss", "flask_bush", "flask_hole"].reduce((s, n) => s + part(n).tris, 0), dragT = copeT + gear.tris;
 assert.ok(copeT <= 500 && dragT <= 500, `cope ${copeT}, drag ${dragT} segitiga`);

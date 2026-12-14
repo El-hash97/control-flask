@@ -74,7 +74,25 @@ Tiap tahap ditutup dengan **gerbang kritik**: screenshot dari 3 sudut, dibanding
 
 Setiap tahap di-commit lokal. Push hanya bila diminta.
 
+## Hasil tahap 1: denah → meter (2026-12-14)
+
+Kode: `denahPt` / `denahMeter` di [src/pabrik3d.mjs](../src/pabrik3d.mjs), aturan di [test/pabrik3d.test.mjs](../test/pabrik3d.test.mjs), gambar kritik dengan `node tools/denah-pabrik.mjs` (→ `cek/denah-pabrik.png`, 1 kotak grid = 1 m).
+
+- **Skala 33,32 mm per pt Excel** (21 kotak line atas berjarak 1,75 m). Denah pabrik **63,0 × 10,6 m**.
+- **Koordinat dari Excel asli, bukan dari peta 2D.** Peta 2D direnggangkan untuk layar (Y ×2), line atas digeser ke tengah Line A–B, dan kolom Barashi dirapatkan menjadi 0,83 m antar flask, lebih sempit dari lebar flask 1,0 m. Pabrik 3D memakai Y Excel (line atas 1,15 m di bawah Line A, tidak bersilangan karena berbeda rentang X) dan jarak kolom Barashi Excel 1,27 m. Urutan dan nomor flask tetap sama dengan peta 2D.
+- **Jarak antar baris:** Line A → line atas 1,15 m, line atas → Line B 3,92 m, Line B → Cooling 4,01 m. Pitch Line A/B 1,69 m, Cooling 1,70 m, baris kanan bawah 1,62–1,85 m; semuanya lebih panjang dari flask 1,56 m.
+- **Tidak ada flask yang bertumpuk** (99 tapak setengah flask: 86 slot, 10 drag kedua di line atas, 3 Out line; tetap aman sampai 10 flask Out line).
+- Di line atas satu takt memindahkan pasangan cope + drag **3,5 m** (2 pitch). Jarak antar stasiun juga 3,5 m; posisi T07 (antara Pouring cup dan Mould M/C) tanpa stasiun.
+
+Temuan untuk tahap 5 (mesin):
+- Model Blender beberapa mesin **lebih panjang dari 3,5 m** jatah satu stasiun, sehingga bertabrakan dengan tetangganya: F/Closing 4,75 m ↔ C/S Jig 4,0 m, S/Cutter 2,6 m ↔ Drill 4,0 m. Penyebab utamanya pembalik cope yang di model diletakkan satu pitch dari stasiun. Versi pabrik harus menaruh pembalik di posisi pitch yang benar dan memotong lebar mesin ke 3,5 m.
+- Tapak F/Closing (sisi kiri) ±0,3 m masuk ke jalur flask di atas transfer car tengah.
+- Transfer car dan Barashi digerakkan sepanjang Z denah (`axis: "z"`), jadi modelnya diputar 90°.
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
+
+- Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
+- Letak mesin di dalam stasiun line atas: di tengah pasangan cope/drag.
 
 - Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.

@@ -1,0 +1,92 @@
+// Pabrik 3D: seluruh denah dalam satu scene (docs/plan-pabrik-3d.md).
+// Bagian ini murni (tanpa DOM): denah Excel (pt) → meter, dipakai scene dan test/pabrik3d.test.mjs.
+//
+// Peta 2D (build.mjs) direnggangkan untuk layar: Y ×2, line atas digeser ke tengah Line A–B, kolom Barashi dirapatkan.
+// Untuk skala 1:1 pabrik memakai posisi Excel asli; yang ikut dari peta 2D hanya perataan jarak dalam satu baris.
+
+export const PITCH_M = 1.75;                 // jarak setengah flask di line atas (asset/3d/line.py PITCH)
+export const FLASK_M = { x: 1.56, z: 1.0 };  // tapak luar flask (line.py TOP_X × TOP_Y); sumbu panjang selalu searah X denah
+export const OUTLINE_PT = { x0: 1072.6, y0: 503, x1: 1691.6, y1: 592 }; // kotak Out line peta 2D (G.outline) dikembalikan ke pt
+
+// stasiun → kunci mesin (MESIN di build.mjs), sama dengan label yang bisa diklik di build.mjs
+export const STATION_KEY = { "Mould M/C": "mould", "F/ Closing": "fclosing", "Pouring cup": "pouringcup", "Drill": "drill", "S/ Cutter": "scutter",
+  "V/ Check": "vcheck", "C/S Jig": "csjig", "Pouring Line A": "pouring", "Pouring Line B": "pouring" };
+
+const ids = (a, n) => Array.from({ length: n }, (_, i) => `${a}${String(i + 1).padStart(2, "0")}`);
+const spread = (xs) => xs.map((_, i) => xs[0] + ((xs[xs.length - 1] - xs[0]) * i) / (xs.length - 1));
+
+// Denah Excel (pt), dirapikan: tiap baris sejajar dan berjarak rata, 69 (R01) sebaris cooling di tengah 51 dan 64,
+// kolom Barashi lurus di atas 81 (R06). Line atas tetap di Y Excel.
+export function denahPt(layout) {
+  const raw = Object.fromEntries(layout.slots.map((s) => [s.id, s]));
+  const rowY = { A: raw.A01.y, B: raw.B01.y, C: raw.C01.y, R: raw.R02.y, T: raw.T01.y };
+  const slots = {};
+  for (const s of layout.slots) slots[s.id] = { x: s.x, y: rowY[s.area] ?? s.y, ...(s.x2 ? { x2: s.x2 } : {}) };
+  for (const [a, n] of [["A", 15], ["B", 15], ["C", 31]]) { const row = ids(a, n); spread(row.map((id) => slots[id].x)).forEach((x, i) => (slots[row[i]].x = x)); }
+  slots.R01.x = (slots.C31.x + slots.R02.x) / 2;
+  const tIds = ids("T", 11), tBoxes = spread(tIds.flatMap((id) => (slots[id].x2 ? [slots[id].x, slots[id].x2] : [slots[id].x])));
+  tIds.forEach((id, i) => Object.assign(slots[id], { x: tBoxes[2 * i], ...(slots[id].x2 ? { x2: tBoxes[2 * i + 1] } : {}) }));
+  for (const id of ["K01", "K02", "K03", "K04"]) slots[id].x = slots.R06.x;
+  return { slots, rows: rowY, ptPitch: tBoxes[1] - tBoxes[0] };
+}
+
+// Denah dalam meter. Sumbu scene: x = kanan denah, z = bawah denah (ke arah penonton), y = atas. Titik nol = tengah tapak slot.
+export function denahMeter(layout) {
+  const P = denahPt(layout), s = PITCH_M / P.ptPitch;
+  const pts = Object.values(P.slots).flatMap((p) => [p.x, ...(p.x2 ? [p.x2] : [])]);
+  const ys = Object.values(P.slots).map((p) => p.y);
+  const cx = (Math.min(...pts) + Math.max(...pts)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const X = (x) => +((x - cx) * s).toFixed(3), Z = (y) => +((y - cy) * s).toFixed(3);
+
+  const slots = {};
+  for (const [id, p] of Object.entries(P.slots)) slots[id] = { x: X(p.x), z: Z(p.y), ...(p.x2 ? { x2: X(p.x2) } : {}) };
+  const rows = Object.fromEntries(Object.entries(P.rows).map(([k, y]) => [k, Z(y)]));
+  const c = layout.cars, car = (k) => ({ x: X(c[k].x), z0: Z(c[k].y0), z1: Z(c[k].y1), rest: Z(c[k].y) });
+
+  // mesin: stasiun line atas di tengah pasangan cope/drag terdekat; Pouring di tengah barisnya; transfer car di rel kiri;
+  // Barashi di posisi 43 (K05, label slot di peta 2D). Letak mesin di dalam stasiun = perkiraan.
+  // axis = arah gerak flask di stasiun itu: x (baris) atau z (rel transfer car, kolom Barashi); model diputar 90° bila z.
+  const stations = [];
+  for (const l of layout.labels) {
+    const key = STATION_KEY[l.text];
+    if (!key) continue;
+    const name = l.text.replace("/ ", "/");
+    if (key === "pouring") { const row = l.text.endsWith("A") ? "A" : "B"; stations.push({ key, name, line: row, axis: "x", x: X(l.x), z: rows[row] }); continue; }
+    const t = ids("T", 10).map((id) => P.slots[id]).reduce((a, b) => (Math.abs((b.x + b.x2) / 2 - l.x) < Math.abs((a.x + a.x2) / 2 - l.x) ? b : a));
+    stations.push({ key, name, axis: "x", x: X((t.x + t.x2) / 2), z: rows.T });
+  }
+  stations.push({ key: "tcar", name: "Transfer car", axis: "z", x: X(c.left.x), z: Z(c.left.y) });
+  stations.push({ key: "barashi", name: "Barashi", axis: "z", x: slots.K05.x, z: slots.K05.z });
+
+  const o = OUTLINE_PT;
+  return {
+    s, slots, rows, stations,
+    cars: { left: car("left"), mid: car("mid"), st: car("st70") },
+    outline: { x0: X(o.x0), z0: Z(o.y0), x1: X(o.x1), z1: Z(o.y1) },
+    size: { w: +((Math.max(...pts) - Math.min(...pts)) * s).toFixed(2), d: +((Math.max(...ys) - Math.min(...ys)) * s).toFixed(2) },
+  };
+}
+
+// i-ke flask Out line: berderet dari kiri atas kotak, jarak 1,9 m, baris berikut 1,3 m di bawahnya
+export function outlineAt(D, i) {
+  const pitch = 1.9, cols = Math.max(1, Math.floor((D.outline.x1 - D.outline.x0 - 0.4) / pitch));
+  return { x: +(D.outline.x0 + 0.2 + FLASK_M.x / 2 + (i % cols) * pitch).toFixed(3), z: +(D.outline.z0 + 0.3 + FLASK_M.z / 2 + Math.floor(i / cols) * 1.3).toFixed(3) };
+}
+
+// Semua tapak setengah flask yang diam di denah (slot + Out line): [{ id, x, z }]. T punya dua: cope (x) dan drag (x2).
+export function footprints(D, outlineN) {
+  const out = [];
+  for (const [id, p] of Object.entries(D.slots)) { out.push({ id, x: p.x, z: p.z }); if (p.x2 != null) out.push({ id: id + "b", x: p.x2, z: p.z }); }
+  for (let i = 0; i < outlineN; i++) out.push({ id: "O" + (i + 1), ...outlineAt(D, i) });
+  return out;
+}
+
+// pasangan tapak yang bertumpuk (celah < gap meter di kedua sumbu)
+export function overlaps(fp, gap = 0.05) {
+  const bad = [];
+  for (let i = 0; i < fp.length; i++) for (let j = i + 1; j < fp.length; j++) {
+    const a = fp[i], b = fp[j];
+    if (Math.abs(a.x - b.x) < FLASK_M.x + gap && Math.abs(a.z - b.z) < FLASK_M.z + gap) bad.push([a.id, b.id]);
+  }
+  return bad;
+}

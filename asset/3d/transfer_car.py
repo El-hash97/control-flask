@@ -94,16 +94,18 @@ for n, ys in (("arm_a", (-440, 440)), ("arm_b", (-370, 370))):  # lengan scissor
         put(n, "steel", cyl(0, y - 30, 0, 30, 60, "y", 20), cyl(ARM, y - 30, 0, 30, 60, "y", 20))
     put(n, "steel", cyl(ARM / 2, ys[0] - 20, 0, 22, ys[1] - ys[0] + 40, "y", 16))                        # pena silang
 
-# ---------- pusher cooling: tabung hidrolik di lantai sisi -X, batang + pelat (node rod, origin = posisi mundur)
-put("rod", "chrome", cyl(-2560, -YP, PUSH_Z, 45, 1720, "x", 24))
-put("rod", "steel", box(PLATE_X - 40, PLATE_X, -YP - 160, -YP + 160, PUSH_Z - 70, PUSH_Z + 70, 6))
-put("rod", "rubber", box(PLATE_X - 2, PLATE_X, -YP - 140, -YP + 140, PUSH_Z - 55, PUSH_Z + 55))
-S = "s_pusher"
-put(S, "cast", cut(cyl(-2640, -YP, PUSH_Z, 95, 1760, "x", 32, 6), cyl(-2600, -YP, PUSH_Z, 52, 1760, "x", 24)))
-put(S, "steel", cut(cyl(-900, -YP, PUSH_Z, 120, 40, "x", 32, 3), cyl(-910, -YP, PUSH_Z, 52, 60, "x", 24)))  # kepala silinder
-for x in (-2450, -1150):
-    put(S, "cream", box(x - 60, x + 60, -YP - 140, -YP + 140, FLOOR, PUSH_Z - 95, 4), cbox(x, -YP, FLOOR + 10, 260, 380, 20, 4))
-put(S, "dark", cyl(-2700, -YP + 120, PUSH_Z - 40, 14, 200, "x", 12), cyl(-1100, -YP + 120, PUSH_Z - 40, 14, 200, "x", 12))  # selang
+# ---------- pusher cooling (y = -YP) dan puller pouring (y = +YP, cermin pusher): tabung hidrolik di lantai sisi -X, batang +
+# pelat (node rod / pull, origin = posisi mundur). Pelat puller bermagnet: menjulur di atas deck kosong, menempel di ujung flask,
+# lalu mundur menarik mould dari pouring line ke deck (pengguna 2026-12-14: seperti pusher cooling, tetapi kebalikannya).
+for rod, S, y, face in (("rod", "s_pusher", -YP, "rubber"), ("pull", "s_puller", YP, "dark")):
+    put(rod, "chrome", cyl(-2560, y, PUSH_Z, 45, 1720, "x", 24))
+    put(rod, "steel", box(PLATE_X - 40, PLATE_X, y - 160, y + 160, PUSH_Z - 70, PUSH_Z + 70, 6))
+    put(rod, face, box(PLATE_X - 2, PLATE_X, y - 140, y + 140, PUSH_Z - 55, PUSH_Z + 55))
+    put(S, "cast", cut(cyl(-2640, y, PUSH_Z, 95, 1760, "x", 32, 6), cyl(-2600, y, PUSH_Z, 52, 1760, "x", 24)))
+    put(S, "steel", cut(cyl(-900, y, PUSH_Z, 120, 40, "x", 32, 3), cyl(-910, y, PUSH_Z, 52, 60, "x", 24)))  # kepala silinder
+    for x in (-2450, -1150):
+        put(S, "cream", box(x - 60, x + 60, y - 140, y + 140, FLOOR, PUSH_Z - 95, 4), cbox(x, y, FLOOR + 10, 260, 380, 20, 4))
+    put(S, "dark", cyl(-2700, y + 120, PUSH_Z - 40, 14, 200, "x", 12), cyl(-1100, y + 120, PUSH_Z - 40, 14, 200, "x", 12))  # selang
 
 # ---------- bagian diam
 floor = prism(rrect(5300, 5400, 60), FLOOR - 70, FLOOR)
@@ -152,15 +154,16 @@ def vs(lab, A, B):
             clear(f"{lab} [{i},{j}]", p, q)
 
 
-rod0 = tree("rod")
-for x in range(0, PITCH + 1, 100):  # mould dari pouring line ke deck (atas), dan dari deck ke cooling line didorong pelat
-    vs(f"masuk deck x={x}", mould_at(x, YP, 0), [static, rod0, *car_at(YP, 0)])
+rod0 = [tree("rod"), tree("pull")]
+for x in range(0, PITCH + 1, 100):  # mould dari pouring line ke deck ditarik pelat puller (atas), dari deck ke cooling line didorong pelat
+    vs(f"masuk deck x={x}", mould_at(x, YP, 0), [static, tree("rod"), tree("pull", x), *car_at(YP, 0)])
+    vs(f"puller x={x}", [tree("pull", x)], [static, *car_at(YP, 0)])
     vs(f"ke cooling x={x}", mould_at(x, -YP, 0), [static, *car_at(-YP, 0)])
     vs(f"pelat x={x}", [tree("rod", x)], [static, *car_at(-YP, 0)])
 for k in range(0, 21):  # turun di sisi pouring, naik di sisi cooling (dengan dan tanpa mould)
     for y in (YP, -YP):
         z = -DROP * k / 20
-        vs(f"lift y={y} {k}/20", [*mould_at(0, y, z), *car_at(y, k / 20)], [static, rod0])
+        vs(f"lift y={y} {k}/20", [*mould_at(0, y, z), *car_at(y, k / 20)], [static, *rod0])
 for y in range(-YP, YP + 1, 100):  # kereta di kolong, di bawah walkway grating
     vs(f"kolong y={y}", [*mould_at(0, y, -DROP), *car_at(y, 1)], [static])
 assert not hits, "tabrakan:\n" + "\n".join(hits)
@@ -177,5 +180,5 @@ if "--sheet" in argv:
     th = math.asin((H_MIN + DROP - 2 * PIN_D) / ARM)
     sheet(objs, (), [("mould", PITCH, YP, 0), ("mould", 0, YP, 0), ("mould", PITCH, -YP, 0), ("mould", 0, 0, -DROP),
                      ("melt", 0, YP, 0), ("deck", 0, YP, 0), ("carriage", 0, YP, CT), ("deck", 0, 0, -DROP), ("carriage", 0, 0, CT),
-                     ("arm_a", ARM_X, YP, CT + PIN_D, -th), ("arm_b", ARM_X, YP, DECK_B - PIN_D, th), ("rod", 0, 0, 0)],
+                     ("arm_a", ARM_X, YP, CT + PIN_D, -th), ("arm_b", ARM_X, YP, DECK_B - PIN_D, th), ("rod", 0, 0, 0), ("pull", 0, 0, 0)],
           scale=6.4, center_z=-.5)

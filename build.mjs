@@ -287,9 +287,9 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
   tcar: animDlg("tcar", { title: "Transfer car",
     legend: [["Frame", "#d6d2c1"], ["Car", "#f5b52a"], ["Scissor", "#e98a4f"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
     ask: "Bagaimana mould pindah dari pouring line ke cooling tunnel?",
-    intro: "Pusher di hulu pouring line mendorong deretan mould satu pitch, mould paling depan masuk ke deck transfer car. Scissor lift menurunkannya ke kolong, kereta menyeberang di bawah walkway, deck naik, lalu pusher hidrolik mendorong mould ke cooling tunnel.",
-    aria: "Animasi 3D transfer car: pouring line, kolong dengan rail, transfer car dengan scissor lift dan deck, walkway grating, pusher hidrolik, cooling line, dan cooling tunnel",
-    note: "Dipercepat: 16 detik per mould. Deck, locating post, dan pusher dari video; scissor lift, kolong, dan cooling tunnel disimpulkan. Ukuran dan waktu adalah perkiraan." }),
+    intro: "Puller di sisi deck menjulur menjemput mould paling depan lalu menariknya ke deck transfer car. Scissor lift menurunkannya ke kolong, kereta menyeberang di bawah walkway, deck naik, lalu pusher hidrolik mendorong mould ke cooling tunnel.",
+    aria: "Animasi 3D transfer car: pouring line, kolong dengan rail, transfer car dengan scissor lift dan deck, walkway grating, puller dan pusher hidrolik, cooling line, dan cooling tunnel",
+    note: "Dipercepat: 17 detik per mould. Deck, locating post, dan pusher dari video; puller dari keterangan pengguna; scissor lift, kolong, dan cooling tunnel disimpulkan. Ukuran dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");

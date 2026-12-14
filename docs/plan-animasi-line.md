@@ -312,20 +312,21 @@ Hasil (2026-12-12):
 Closed mould yang sudah dituang dipindah dari ujung pouring line ke cooling tunnel. Tanpa orang.
 
 Terlihat di video (`transfercar pouring to cooling tunnel.mp4`): kolong panjang di bawah walkway grating, rail di dasar kolong; deck transfer car kuning dengan rail, empat locating post berkepala bulat, dan blok valve hidrolik; deck naik dari kolong membawa closed mould yang pouring cup-nya masih menyala; batang pusher hidrolik setinggi parting line mendorong flask dari deck, tegak lurus arah jalan kereta.
-Jawaban pengguna: pusher pertama ada di hulu pouring line (mendorong deretan satu pitch, mould paling depan naik ke deck); cooling tunnel sejajar pouring line dengan arah aliran berlawanan (U-turn).
+Jawaban pengguna: pusher pertama ada di hulu pouring line (mendorong deretan satu pitch, mould paling depan naik ke deck); cooling tunnel sejajar pouring line dengan arah aliran berlawanan (U-turn). Tambahan 2026-12-14: mould tidak hanya meluncur ke deck; puller di sisi deck bergerak dulu menjemput flask lalu menariknya, seperti pusher cooling tetapi kebalikannya.
 Disimpulkan: deck naik-turun dengan scissor lift di atas carriage beroda yang berjalan di rail kolong; cooling tunnel berupa hood baja dengan cerobong hisap.
-Perkiraan: semua ukuran (jarak pouring line ke cooling line 2,6 m, turun 1450 mm sampai atas flask di bawah grating, lengan scissor 1,7 m, pitch 1,6 m, pusher setinggi 300 mm) dan semua waktu. Pusher di hulu pouring line tidak digambar (di luar lantai animasi), hanya terlihat dari deretan yang maju.
+Perkiraan: semua ukuran (jarak pouring line ke cooling line 2,6 m, turun 1450 mm sampai atas flask di bawah grating, lengan scissor 1,7 m, pitch 1,6 m, pusher dan puller setinggi 300 mm) dan semua waktu. Puller memakai pelat magnet (cara menempel di flask belum dilihat). Pusher di hulu pouring line tidak digambar (di luar lantai animasi), hanya terlihat dari deretan yang maju.
 
 | # | Bagian | Detik | Gerak |
 |---|---|---|---|
-| 1 | Line pusher | 0–1,8 | Deretan pouring line maju satu pitch; mould paling depan naik ke deck |
-| 2 | Lift down | 2,0–3,4 | Scissor lift menurunkan deck 1450 mm |
-| 3 | Under walkway | 3,5–5,7 | Kereta menyeberang 2,6 m di rail kolong, di bawah grating (penampang) |
-| 4 | Lift up | 5,8–7,2 | Deck naik sejajar rail cooling line |
-| 5 | Pusher | 7,4–9,2 | Pusher mendorong mould ke cooling line; deretan maju satu pitch |
-| 6 | Cooling tunnel | 9,3–10,3 | Mould masuk hood cooling tunnel; pusher mundur |
-| 7 | Car return | 9,4–12,9 | Deck kosong turun dan kereta kembali lewat kolong |
-| 8 | Ready | 13,0–14,0 | Deck naik di ujung pouring line |
+| 1 | Puller | 0–1,8 | Puller menjulur 1,6 m di atas deck kosong; pelat magnet menempel di ujung mould paling depan |
+| 2 | Pull in | 1,8–3,6 | Puller mundur menarik mould ke deck; deretan pouring line maju satu pitch bersamaan |
+| 3 | Lift down | 3,8–5,2 | Scissor lift menurunkan deck 1450 mm |
+| 4 | Under walkway | 5,3–7,5 | Kereta menyeberang 2,6 m di rail kolong, di bawah grating (penampang) |
+| 5 | Lift up | 7,6–9,0 | Deck naik sejajar rail cooling line |
+| 6 | Pusher | 9,2–11,0 | Pusher mendorong mould ke cooling line; deretan maju satu pitch |
+| 7 | Cooling tunnel | 11,1–12,1 | Mould masuk hood cooling tunnel; pusher mundur |
+| 8 | Car return | 11,2–14,7 | Deck kosong turun dan kereta kembali lewat kolong |
+| 9 | Ready | 14,8–15,8 | Deck naik di ujung pouring line |
 
 Hasil (2026-12-13):
 - Model: `asset/3d/transfer_car.py` + `asset/3d/line.py` menghasilkan `transfer-car.glb` (census ok, 344 solid; cek tabrakan: mould masuk deck, didorong ke cooling line, pelat pusher, deck turun-naik di kedua sisi dengan dan tanpa mould, kereta di kolong di bawah grating). Closed mould dan logam di cavity sama dengan `pouring.py`.

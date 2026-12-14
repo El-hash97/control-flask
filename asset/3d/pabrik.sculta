@@ -6,7 +6,8 @@
 # Sumbu: X = arah line, -Y = sisi operator, Z = atas, z=0 = dasar flask (drag: di atas roda). Ekspor: Y-up (x, z, -y).
 units("m")
 
-# ---------- flask: cope = flask_steel + flask_plate + flask_boss + flask_bush + flask_hole; drag = cope + flask_gear; pasir = sand.
+# ---------- flask: cope = flask_steel + flask_plate + flask_boss + flask_hole + flask_bush; drag = flask_steel + flask_plate +
+# flask_boss + flask_hole + flask_gear (tanpa bush); pasir = sand.
 # Bagian dipisah (bukan boolean union) supaya tidak saling memecah segitiga; digabung di three.js jadi satu geometri
 # per jenis untuk InstancedMesh. Anggaran ≤ 500 segitiga per setengah flask (test/pabrik3d.test.mjs).
 _open = box(1.0, 0.8, 0.5, z0=-0.1) | bevel(vertical, 0.06, segs=1)
@@ -17,10 +18,10 @@ flask_boss = union([_boss | move(0, 0.494, 0.15), _boss | move(0, -0.494, 0.15)]
 _wheel = cyl(0.06, 0.044, segs=8, axis=y)
 _bkt = box(0.096, 0.012, 0.087, z0=-0.086)
 flask_gear = union([_wheel | move(0.48, 0.465, -0.06), _wheel | move(0.48, -0.465, -0.06), _wheel | move(-0.48, 0.465, -0.06), _wheel | move(-0.48, -0.465, -0.06), _bkt | move(0.48, 0.494, 0), _bkt | move(0.48, -0.494, 0), _bkt | move(-0.48, 0.494, 0), _bkt | move(-0.48, -0.494, 0)]) | mat("dark", color=(0.38, 0.40, 0.42), metallic=0.5, roughness=0.5)
-# lubang pin (x = ±0,6 m, y = 0), dari foto dan jawaban pengguna 2026-12-14 (cope di Mould M/C, cup di kiri bawah): di flens
-# atas tengah (±0,65 m, muka atas 297 mm), dekat tepi lubang dalam. Sisi -X bush dengan cincin sedikit menonjol ke atas, sisi +X
-# lubang sedikit lebih kecil tanpa cincin. Lubang tembus sampai muka bawah flens ujung (252 mm), jadi lingkaran gelap juga di
-# bawah (terlihat dari atas saat cope dibalik). Diameter = perkiraan dari foto. line.py masih PIN_X 710 (sedang diperbarui).
-flask_bush = cyl(0.045, 0.012, segs=8, at=(-0.6, 0, 0), z0=0.297) | mat("chrome", color=(0.90, 0.91, 0.92), metallic=1, roughness=0.16)
-flask_hole = union([cyl(0.026, 0.001, segs=6, at=(-0.6, 0, 0), z0=0.309), cyl(0.022, 0.001, segs=6, at=(0.6, 0, 0), z0=0.297), cyl(0.026, 0.001, segs=6, at=(-0.6, 0, 0), z0=0.2505), cyl(0.022, 0.001, segs=6, at=(0.6, 0, 0), z0=0.2505)]) | mat("black", color=(0.17, 0.18, 0.19), roughness=0.5)
+# lubang pin (x = ±0,6 m, y = 0), dari foto dan jawaban pengguna 2026-12-14: di flens atas tengah (±0,65 m, muka atas 297 mm),
+# dekat tepi lubang dalam. Sisi -X Ø52, sisi +X sedikit lebih kecil Ø44, keduanya rata dan tembus sampai muka bawah flens ujung
+# (252 mm), jadi lingkaran gelap juga di bawah (terlihat dari atas saat cope dibalik). Cincin bush (Ø90 × 12 mm, menonjol) hanya
+# di cope sisi -X (pilihan pengguna): di drag muka atas = muka pisah, cincin akan mengganjal cope. Diameter = perkiraan dari foto.
+flask_hole = union([cyl(0.026, 0.001, segs=6, at=(-0.6, 0, 0), z0=0.297), cyl(0.022, 0.001, segs=6, at=(0.6, 0, 0), z0=0.297), cyl(0.026, 0.001, segs=6, at=(-0.6, 0, 0), z0=0.2505), cyl(0.022, 0.001, segs=6, at=(0.6, 0, 0), z0=0.2505)]) | mat("black", color=(0.17, 0.18, 0.19), roughness=0.5)
+flask_bush = pipe(0.045, 0.026, 0.012, segs=8) | move(-0.6, 0, 0.303) | mat("chrome", color=(0.90, 0.91, 0.92), metallic=1, roughness=0.16)
 sand = box(0.996, 0.796, 0.296, z0=0.002) | bevel(vertical, 0.058, segs=1) | mat("sand", color=(0.27, 0.29, 0.31), roughness=1)

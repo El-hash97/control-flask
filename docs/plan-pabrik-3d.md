@@ -100,13 +100,14 @@ Sumber [asset/3d/pabrik.sculta](../asset/3d/pabrik.sculta) → `asset/3d/pabrik.
 | 1 | 544 | 760 | 122 ribu | Lebih dari separuh anggaran; semua abu-abu (pelat putih hilang); warna pasir bukan palet Blender |
 | 2 | 488 | 784 | 120 ribu | Boolean union memecah pelat putih (107 segitiga untuk 2 balok) dan roda (236) |
 | 3 | 224 | 384 | 58 ribu | Lubang pin di flens ujung dibuang, padahal terlihat jelas dari atas (foto pengguna) |
-| 4 (dipakai) | 332 | 492 | **77 ribu** | — |
+| 4 | 332 | 492 | 77 ribu | Di ±0,6 m cincin bush di drag ada di muka pisah, cope tidak bisa duduk rata |
+| 5 (dipakai) | 368 | 464 | **78 ribu** | — |
 
 Perbaikan di versi 3: bagian yang tidak perlu dilebur (pelat, bos, roda) diekspor sebagai node sendiri lalu digabung di three.js; sudut lubang chamfer 1 segmen; dinding luar tanpa bevel (tertutup flens); rib di bawah flens dibuang. Warna = palet `bentuk.py` (steel, white, dark, sand), sama dengan popup.
 
 Versi 4 (foto pengguna 2026-12-14, cope di Mould M/C, cup kotak di kiri bawah = sisi −X, −Y): di sisi −X ada bush dengan cincin sedikit menonjol ke atas (perkiraan Ø90 mm, tinggi 12 mm, lubang Ø52); di sisi +X lubang sedikit lebih kecil (perkiraan Ø44) tanpa cincin. Lubang tembus, jadi lingkaran gelap juga di muka bawah flens untuk cope yang dibalik.
 
-Posisi: pengguna mengonfirmasi pusat lubang **±0,6 m** dari tengah flask (dari foto tampak dekat tepi lubang dalam), bukan `PIN_X` ±710 mm di `line.py`. Di ±0,6 m lubang ada di flens atas tengah (±0,65 m, muka atas 297 mm), jadi cincin bush duduk di 297 mm. Model Blender di popup sedang diperbarui di sesi terpisah ("Bush pin flask di model Blender popup").
+Posisi: pengguna mengonfirmasi pusat lubang **±0,6 m** dari tengah flask (dari foto tampak dekat tepi lubang dalam), bukan `PIN_X` ±710 mm di `line.py`. Di ±0,6 m lubang ada di flens atas tengah (±0,65 m, muka atas 297 mm), jadi cincin bush duduk di 297 mm. Karena muka atas drag adalah muka pisah, pengguna memilih **cincin hanya di cope** (versi 5); drag punya dua lubang rata. Bush dibuat tabung terbuka (lubang gelap terlihat di dalam cincin). Model Blender di popup sedang diperbarui di sesi terpisah ("Bush pin flask di model Blender popup").
 
 Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
 

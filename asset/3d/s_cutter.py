@@ -33,6 +33,7 @@ flask_half()
 # ---------- pasir: rongga di muka atas (cope sesudah dibalik di Drill, cawan + sprue di muka bawah), pasir lebih di atas bibir
 TOP = FLASK_H + EXCESS
 put("sand_cope", "sand", cope_up(CUT_Z))
+bush_ring("sand_cope", False)
 put("sand_drag", "sand", drag_up(CUT_Z))
 # pasir lebih = yang dibuang pisau; animasi memotongnya dengan bidang yang ikut pisau
 put("skin_cope", "sand", cut(sand(CUT_Z, TOP), pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D, TOP), pocket(0, 0, 0, 0, RUNNER_Z, TOP, 3, runner())))

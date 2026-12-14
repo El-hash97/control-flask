@@ -36,6 +36,7 @@ feet = stamp()  # bekas kaki squeeze di muka atas (line.py)
 put("sand_drag", "sand", drag_up())
 # cope dengan cawan tuang jadi; sumbat = blok pasir di dalam cutter (animasi mengangkatnya bersama cutter, lalu menyembunyikannya)
 put("sand_cope", "sand", cut(sand(0, FLASK_H), pocket_down(rect(-CAV_X, CAV_X, CAV_Y0, CAV_Y1), COPE_D), pocket_down(runner(-1), RUNNER_Z, 3), feet, cup(CUP_X, FLASK_H)))
+bush_ring("sand_cope")
 put("plug", "sand", cut(loft([(FLASK_H - CUP_D - 0.5, inset(cup_rect(CUP_B), -0.5)), (FLASK_H, inset(cup_rect(CUP_A), -0.5))]), feet))
 
 

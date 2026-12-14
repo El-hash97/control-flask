@@ -27,6 +27,7 @@ PROF_Y = 60                             # bidang profil skema 2D (tampak depan):
 
 flask_half()
 put("sand_cope", "sand", cope_up(CUT_Z))
+bush_ring("sand_cope", False)
 put("sand_drag", "sand", drag_up(CUT_Z))
 
 # sinar sensor flask (menyala bila ada flask di posisi periksa)

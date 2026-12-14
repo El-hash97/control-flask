@@ -63,6 +63,7 @@ flask_half("tmp")
 flip_onto("tmp", M)
 put(M, "sand", drag_up())
 put("tmp", "sand", cope_up())
+bush_ring("tmp", False)
 flip_onto("tmp", M)
 core_z0 = FLASK_H - DRAG_D + 5
 core = fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in BORES])

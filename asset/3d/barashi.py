@@ -48,6 +48,7 @@ def moved(src, dst, dx=0, dy=0, dz=0):
 flask_half("drag")
 guide_pins("drag")
 flask_half("tmp")
+bush_ring("tmp", False)
 for b, mat in PARTS.pop("tmp"):
     put("cope", mat, flipped(b))
 drag_wheels()

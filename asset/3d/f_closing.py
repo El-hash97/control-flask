@@ -41,6 +41,7 @@ line.guide_pins("pins")  # pin pemandu di flens ujung drag, masuk ke lubang flen
 bores = line.BORES
 put("sand_drag", "sand", line.drag_up())
 put("sand_cope", "sand", line.cope_up())
+line.bush_ring("sand_cope", False)
 # inti (C/S Jig) duduk di rongga drag, menonjol ke rongga cope
 core_z0 = FLASK_H - DRAG_D + 5
 put("core", "core_sand", fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in bores]))

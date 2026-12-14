@@ -35,6 +35,7 @@ PROF_X = -64                            # bidang skema 2D (tampak dari ujung lin
 
 flask_half()
 put("sand_cope", "sand", cope_up(CUT_Z))
+bush_ring("sand_cope", False)
 put("sand_drag", "sand", drag_up(CUT_Z))
 # paket inti (= f_closing.py): origin = acuan dudukan; di drag dasar badan 5 mm di atas dasar rongga, dudukan masuk lubang
 core_z0 = FLASK_H - DRAG_D + 5

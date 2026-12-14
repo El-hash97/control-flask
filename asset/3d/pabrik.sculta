@@ -1,0 +1,20 @@
+# Pabrik 3D (docs/plan-pabrik-3d.md): model low-poly untuk satu scene berisi seluruh denah. Sculta-Pipe, Z-up, meter.
+# Jalankan seluruh berkas lewat sculta eval (scene=true), lalu ekspor scene ke asset/3d/pabrik.glb.
+# Ukuran diambil dari asset/3d/line.py (flask_half, drag_wheels) supaya sama dengan model Blender di popup; detail yang
+# tak terlihat dari jarak 10–60 m dibuang: rongga pasir, baut, lubang pin, rib di bawah flens, bibir chrome, bekas kaki.
+# Warna = palet bentuk.py (nilai linear Blender) ditulis dalam sRGB, karena Sculta menerima sRGB.
+# Sumbu: X = arah line, -Y = sisi operator, Z = atas, z=0 = dasar flask (drag: di atas roda). Ekspor: Y-up (x, z, -y).
+units("m")
+
+# ---------- flask: cope = flask_steel + flask_plate + flask_boss; drag = cope + flask_gear; pasir = sand.
+# Bagian dipisah (bukan boolean union) supaya tidak saling memecah segitiga; digabung di three.js jadi satu geometri
+# per jenis untuk InstancedMesh. Anggaran ≤ 450 segitiga per setengah flask (test/pabrik3d.test.mjs).
+_open = box(1.0, 0.8, 0.5, z0=-0.1) | bevel(vertical, 0.06, segs=1)
+flask_steel = union([box(1.06, 0.86, 0.297, z0=0), box(1.30, 1.0, 0.029, z0=0.268), box(1.56, 1.0, 0.03, z0=0.252), box(1.20, 1.0, 0.025, z0=0.001)]) | cut(_open) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
+_boss = cyl(0.07, 0.052, segs=6, axis=y)
+flask_plate = union([box(1.17, 0.016, 0.226, at=(0, 0.46, 0), z0=0.026), box(1.17, 0.016, 0.226, at=(0, -0.46, 0), z0=0.026)]) | mat("white", color=(0.925, 0.925, 0.906), roughness=0.5)
+flask_boss = union([_boss | move(0, 0.494, 0.15), _boss | move(0, -0.494, 0.15)]) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
+_wheel = cyl(0.06, 0.044, segs=8, axis=y)
+_bkt = box(0.096, 0.012, 0.087, z0=-0.086)
+flask_gear = union([_wheel | move(0.48, 0.465, -0.06), _wheel | move(0.48, -0.465, -0.06), _wheel | move(-0.48, 0.465, -0.06), _wheel | move(-0.48, -0.465, -0.06), _bkt | move(0.48, 0.494, 0), _bkt | move(0.48, -0.494, 0), _bkt | move(-0.48, 0.494, 0), _bkt | move(-0.48, -0.494, 0)]) | mat("dark", color=(0.38, 0.40, 0.42), metallic=0.5, roughness=0.5)
+sand = box(0.996, 0.796, 0.296, z0=0.002) | bevel(vertical, 0.058, segs=1) | mat("sand", color=(0.27, 0.29, 0.31), roughness=1)

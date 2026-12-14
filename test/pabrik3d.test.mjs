@@ -66,4 +66,25 @@ for (const s of st.filter((s) => s.key === "pouring")) {
 }
 for (const s of st) assert.ok(s.axis === "x" || s.axis === "z");
 
-console.log("pabrik3d.test: OK", `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);
+// ---------- model pabrik (asset/3d/pabrik.glb dari pabrik.sculta), Y-up meter
+const glb = readFileSync(new URL("../asset/3d/pabrik.glb", import.meta.url));
+const G = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
+const part = (name) => {
+  const n = G.nodes.find((x) => x.name === name);
+  assert.ok(n && n.mesh != null && !n.translation && !n.rotation, `node ${name} tanpa transformasi`);
+  const prims = G.meshes[n.mesh].primitives, A = (p) => G.accessors[p.attributes.POSITION];
+  const lo = [0, 1, 2].map((k) => Math.min(...prims.map((p) => A(p).min[k]))), hi = [0, 1, 2].map((k) => Math.max(...prims.map((p) => A(p).max[k])));
+  return { lo, hi, tris: prims.reduce((s, p) => s + G.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0) };
+};
+const fs_ = part("flask_steel"), gear = part("flask_gear"), sandP = part("sand");
+// ukuran = line.py: TOP_X × TOP_Y 1560 × 1000, FLASK_H 300 (bibir atas 297), roda WHEEL_R 60 di bawah dasar
+near(fs_.hi[0] - fs_.lo[0], FLASK_M.x); near(fs_.hi[2] - fs_.lo[2], FLASK_M.z); near(fs_.lo[1], 0); near(fs_.hi[1], 0.297);
+near(gear.lo[1], -0.12); near(sandP.hi[1], 0.298);
+assert.ok(sandP.hi[0] - sandP.lo[0] < 1.0 && sandP.hi[2] - sandP.lo[2] < 0.8, "pasir di dalam lubang flask 1000 × 800");
+// anggaran segitiga: ≤ 450 per setengah flask, 176 setengah + pasir ≤ 80 ribu
+const copeT = ["flask_steel", "flask_plate", "flask_boss"].reduce((s, n) => s + part(n).tris, 0), dragT = copeT + gear.tris;
+assert.ok(copeT <= 450 && dragT <= 450, `cope ${copeT}, drag ${dragT} segitiga`);
+const flaskT = (TOTAL * (copeT + dragT + 2 * sandP.tris)) / 1000;
+assert.ok(flaskT <= 80, `${flaskT} ribu segitiga untuk ${TOTAL} flask`);
+
+console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}),`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

@@ -91,6 +91,20 @@ Temuan untuk tahap 5 (mesin):
 - **Gerak ladle (pengguna 2026-12-14):** ladle berjalan mundur (melawan arah aliran mould) dari mould ke mould, mulai dari ujung transfer car Cooling Area sampai ujung transfer car F/Closing, di monorail sepanjang pouring line.
 - Transfer car dan Barashi digerakkan sepanjang Z denah (`axis: "z"`), jadi modelnya diputar 90°.
 
+## Hasil tahap 2: flask low-poly di Sculta (2026-12-14)
+
+Sumber [asset/3d/pabrik.sculta](../asset/3d/pabrik.sculta) → `asset/3d/pabrik.glb` (22 KB). Ukuran dari `line.py`: 1560 × 1000 × 300 mm, lubang 1000 × 800, flens atas dan flens ujung, pelat putih di dinding panjang, bos bush, roda drag 4 × Ø120 di bawah dasar.
+
+| Versi | cope | drag | 88 flask (cope + drag + pasir) | Masalah yang ditemukan |
+|---|---|---|---|---|
+| 1 | 544 | 760 | 122 ribu | Lebih dari separuh anggaran; semua abu-abu (pelat putih hilang); warna pasir bukan palet Blender |
+| 2 | 488 | 784 | 120 ribu | Boolean union memecah pelat putih (107 segitiga untuk 2 balok) dan roda (236) |
+| 3 (dipakai) | 224 | 384 | **58 ribu** | — |
+
+Perbaikan di versi 3: bagian yang tidak perlu dilebur (pelat, bos, roda) diekspor sebagai node sendiri lalu digabung di three.js; sudut lubang chamfer 1 segmen; dinding luar tanpa bevel (tertutup flens); rib di bawah flens dibuang. Warna = palet `bentuk.py` (steel, white, dark, sand), sama dengan popup.
+
+Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, lubang pin di flens ujung, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).

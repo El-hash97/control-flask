@@ -59,6 +59,11 @@ assert.deepEqual(top, ["fclosing", "csjig", "vcheck", "scutter", "drill", "pouri
 // tiap stasiun di pasangan T-nya sendiri: jarak kelipatan 3,5 m (T07 antara Pouring cup dan Mould M/C tanpa stasiun)
 st.filter((s) => s.z === D.rows.T).forEach((s, i, a) => { if (!i) return; const n = (s.x - a[i - 1].x) / (2 * PITCH_M); assert.ok(n >= 0.99 && Math.abs(n - Math.round(n)) < 0.01, `${s.name}: ${n}`); });
 assert.deepEqual(st.filter((s) => s.key === "pouring").map((s) => s.line).sort(), ["A", "B"]);
+// Pouring Line A/B membentang dari rel transfer car kiri sampai rel transfer car tengah, semua 15 mould di dalamnya
+for (const s of st.filter((s) => s.key === "pouring")) {
+  assert.equal(s.x0, D.cars.left.x); assert.equal(s.x1, D.cars.mid.x); assert.equal(s.z, D.rows[s.line]);
+  for (const id of ids(s.line, 15)) assert.ok(D.slots[id].x - FLASK_M.x / 2 > s.x0 && D.slots[id].x + FLASK_M.x / 2 < s.x1, `${id} di luar pouring line`);
+}
 for (const s of st) assert.ok(s.axis === "x" || s.axis === "z");
 
 console.log("pabrik3d.test: OK", `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

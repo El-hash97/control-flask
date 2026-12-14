@@ -87,6 +87,7 @@ Kode: `denahPt` / `denahMeter` di [src/pabrik3d.mjs](../src/pabrik3d.mjs), atura
 Temuan untuk tahap 5 (mesin):
 - Model Blender beberapa mesin **lebih panjang dari 3,5 m** jatah satu stasiun, sehingga bertabrakan dengan tetangganya: F/Closing 4,75 m ↔ C/S Jig 4,0 m, S/Cutter 2,6 m ↔ Drill 4,0 m. Penyebab utamanya pembalik cope yang di model diletakkan satu pitch dari stasiun. Versi pabrik harus menaruh pembalik di posisi pitch yang benar dan memotong lebar mesin ke 3,5 m.
 - Tapak F/Closing (sisi kiri) ±0,3 m masuk ke jalur flask di atas transfer car tengah.
+- **Koreksi pengguna (2026-12-14): Pouring Line A dan B adalah seluruh baris**, dari ujung transfer car kiri (ke Cooling Area) sampai ujung transfer car tengah (sisi F/Closing), bentang 27,2 m berisi 15 mould. Versi pabrik: hood dan monorail ladle sepanjang bentang itu, bukan satu mesin di tengah baris. Satu set per line; hanya line yang aktif yang bergerak.
 - Transfer car dan Barashi digerakkan sepanjang Z denah (`axis: "z"`), jadi modelnya diputar 90°.
 
 ## Yang diperkirakan (perlu dicek orang lapangan)
@@ -100,4 +101,4 @@ Temuan untuk tahap 5 (mesin):
 
 ## Pertanyaan terbuka
 
-- Mesin mana yang menempati Pouring Line A dan B (satu mesin Pouring berpindah, atau satu per line)? Default: satu mesin Pouring per line, keduanya bergerak hanya saat line-nya aktif.
+- Di titik mana di sepanjang pouring line ladle menuang tiap takt (di ujung masuk dekat transfer car tengah, atau berjalan dari mould ke mould)? Default tahap 6: ladle menuang mould yang baru masuk, lalu monorail membawanya kembali.

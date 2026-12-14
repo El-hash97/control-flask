@@ -37,9 +37,10 @@ function bbox(file) {
 }
 const machines = D.stations.map((s) => {
   const r = bbox(FILE[s.key]), b = s.axis === "z" ? { x0: r.z0, x1: r.z1, z0: -r.x1, z1: -r.x0 } : r; // diputar 90°: x model → -z denah
-  return { ...s, x0: s.x + b.x0, x1: s.x + b.x1, z0: s.z + b.z0, z1: s.z + b.z1 }; });
+  return { ...s, x0: s.x0 ?? s.x + b.x0, x1: s.x1 ?? s.x + b.x1, z0: s.z + b.z0, z1: s.z + b.z1 }; }); // bentang (Pouring) dari denah
 const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
-for (const m of machines) m.clash = machines.filter((n) => n !== m && hit(m, n)).map((n) => n.name);
+const meet = (a, b) => [a.key, b.key].sort().join() === "pouring,tcar"; // pouring line memang berakhir di rel transfer car
+for (const m of machines) m.clash = machines.filter((n) => n !== m && hit(m, n) && !meet(m, n)).map((n) => n.name);
 
 // ---------- SVG (px per meter)
 const K = 32, pad = 3;

@@ -43,15 +43,17 @@ export function denahMeter(layout) {
   const rows = Object.fromEntries(Object.entries(P.rows).map(([k, y]) => [k, Z(y)]));
   const c = layout.cars, car = (k) => ({ x: X(c[k].x), z0: Z(c[k].y0), z1: Z(c[k].y1), rest: Z(c[k].y) });
 
-  // mesin: stasiun line atas di tengah pasangan cope/drag terdekat; Pouring di tengah barisnya; transfer car di rel kiri;
-  // Barashi di posisi 43 (K05, label slot di peta 2D). Letak mesin di dalam stasiun = perkiraan.
+  // mesin: stasiun line atas di tengah pasangan cope/drag terdekat; transfer car di rel kiri; Barashi di posisi 43 (K05, label
+  // slot di peta 2D). Pouring Line A/B = seluruh baris, dari rel transfer car kiri (ke cooling) sampai rel transfer car tengah
+  // (sisi F/Closing) (pengguna 2026-12-14): bentang x0..x1, hood dan monorail ladle sepanjang itu. Letak lain = perkiraan.
   // axis = arah gerak flask di stasiun itu: x (baris) atau z (rel transfer car, kolom Barashi); model diputar 90° bila z.
   const stations = [];
+  const x0 = X(c.left.x), x1 = X(c.mid.x);
   for (const l of layout.labels) {
     const key = STATION_KEY[l.text];
     if (!key) continue;
     const name = l.text.replace("/ ", "/");
-    if (key === "pouring") { const row = l.text.endsWith("A") ? "A" : "B"; stations.push({ key, name, line: row, axis: "x", x: X(l.x), z: rows[row] }); continue; }
+    if (key === "pouring") { const row = l.text.endsWith("A") ? "A" : "B"; stations.push({ key, name, line: row, axis: "x", x: +((x0 + x1) / 2).toFixed(3), z: rows[row], x0, x1 }); continue; }
     const t = ids("T", 10).map((id) => P.slots[id]).reduce((a, b) => (Math.abs((b.x + b.x2) / 2 - l.x) < Math.abs((a.x + a.x2) / 2 - l.x) ? b : a));
     stations.push({ key, name, axis: "x", x: X((t.x + t.x2) / 2), z: rows.T });
   }

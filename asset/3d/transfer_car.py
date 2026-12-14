@@ -56,16 +56,16 @@ def moved(src, dst, dx=0, dy=0, dz=0):
 # ---------- closed mould sesudah dituang (= pouring.py): drag beroda, cope terbalik, core, logam di cavity, pouring cup menyala
 M = "mould"
 flask_half(M)
-flask_half("tmp")
+cope_half("tmp")
 flip_onto("tmp", M)
 put(M, "sand", drag_up())
 put("tmp", "sand", cope_up())
+bush_ring("tmp", False)
 flip_onto("tmp", M)
 core_z0 = FLASK_H - DRAG_D + 5
 core = fuse(box(-300, 300, -190, 170, core_z0, FLASK_H + 50, 6), *[cyl(x, -10, core_z0 - 48, 48, 60, seg=24) for x in BORES])
 put(M, "core_sand", core.copy())
-put(M, "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])
-put(M, "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
+guide_pins(M)
 drag_wheels()
 cx = -CUP_X
 put("melt", "lamp_melt", cut(fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D), flipped(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, COPE_D)),

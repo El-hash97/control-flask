@@ -46,9 +46,9 @@ def moved(src, dst, dx=0, dy=0, dz=0):
 
 # ---------- flask: drag beroda + pin pemandu, cope terbalik (node terpisah: cope diangkat di lifter)
 flask_half("drag")
-put("drag", "chrome", *[turn([(25, 254), (25, 356), (18, 380)], (x, 0, 0), seg=20) for x in (-PIN_X, PIN_X)])
-put("drag", "steel", *[cyl(x, 0, 226, 40, 26, seg=20) for x in (-PIN_X, PIN_X)])
-flask_half("tmp")
+guide_pins("drag")
+cope_half("tmp")
+bush_ring("tmp", False)
 for b, mat in PARTS.pop("tmp"):
     put("cope", mat, flipped(b))
 drag_wheels()

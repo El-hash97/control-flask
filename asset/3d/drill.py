@@ -46,6 +46,7 @@ def cope(drilled):  # cope sebelum/sesudah dibor; yang sebelum hanya untuk profi
 
 put("sand_drag", "sand", drag_up())
 put("sand_cope", "sand", cope(True))
+bush_ring("sand_cope")
 # sumbat = isi sprue yang belum dibor; animasi memendekkannya dari atas (skala tinggi) lalu menyembunyikannya
 put("plug", "sand", cyl(CUP_X, CUP_Y, RUNNER_Z, SPRUE_R + 0.5, FLASK_H - CUP_D - RUNNER_Z, seg=32))
 

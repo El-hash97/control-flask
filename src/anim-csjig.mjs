@@ -113,7 +113,7 @@ function csBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
     g.add(f);
     f.add(c);
     c.position.y = -CS.piv;
-    const sets = [pair("half", c, atEdge), pair(cope ? "sand_cope" : "sand_drag", c, atEdge)];
+    const sets = [pair(cope ? "cope_half" : "half", c, atEdge), pair(cope ? "sand_cope" : "sand_drag", c, atEdge)];
     return { j, cope, g, f, sets, core: cope ? null : pair("core", c, atEdge), wh: cope ? null : wheels(c), ...label(c) }; // hanya drag beroda
   });
   const show = (p, on, cut) => { p[0].visible = on && !cut; p[1].visible = on && cut; };
@@ -160,10 +160,11 @@ function csBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
 // (kiri), setter di atasnya. Pembalik ada satu pitch di belakang bidang ini, tidak digambar.
 function csPanel(data) {
   const { P, both, rect } = svgPath, J = -CS.jigY * 1000, HY = -CS.hingeY * 1000, HZ = CS.hingeZ * 1000;
-  const wall = both([[400, 0], [430, 0], [430, 268], [500, 268], [500, 297], [400, 297]]) + both(rect(452, 468, 25, 268));
+  const W = [[[400, 0], [430, 0], [430, 268], [500, 268], [500, 297], [400, 297]], rect(452, 468, 25, 268)];
+  const wall = W.map(both).join(""), wallC = W.map((pts) => both(pts.map(([x, z]) => [x, 300 - z]))).join(""); // cope sebelum dibalik di sini: flens di bawah
   const sand = (b) => P([...b, [396, 0], [-396, 0]]);
   const core = `<path class="an-core" d="${P([...data.core[0], ...[...data.core[1]].reverse()])}"/>`;
-  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const rolls = [-1, 1].map((s) => P(rect(...[s * 306, s * 412].sort((a, b) => a - b), -100, 0)) + P(rect(s * 465 - 20, s * 465 + 20, -142, -120))).join("");
   const grip = P(rect(-110, 90, 360, 390)) + P(rect(-100, 80, 318, 360)) + P(rect(-40, 20, 430, 1390));
   const svg = `<svg viewBox="-1750 -2350 2800 3150" role="img" aria-label="Skema tampak dari ujung line stasiun C/S Jig: core jig di sisi operator, setter di frame kuning membawa core ke cavity drag di line">

@@ -1,0 +1,85 @@
+# Planning: Menu "Pabrik 3D" (semua mesin dalam satu halaman)
+
+Dibuat 2026-12-14. Melanjutkan [plan-animasi-line.md](plan-animasi-line.md).
+
+## Tujuan
+
+Menu baru di navbar, sejajar **Top view** dan **3D isometrik**: **Pabrik 3D**. Isinya satu scene Three.js berisi seluruh denah dalam skala 1:1:
+
+- 10 stasiun yang sudah punya animasi (Mould M/C, Pouring cup, Drill, S/Cutter, V/Check, C/S Jig, F/Closing, Pouring Line A/B, Transfer car, Barashi), di posisi label masing-masing di denah.
+- Semua flask: **88 flask** (85 di 86 slot line, F03 kosong, plus 3 di Out line: 34, 59, 72), masing-masing cope + drag = 176 setengah flask, dengan nomor yang sama dengan denah 2D.
+- Pabrik terus berjalan: flask maju satu slot tiap takt (sama dengan `step()` di `engine.mjs`), mesin bergerak dengan siklusnya sendiri.
+- Jalan lancar di laptop tanpa GPU terpisah (Intel UHD).
+
+## Yang sudah ada dan dipakai ulang
+
+| Bagian | Sumber | Dipakai untuk |
+|---|---|---|
+| Posisi slot, label stasiun, transfer car | `data/layout.json` (dari `Maping Flask.xls`) | Letak flask dan mesin |
+| Logika langkah flask | `engine.mjs` (`step`, `loopOrder`, `TOTAL = 88`) | Flask mana pindah ke mana tiap takt |
+| Status hidup (slot, NG, KOSONG, takt 48 dtk) | `app.js` (`state`, `taktSec`) | Pabrik 3D menampilkan keadaan yang sama dengan dashboard |
+| Gerak tiap mesin | `M.pose(t)` di `src/anim-*.mjs` (siklus `T = 16` dtk) | Satu sumber gerak, juga di pabrik |
+| Popup detail per mesin | `openAnim3d(dialog, M)` | Klik mesin di pabrik = buka popup detail yang sudah ada |
+| Bundel three.js, lazy load, `fuse()` | `vendor/three`, `anim3d.mjs` | Tetap dimuat hanya saat menu dibuka |
+
+## Kritik terhadap permintaan (dan keputusan)
+
+1. **"Lewat Sculta agar lebih ringan."** Ringan atau tidaknya scene ditentukan jumlah segitiga, draw call, dan bayangan, bukan alat pembuatnya. Mould M/C dulu dibuat di Sculta lalu diganti Blender karena butuh rinci. Gabungan 10 GLB detail saat ini sudah **252 ribu segitiga dan ±734 primitive**, dan tiap GLB membawa flask-nya sendiri (akan dobel dengan 176 flask pabrik).
+   **Keputusan:** Sculta dipakai untuk membuat **versi pabrik (low-poly)** tiap mesin dan flask: bentuk tetap sesuai model Blender (ukuran diambil dari konstanta `*.py` yang sama), tapi tanpa rongga pasir, baut, dan detail yang tak terlihat dari jarak 10–60 m. Model detail Blender tetap dipakai di popup.
+2. **"1:1."** Denah Excel adalah skema: jarak antar baris (Y) di Excel tidak pasti berskala sama dengan jarak antar flask (X). Skala ditentukan dari pitch flask line atas (1,75 m = jarak satu kotak di denah), lalu setiap mesin dicek **tabrakan footprint** dengan flask/line di sebelahnya. Bila tabrakan, ditandai di laporan (bukan diam-diam digeser).
+3. **"Selalu berjalan."** Flask di denah pindah sekaligus tiap 48 detik. Di 3D, perpindahan itu dibuat mengalir: roller conveyor membawa flask selama beberapa detik di awal takt, lalu mesin menjalankan siklusnya, lalu diam sampai takt berikut. Bila dashboard dijeda/line stop, pabrik ikut diam (status sama).
+4. **Jumlah flask.** `TOTAL = 88` di engine, tapi denah hanya menampilkan 85 di line. Tiga flask Out line tetap digambar di area Out line agar jumlahnya 88.
+
+## Anggaran performa (laptop Intel UHD, 1920×1080)
+
+| Ukuran | Batas | Cara |
+|---|---|---|
+| Draw call | ≤ 120 | Satu `InstancedMesh` untuk cope, satu untuk drag, satu untuk nomor; bagian diam tiap mesin digabung `fuse()` |
+| Segitiga | ≤ 200 ribu | Mesin pabrik 2–8 ribu segitiga; flask ±1,5 ribu × 176 lewat instancing |
+| Bayangan | Tanpa shadow map real-time | Lantai dengan AO dipanggang + bayangan blob (quad transparan) di bawah tiap flask/mesin, ikut instancing |
+| Resolusi | `pixelRatio` 1, turun otomatis ke 0,75 bila frame > 22 ms selama 2 dtk | Skala dinamis |
+| Material | `MeshLambertMaterial` + warna per vertex | Lebih murah dari `MeshStandard` per piksel |
+| CPU per frame | < 4 ms | Update 176 matriks instance + node bergerak mesin; tanpa sentuh DOM di render loop |
+| Target fps | ≥ 45 (minimum 30) | Diukur dengan `tools/rekam-anim.mjs fps` pada skala layar asli |
+
+Hemat lain: render berhenti saat menu ditutup atau tab tersembunyi; mesin yang di luar layar tidak dihitung posenya (frustum check per mesin); label 2D (nama stasiun, angka) memakai satu canvas overlay yang diperbarui maksimal 4× per detik.
+
+## Struktur kode
+
+```
+asset/3d/pabrik.sculta        skrip Sculta: flask low-poly + 10 mesin low-poly + lantai/conveyor/rel
+asset/3d/pabrik.glb           hasil ekspor (satu file, node per mesin, node bergerak bernama)
+src/pabrik3d.mjs              scene pabrik: denah → meter, instancing flask, mesin, kamera, loop
+test/pabrik3d.test.mjs        aturan: 88 flask, tidak ada dua flask di satu slot, posisi = denah, tanpa tabrakan
+```
+
+- `build.mjs`: tombol `data-view="pabrik"` di navbar + GLB di-inline (gzip + base64), seperti mesin lain.
+- `app.js`: `setView("pabrik")` menyembunyikan peta SVG dan memanggil `openPabrik(stage, () => state)`. Pabrik membaca `state` dashboard, tidak punya data sendiri.
+- Tiap modul `anim-*.mjs` mendapat satu fungsi tipis `factory(node, pose)` yang memetakan nilai pose ke node low-poly (mis. kepala squeeze naik-turun, kereta bergeser, cope dibalik). Gerak tetap dari `M.pose(t)`, jadi popup dan pabrik tidak bisa berbeda.
+
+## Tahapan (tiap tahap: buat → kritik → perbaiki → commit)
+
+Tiap tahap ditutup dengan **gerbang kritik**: screenshot dari 3 sudut, dibandingkan dengan denah 2D dan model Blender, ukur fps, tulis apa yang salah, perbaiki, baru lanjut.
+
+| # | Tahap | Hasil | Gerbang kritik |
+|---|---|---|---|
+| 1 | Denah → meter | Fungsi konversi slot/label → (x, z) meter; skala dari pitch 1,75 m; tes posisi | Overlay titik slot 3D di atas top view 2D: harus berimpit; laporan jarak antar baris dalam meter |
+| 2 | Flask low-poly di Sculta | Cope + drag ±1,5 ribu segitiga, ukuran dari `line.py` (1560 × 1000 × 300 mm) | Bandingkan siluet dengan flask Blender; cek nomor terbaca |
+| 3 | Lantai, conveyor, rel, transfer car | Roller conveyor tiap baris (A, B, Cooling, line atas), rel transfer car kiri/tengah/st70 | Semua slot duduk di atas conveyor; tidak ada flask melayang |
+| 4 | 176 flask hidup | Instancing, nomor, warna NG/KOSONG sama dengan 2D, pindah mengalir tiap takt mengikuti `step()` | Hitung 88 di scene; cocokkan 10 nomor acak dengan 2D; fps pertama diukur di sini |
+| 5 | 10 mesin low-poly di Sculta | Satu per stasiun, node bergerak bernama sama dengan pose | Bandingkan dengan sheet Blender tiap mesin; cek footprint tidak menabrak line |
+| 6 | Mesin bergerak | `factory(node, pose)` per mesin, siklus sinkron ke takt | Mesin bergerak saat flask di dalamnya, diam saat flask lewat |
+| 7 | Antarmuka | Tur kamera antar stasiun, klik mesin → popup detail, klik flask → popup flask yang sudah ada, legenda, indikator takt | Uji klik, keyboard, putar tangan, buka-tutup menu berulang |
+| 8 | Optimasi dan ukur | Skala dinamis, frustum per mesin, ukuran `index.html` | fps di laptop tanpa GPU ≥ 45; `cpu` < 4 ms; draw call ≤ 120 |
+
+Setiap tahap di-commit lokal. Push hanya bila diminta.
+
+## Yang diperkirakan (perlu dicek orang lapangan)
+
+- Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
+- Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
+- Dinding, atap, dan tiang gedung: tidak ada di denah, jadi hanya lantai dan garis jalur (tanpa gedung) kecuali ada foto/ukuran.
+
+## Pertanyaan terbuka
+
+- Mesin mana yang menempati Pouring Line A dan B (satu mesin Pouring berpindah, atau satu per line)? Default: satu mesin Pouring per line, keduanya bergerak hanya saat line-nya aktif.

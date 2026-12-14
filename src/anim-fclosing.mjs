@@ -132,12 +132,11 @@ function fcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
 
 // skema penampang y=0 dilihat dari depan (mm, y ke bawah = -z): flask di stasiun, cope terbalik diangkat di sumbu bush
 function fcPanel(data) {
-  const A = ANIM_FC, { P, both, rect } = svgPath;
-  const wall = both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [683, 252], [683, 282], [650, 282], [650, 300], [500, 300]]) + both(rect(737, 780, 252, 282));
+  const A = ANIM_FC, { P, both, rect, flaskY0 } = svgPath, wall = flaskY0().wall, copeF = flaskY0({ flip: true, ring: true }); // cope dari C/S Jig: cope_half
   const sand = (prof) => P([[-498, 0], ...prof.map(([x, z]) => [x, z ?? 0]), [498, 0]]); // sprue tembus: tanpa muka atas
   const core = P([...data.core.map(([x, , z]) => [x, z]), ...[...data.core].reverse().map(([x, z]) => [x, z])]);
-  const drag = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.drag)}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/><path class="an-ch" d="${both(rect(685, 735, 226, 380))}"/></g>`;
-  const cope = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.cope)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const drag = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.drag)}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/><path class="an-ch" d="${both(rect(579, 621, 242, 380))}"/></g>`;
+  const cope = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.cope)}"/><path class="an-hatch" d="${copeF.wall}"/><path class="an-ch" d="${copeF.ring}"/></g>`;
   const svg = `<svg viewBox="-1250 -1680 2500 1830" role="img" aria-label="Penampang tengah F/Closing: drag berisi core di rail, cope terbalik yang diangkat pada sumbu bush, lalu duduk di drag">
     <path class="an-axis" d="M0 -1680V150"/>
     ${Array.from({ length: 9 }, (_, i) => `<circle class="an-st" cx="${-875 + 250 * i}" cy="52" r="50"/>`).join("")}

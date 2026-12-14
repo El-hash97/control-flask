@@ -771,7 +771,15 @@ function mouldPanel(data) {
 const P = (pts) => "M" + pts.map(([x, z]) => `${x} ${-z}`).join("L") + "Z";
 const both = (pts) => P(pts) + P(pts.map(([x, z]) => [-x, z]));
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-export const svgPath = { P, both, rect };
+// setengah flask di bidang y=0, bingkai flask_half (flens di atas) = line.py: lubang pin tembus di x = ±600 (-X 52 mm, +X 44 mm),
+// cincin bush cope 90 x 12 mm di -X. flip = cope sesudah dibalik di Drill (cope_half: x -> -x, z -> 300 - z); dz = geser tegak.
+const flaskY0 = ({ flip = false, ring = false, dz = 0 } = {}) => {
+  const side = (s, h) => [[[500, 0], [600 - h, 0], [600 - h, 26], [530, 26], [530, 268], [600 - h, 268], [600 - h, 300], [500, 300]],
+    [[600 + h, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [600 + h, 300]]].map((pts) => pts.map(([x, z]) => [s * x, z]));
+  const f = (pts) => P(pts.map(([x, z]) => (flip ? [-x, 300 - z + dz] : [x, z + dz])));
+  return { wall: [...side(-1, 26), ...side(1, 22)].map(f).join(""), ring: ring ? f(rect(-645, -626, 300, 312)) + f(rect(-574, -555, 300, 312)) : "" };
+};
+export const svgPath = { P, both, rect, flaskY0 };
 export const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 const footRowOf = (data) => data.feet.filter(([, y]) => y > 0).filter(([, y], _, a) => y === Math.min(...a.map((f) => f[1])));
 function mouldSection(data) {
@@ -780,7 +788,7 @@ function mouldSection(data) {
     <path class="an-axis" d="M0 -930V400M-960 0H960"/>
     <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
       <path class="an-sand" data-g="sand"/><path class="an-pat" data-g="pat" d="${P([...data.profile, [500, 0]])}"/></g>
-    <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
+    <g data-g="flask">${[0, 1750].map((x, i) => `<g transform="translate(${x})"><path class="an-hatch" d="${flaskY0().wall}"/><path class="an-ch" data-g="ring${i}" d="${flaskY0({ ring: true }).ring}"/></g>`).join("")}</g>
     <path class="an-hatch" data-g="frame" d="${both([[500, 360], [550, 360], [550, 560], [500, 560]])}"/>
     <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
       ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
@@ -794,7 +802,7 @@ function mouldSectionDraw(data) {
   const footRow = footRowOf(data);
   return (sec) => {
     const G = (n) => sec.querySelector(`[data-g="${n}"]`);
-    const g = Object.fromEntries(["press", "sand", "pat", "tp", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
+    const g = Object.fromEntries(["press", "sand", "pat", "tp", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top", "ring0", "ring1"].map((n) => [n, G(n)]));
     const bl = [...sec.querySelectorAll("[data-b]")], ft = [...sec.querySelectorAll("[data-f]")];
     return (s, t) => {
           const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1, drag = !!s.drag;
@@ -802,6 +810,7 @@ function mouldSectionDraw(data) {
           g.tp.setAttribute("transform", `translate(0 ${-mm(DIM.dragUp * (1 - s.feet))})`);
           g.press.setAttribute("transform", `translate(0 ${-mm(s.table)})`);
           g.flask.setAttribute("transform", `translate(${-s.index * 1750} ${-mm(s.flaskY)})`); // flask lama dan flask berikutnya
+          g.ring0.style.display = drag ? "none" : ""; g.ring1.style.display = drag ? "" : "none"; // cincin bush hanya di cope
           g.frame.setAttribute("transform", `translate(0 ${-mm(s.frameY)})`);
           g.cart.setAttribute("transform", `translate(${-s.cart * 1750} 0)`);
           // pasir: bawahnya mengikuti profil pola, atasnya rata atau bekas kaki squeeze

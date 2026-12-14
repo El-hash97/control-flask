@@ -152,6 +152,6 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 
 if "--sheet" in argv:
     sheet(objs, ("lamp0", "lamp1", "lamp2", "beam"),
-          [("half", 0, 0, 0), ("sand_cope", 0, 0, 0), ("skin_cope", 0, 0, 0), ("half", PITCH, 0, 0), ("sand_drag", PITCH, 0, 0), ("skin_drag", PITCH, 0, 0),
-           ("half", -PITCH, 0, 0), ("sand_cope", -PITCH, 0, 0), ("blade", 0, 0, CUT_Z), ("carriage", 0, 0, 0)],
+          [("cope_half", 0, 0, 0), ("sand_cope", 0, 0, 0), ("skin_cope", 0, 0, 0), ("half", PITCH, 0, 0), ("sand_drag", PITCH, 0, 0), ("skin_drag", PITCH, 0, 0),
+           ("cope_half", -PITCH, 0, 0), ("sand_cope", -PITCH, 0, 0), ("blade", 0, 0, CUT_Z), ("carriage", 0, 0, 0)],
           scale=5.6, center_z=.2)

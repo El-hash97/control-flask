@@ -120,9 +120,10 @@ function scBuild({ T3, use, pair, wheels, part, atEdge, edge, variant, paintAt, 
 // flask di rol, pisau menyapu ke kanan, pasir lebih jatuh ke talang. data = [atas pasir lebih (null di rongga), atas, bawah]
 function scPanel(data) {
   const A = ANIM_SC, { P, both, rect } = svgPath, cz = 301, sy = SC.sandY * 1000;
-  const wall = both([[400, 0], [430, 0], [430, 1], [500, 1], [500, 26], [430, 26], [430, 268], [500, 268], [500, 297], [455, 297], [455, 300], [400, 300]]);
+  const W = [[400, 0], [430, 0], [430, 1], [500, 1], [500, 26], [430, 26], [430, 268], [500, 268], [500, 297], [455, 297], [455, 300], [400, 300]];
+  const wall = both(W), wallC = both(W.map(([x, z]) => [x, 300 - z])); // cope sudah dibalik di Drill: flens di bawah
   const body = ([, t, b]) => P([...b.map(([x, z]) => [x, z ?? 0]), ...[...t].reverse().map(([x, z]) => [x, z ?? cz])]);
-  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const blade = P(rect(-6, 6, 0, 100)) + P(rect(-22, 22, 100, 140)) + P(rect(-18, 18, 140, 305));
   const svg = `<svg viewBox="-1050 -1200 2450 2250" role="img" aria-label="Penampang samping stasiun S/Cutter: flask di stasiun, flat blade menyapu dari belakang ke depan membuang excess sand di atas bibir flask ke chute dan bin">
     <path class="an-bl" d="M-1050 150H1400"/><path class="an-st" d="${P(rect(-470, -330, -102, -2))}${P(rect(330, 470, -102, -2))}"/>

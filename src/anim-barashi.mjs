@@ -136,9 +136,9 @@ function brBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label }) {
 
 // skema tampak samping di bidang y = 0 (mm): horizontal = x line, y svg = -z. Punch di x = 0, cope lifter di x = -1600.
 function brPanel() {
-  const A = ANIM_BR, { P, rect } = svgPath, mm = (v) => Math.round(v * 1000);
-  const unit = (k) => `<g data-g="u${k}"><path class="an-hatch" d="${P(rect(-530, -500, 0, 300))}${P(rect(500, 530, 0, 300))}"/>
-      <path class="an-hatch" data-g="c${k}" d="${P(rect(-530, -500, 300, 600))}${P(rect(500, 530, 300, 600))}"/></g>`;
+  const A = ANIM_BR, { P, rect, flaskY0 } = svgPath, mm = (v) => Math.round(v * 1000), cf = flaskY0({ ring: true, dz: 300 }); // cope: flens + cincin di atas
+  const unit = (k) => `<g data-g="u${k}"><path class="an-hatch" d="${flaskY0().wall}"/>
+      <g data-g="c${k}"><path class="an-hatch" d="${cf.wall}"/><path class="an-ch" d="${cf.ring}"/></g></g>`;
   const svg = `<svg viewBox="-2500 -2700 5000 4600" role="img" aria-label="Skema tampak samping Barashi: punch menekan blok pasir keluar dari flask ke vibrating grid di atas kolong, cope lifter mengangkat cope kosong dari drag">
     <path class="an-hatch" d="${P(rect(-2500, -750, -770, -700))}${P(rect(750, 2500, -770, -700))}${P(rect(-900, -750, -1800, -770))}${P(rect(750, 900, -1800, -770))}${P(rect(-900, 900, -1800, -1700))}"/>
     <path class="an-sand" d="${P(rect(-750, 750, -1700, -1450))}"/>

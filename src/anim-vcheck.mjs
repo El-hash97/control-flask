@@ -114,9 +114,10 @@ function vcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, clayColor, labe
 // Kap ada di belakang bidang ini: digambar garis putus.
 function vcPanel(data) {
   const A = ANIM_VC, { P, both, rect } = svgPath;
-  const wall = both([[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]]);
+  const W = [[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]];
+  const wall = both(W), wallC = both(W.map(([x, z]) => [x, 300 - z])); // cope sudah dibalik di Drill: flens di bawah
   const body = (b) => P([...b.map(([x, z]) => [x, z ?? 0]), [496, 0], [-496, 0]]);
-  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const unit = [0, 1, 2].map((i) => `<g data-u="${i}">${flask(true)}${flask(false)}</g>`).join("");
   const rolls = Array.from({ length: 16 }, (_, i) => `<circle class="an-st" cx="${-1325 + 250 * i}" cy="52" r="50"/>`).join("");
   const gun = P(rect(-5, 5, 0, 150)) + P(rect(-17, 17, 150, 270)) + P(rect(17, 50, 160, 262));

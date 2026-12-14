@@ -206,7 +206,7 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 
 if "--sheet" in argv:
     sheet(objs, ("lamp0", "lamp1", "lamp2"),
-          [("half", PITCH, 0, 0), ("sand_cope", PITCH, 0, 0), ("half", 0, 0, 0), ("sand_drag", 0, 0, 0), ("core", 0, 0, 0), ("pins", 0, 0, 0),
+          [("cope_half", PITCH, 0, 0), ("sand_cope", PITCH, 0, 0), ("half", 0, 0, 0), ("sand_drag", 0, 0, 0), ("core", 0, 0, 0), ("pins", 0, 0, 0),
            ("cope_half", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi), ("sand_cope", 0, 0, LIFT_UP + 2 * BUSH_Z, math.pi),
            ("lift", 0, 0, LIFT_UP), ("spin", 0, 0, LIFT_UP + BUSH_Z), ("jaw", 0, JAW, LIFT_UP + BUSH_Z),
            ("car", -PITCH, 0, 0), ("half", -PITCH, 0, 0), ("sand_drag", -PITCH, 0, 0), ("cope_half", -PITCH, 0, CLOSE + 2 * BUSH_Z, math.pi)],

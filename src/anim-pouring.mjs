@@ -147,7 +147,7 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
 function poPanel(data) {
   const A = ANIM_PO, { P, both, rect } = svgPath, mm = (v) => v * 1000;
   const half = [[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]];
-  const wall = both(half) + both(half.map(([x, z]) => [x, 600 - z]));
+  const wall = both(half) + both(half.map(([x, z]) => [x, 300 + z])); // cope dibalik dua kali (Drill, C/S Jig): flens di atas
   const rects = (list, z1 = Infinity) => list.filter((r) => r[2] < z1).map(([x0, x1, a, b]) => P(rect(x0, x1, a, Math.min(b, z1)))).join("");
   const cav = rects(data.melt), core = rects(data.core);
   const unit = (k) => `<g data-u="${k}"><path class="an-sand" d="${P(rect(-498, 498, 0, 600))}"/><path class="an-wh" d="${cav}"/>

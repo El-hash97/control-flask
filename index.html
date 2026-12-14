@@ -2929,7 +2929,15 @@ function mouldPanel(data) {
 const P = (pts) => "M" + pts.map(([x, z]) => `${x} ${-z}`).join("L") + "Z";
 const both = (pts) => P(pts) + P(pts.map(([x, z]) => [-x, z]));
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-const svgPath = { P, both, rect };
+// setengah flask di bidang y=0, bingkai flask_half (flens di atas) = line.py: lubang pin tembus di x = ±600 (-X 52 mm, +X 44 mm),
+// cincin bush cope 90 x 12 mm di -X. flip = cope sesudah dibalik di Drill (cope_half: x -> -x, z -> 300 - z); dz = geser tegak.
+const flaskY0 = ({ flip = false, ring = false, dz = 0 } = {}) => {
+  const side = (s, h) => [[[500, 0], [600 - h, 0], [600 - h, 26], [530, 26], [530, 268], [600 - h, 268], [600 - h, 300], [500, 300]],
+    [[600 + h, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [600 + h, 300]]].map((pts) => pts.map(([x, z]) => [s * x, z]));
+  const f = (pts) => P(pts.map(([x, z]) => (flip ? [-x, 300 - z + dz] : [x, z + dz])));
+  return { wall: [...side(-1, 26), ...side(1, 22)].map(f).join(""), ring: ring ? f(rect(-645, -626, 300, 312)) + f(rect(-574, -555, 300, 312)) : "" };
+};
+const svgPath = { P, both, rect, flaskY0 };
 const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 const footRowOf = (data) => data.feet.filter(([, y]) => y > 0).filter(([, y], _, a) => y === Math.min(...a.map((f) => f[1])));
 function mouldSection(data) {
@@ -2938,7 +2946,7 @@ function mouldSection(data) {
     <path class="an-axis" d="M0 -930V400M-960 0H960"/>
     <g data-g="press"><path class="an-st" d="${P(rect(-550, 550, -30, 0))}"/><path class="an-or" d="${P(rect(-540, 540, -100, -30))}"/><path class="an-st" d="${P(rect(-500, 500, -180, -100))}"/><path class="an-ch" d="${P(rect(-140, 140, -800, -180))}"/>
       <path class="an-sand" data-g="sand"/><path class="an-pat" data-g="pat" d="${P([...data.profile, [500, 0]])}"/></g>
-    <g data-g="flask">${[0, 1750].map((x) => `<path class="an-hatch" transform="translate(${x})" d="${both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [780, 252], [780, 282], [650, 282], [650, 300], [500, 300]])}"/>`).join("")}</g>
+    <g data-g="flask">${[0, 1750].map((x, i) => `<g transform="translate(${x})"><path class="an-hatch" d="${flaskY0().wall}"/><path class="an-ch" data-g="ring${i}" d="${flaskY0({ ring: true }).ring}"/></g>`).join("")}</g>
     <path class="an-hatch" data-g="frame" d="${both([[500, 360], [550, 360], [550, 560], [500, 560]])}"/>
     <g data-g="cart"><path class="an-sand" data-g="stock"/><path class="an-st" d="${both([[512, 712], [530, 712], [530, 1430], [512, 1430]])}"/><path class="an-wh" d="${both([[520, 618], [538, 618], [538, 712], [520, 712]])}"/>
       ${Array.from({ length: data.blades }, (_, i) => `<path class="an-bl" data-b="${(i - (data.blades - 1) / 2) * data.bladeP}" d="M-60 0H60"/>`).join("")}
@@ -2952,7 +2960,7 @@ function mouldSectionDraw(data) {
   const footRow = footRowOf(data);
   return (sec) => {
     const G = (n) => sec.querySelector(`[data-g="${n}"]`);
-    const g = Object.fromEntries(["press", "sand", "pat", "tp", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top"].map((n) => [n, G(n)]));
+    const g = Object.fromEntries(["press", "sand", "pat", "tp", "flask", "frame", "cart", "stock", "fall", "dimp", "dimt", "top", "ring0", "ring1"].map((n) => [n, G(n)]));
     const bl = [...sec.querySelectorAll("[data-b]")], ft = [...sec.querySelectorAll("[data-f]")];
     return (s, t) => {
           const mm = (v) => (v * 1000).toFixed(1), h = s.sandH * 1000, mould = s.mouldOn || s.index < 1, drag = !!s.drag;
@@ -2960,6 +2968,7 @@ function mouldSectionDraw(data) {
           g.tp.setAttribute("transform", `translate(0 ${-mm(DIM.dragUp * (1 - s.feet))})`);
           g.press.setAttribute("transform", `translate(0 ${-mm(s.table)})`);
           g.flask.setAttribute("transform", `translate(${-s.index * 1750} ${-mm(s.flaskY)})`); // flask lama dan flask berikutnya
+          g.ring0.style.display = drag ? "none" : ""; g.ring1.style.display = drag ? "" : "none"; // cincin bush hanya di cope
           g.frame.setAttribute("transform", `translate(0 ${-mm(s.frameY)})`);
           g.cart.setAttribute("transform", `translate(${-s.cart * 1750} 0)`);
           // pasir: bawahnya mengikuti profil pola, atasnya rata atau bekas kaki squeeze
@@ -3123,12 +3132,11 @@ function fcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
 
 // skema penampang y=0 dilihat dari depan (mm, y ke bawah = -z): flask di stasiun, cope terbalik diangkat di sumbu bush
 function fcPanel(data) {
-  const A = ANIM_FC, { P, both, rect } = svgPath;
-  const wall = both([[500, 0], [600, 0], [600, 26], [530, 26], [530, 268], [640, 268], [640, 252], [683, 252], [683, 282], [650, 282], [650, 300], [500, 300]]) + both(rect(737, 780, 252, 282));
+  const A = ANIM_FC, { P, both, rect, flaskY0 } = svgPath, wall = flaskY0().wall, copeF = flaskY0({ flip: true, ring: true }); // cope dari C/S Jig: cope_half
   const sand = (prof) => P([[-498, 0], ...prof.map(([x, z]) => [x, z ?? 0]), [498, 0]]); // sprue tembus: tanpa muka atas
   const core = P([...data.core.map(([x, , z]) => [x, z]), ...[...data.core].reverse().map(([x, z]) => [x, z])]);
-  const drag = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.drag)}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/><path class="an-ch" d="${both(rect(685, 735, 226, 380))}"/></g>`;
-  const cope = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.cope)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const drag = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.drag)}"/><path class="an-core" d="${core}"/><path class="an-hatch" d="${wall}"/><path class="an-ch" d="${both(rect(579, 621, 242, 380))}"/></g>`;
+  const cope = (n) => `<g data-g="${n}"><path class="an-sand" d="${sand(data.cope)}"/><path class="an-hatch" d="${copeF.wall}"/><path class="an-ch" d="${copeF.ring}"/></g>`;
   const svg = `<svg viewBox="-1250 -1680 2500 1830" role="img" aria-label="Penampang tengah F/Closing: drag berisi core di rail, cope terbalik yang diangkat pada sumbu bush, lalu duduk di drag">
     <path class="an-axis" d="M0 -1680V150"/>
     ${Array.from({ length: 9 }, (_, i) => `<circle class="an-st" cx="${-875 + 250 * i}" cy="52" r="50"/>`).join("")}
@@ -3702,9 +3710,10 @@ function scBuild({ T3, use, pair, wheels, part, atEdge, edge, variant, paintAt, 
 // flask di rol, pisau menyapu ke kanan, pasir lebih jatuh ke talang. data = [atas pasir lebih (null di rongga), atas, bawah]
 function scPanel(data) {
   const A = ANIM_SC, { P, both, rect } = svgPath, cz = 301, sy = SC.sandY * 1000;
-  const wall = both([[400, 0], [430, 0], [430, 1], [500, 1], [500, 26], [430, 26], [430, 268], [500, 268], [500, 297], [455, 297], [455, 300], [400, 300]]);
+  const W = [[400, 0], [430, 0], [430, 1], [500, 1], [500, 26], [430, 26], [430, 268], [500, 268], [500, 297], [455, 297], [455, 300], [400, 300]];
+  const wall = both(W), wallC = both(W.map(([x, z]) => [x, 300 - z])); // cope sudah dibalik di Drill: flens di bawah
   const body = ([, t, b]) => P([...b.map(([x, z]) => [x, z ?? 0]), ...[...t].reverse().map(([x, z]) => [x, z ?? cz])]);
-  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (n, cope) => `<g data-g="${n}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-sand" data-g="${n}k"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const blade = P(rect(-6, 6, 0, 100)) + P(rect(-22, 22, 100, 140)) + P(rect(-18, 18, 140, 305));
   const svg = `<svg viewBox="-1050 -1200 2450 2250" role="img" aria-label="Penampang samping stasiun S/Cutter: flask di stasiun, flat blade menyapu dari belakang ke depan membuang excess sand di atas bibir flask ke chute dan bin">
     <path class="an-bl" d="M-1050 150H1400"/><path class="an-st" d="${P(rect(-470, -330, -102, -2))}${P(rect(330, 470, -102, -2))}"/>
@@ -3872,9 +3881,10 @@ function vcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, clayColor, labe
 // Kap ada di belakang bidang ini: digambar garis putus.
 function vcPanel(data) {
   const A = ANIM_VC, { P, both, rect } = svgPath;
-  const wall = both([[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]]);
+  const W = [[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]];
+  const wall = both(W), wallC = both(W.map(([x, z]) => [x, 300 - z])); // cope sudah dibalik di Drill: flens di bawah
   const body = (b) => P([...b.map(([x, z]) => [x, z ?? 0]), [496, 0], [-496, 0]]);
-  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${body(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const unit = [0, 1, 2].map((i) => `<g data-u="${i}">${flask(true)}${flask(false)}</g>`).join("");
   const rolls = Array.from({ length: 16 }, (_, i) => `<circle class="an-st" cx="${-1325 + 250 * i}" cy="52" r="50"/>`).join("");
   const gun = P(rect(-5, 5, 0, 150)) + P(rect(-17, 17, 150, 270)) + P(rect(17, 50, 160, 262));
@@ -4083,10 +4093,11 @@ function csBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, lamps })
 // (kiri), setter di atasnya. Pembalik ada satu pitch di belakang bidang ini, tidak digambar.
 function csPanel(data) {
   const { P, both, rect } = svgPath, J = -CS.jigY * 1000, HY = -CS.hingeY * 1000, HZ = CS.hingeZ * 1000;
-  const wall = both([[400, 0], [430, 0], [430, 268], [500, 268], [500, 297], [400, 297]]) + both(rect(452, 468, 25, 268));
+  const W = [[[400, 0], [430, 0], [430, 268], [500, 268], [500, 297], [400, 297]], rect(452, 468, 25, 268)];
+  const wall = W.map(both).join(""), wallC = W.map((pts) => both(pts.map(([x, z]) => [x, 300 - z]))).join(""); // cope sebelum dibalik di sini: flens di bawah
   const sand = (b) => P([...b, [396, 0], [-396, 0]]);
   const core = `<path class="an-core" d="${P([...data.core[0], ...[...data.core[1]].reverse()])}"/>`;
-  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${wall}"/></g>`;
+  const flask = (cope) => `<g class="${cope ? "c" : "d"}"><path class="an-sand" d="${sand(cope ? data.cope : data.drag)}"/><path class="an-hatch" d="${cope ? wallC : wall}"/></g>`;
   const rolls = [-1, 1].map((s) => P(rect(...[s * 306, s * 412].sort((a, b) => a - b), -100, 0)) + P(rect(s * 465 - 20, s * 465 + 20, -142, -120))).join("");
   const grip = P(rect(-110, 90, 360, 390)) + P(rect(-100, 80, 318, 360)) + P(rect(-40, 20, 430, 1390));
   const svg = `<svg viewBox="-1750 -2350 2800 3150" role="img" aria-label="Skema tampak dari ujung line stasiun C/S Jig: core jig di sisi operator, setter di frame kuning membawa core ke cavity drag di line">
@@ -4281,7 +4292,7 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
 function poPanel(data) {
   const A = ANIM_PO, { P, both, rect } = svgPath, mm = (v) => v * 1000;
   const half = [[500, 0], [530, 0], [530, 252], [780, 252], [780, 282], [530, 282], [530, 297], [500, 297]];
-  const wall = both(half) + both(half.map(([x, z]) => [x, 600 - z]));
+  const wall = both(half) + both(half.map(([x, z]) => [x, 300 + z])); // cope dibalik dua kali (Drill, C/S Jig): flens di atas
   const rects = (list, z1 = Infinity) => list.filter((r) => r[2] < z1).map(([x0, x1, a, b]) => P(rect(x0, x1, a, Math.min(b, z1)))).join("");
   const cav = rects(data.melt), core = rects(data.core);
   const unit = (k) => `<g data-u="${k}"><path class="an-sand" d="${P(rect(-498, 498, 0, 600))}"/><path class="an-wh" d="${cav}"/>
@@ -4633,9 +4644,9 @@ function brBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label }) {
 
 // skema tampak samping di bidang y = 0 (mm): horizontal = x line, y svg = -z. Punch di x = 0, cope lifter di x = -1600.
 function brPanel() {
-  const A = ANIM_BR, { P, rect } = svgPath, mm = (v) => Math.round(v * 1000);
-  const unit = (k) => `<g data-g="u${k}"><path class="an-hatch" d="${P(rect(-530, -500, 0, 300))}${P(rect(500, 530, 0, 300))}"/>
-      <path class="an-hatch" data-g="c${k}" d="${P(rect(-530, -500, 300, 600))}${P(rect(500, 530, 300, 600))}"/></g>`;
+  const A = ANIM_BR, { P, rect, flaskY0 } = svgPath, mm = (v) => Math.round(v * 1000), cf = flaskY0({ ring: true, dz: 300 }); // cope: flens + cincin di atas
+  const unit = (k) => `<g data-g="u${k}"><path class="an-hatch" d="${flaskY0().wall}"/>
+      <g data-g="c${k}"><path class="an-hatch" d="${cf.wall}"/><path class="an-ch" d="${cf.ring}"/></g></g>`;
   const svg = `<svg viewBox="-2500 -2700 5000 4600" role="img" aria-label="Skema tampak samping Barashi: punch menekan blok pasir keluar dari flask ke vibrating grid di atas kolong, cope lifter mengangkat cope kosong dari drag">
     <path class="an-hatch" d="${P(rect(-2500, -750, -770, -700))}${P(rect(750, 2500, -770, -700))}${P(rect(-900, -750, -1800, -770))}${P(rect(750, 900, -1800, -770))}${P(rect(-900, 900, -1800, -1700))}"/>
     <path class="an-sand" d="${P(rect(-750, 750, -1700, -1450))}"/>

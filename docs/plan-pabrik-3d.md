@@ -88,6 +88,7 @@ Temuan untuk tahap 5 (mesin):
 - Model Blender beberapa mesin **lebih panjang dari 3,5 m** jatah satu stasiun, sehingga bertabrakan dengan tetangganya: F/Closing 4,75 m ↔ C/S Jig 4,0 m, S/Cutter 2,6 m ↔ Drill 4,0 m. Penyebab utamanya pembalik cope yang di model diletakkan satu pitch dari stasiun. Versi pabrik harus menaruh pembalik di posisi pitch yang benar dan memotong lebar mesin ke 3,5 m.
 - Tapak F/Closing (sisi kiri) ±0,3 m masuk ke jalur flask di atas transfer car tengah.
 - **Koreksi pengguna (2026-12-14): Pouring Line A dan B adalah seluruh baris**, dari ujung transfer car kiri (ke Cooling Area) sampai ujung transfer car tengah (sisi F/Closing), bentang 27,2 m berisi 15 mould. Versi pabrik: hood dan monorail ladle sepanjang bentang itu, bukan satu mesin di tengah baris. Satu set per line; hanya line yang aktif yang bergerak.
+- **Gerak ladle (pengguna 2026-12-14):** ladle berjalan mundur (melawan arah aliran mould) dari mould ke mould, mulai dari ujung transfer car Cooling Area sampai ujung transfer car F/Closing, di monorail sepanjang pouring line.
 - Transfer car dan Barashi digerakkan sepanjang Z denah (`axis: "z"`), jadi modelnya diputar 90°.
 
 ## Yang diperkirakan (perlu dicek orang lapangan)
@@ -101,4 +102,4 @@ Temuan untuk tahap 5 (mesin):
 
 ## Pertanyaan terbuka
 
-- Di titik mana di sepanjang pouring line ladle menuang tiap takt (di ujung masuk dekat transfer car tengah, atau berjalan dari mould ke mould)? Default tahap 6: ladle menuang mould yang baru masuk, lalu monorail membawanya kembali.
+- Line mana yang dituang ladle: perkiraan tahap 6 = line yang sedang **tidak** diisi (15 mould penuh), satu mould per takt, sehingga mould ujung Cooling yang dituang paling awal juga yang paling dulu keluar ke cooling. Perlu dikonfirmasi.

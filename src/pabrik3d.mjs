@@ -64,6 +64,7 @@ export function denahMeter(layout) {
   return {
     s, slots, rows, stations,
     cars: { left: car("left"), mid: car("mid"), st: car("st70") },
+    fullOut: { z: Z(layout.fullOutTrack.y), x0: X(layout.fullOutTrack.x0), x1: X(layout.fullOutTrack.x1) },
     outline: { x0: X(o.x0), z0: Z(o.y0), x1: X(o.x1), z1: Z(o.y1) },
     size: { w: +((Math.max(...pts) - Math.min(...pts)) * s).toFixed(2), d: +((Math.max(...ys) - Math.min(...ys)) * s).toFixed(2) },
   };
@@ -91,4 +92,55 @@ export function overlaps(fp, gap = 0.05) {
     if (Math.abs(a.x - b.x) < FLASK_M.x + gap && Math.abs(a.z - b.z) < FLASK_M.z + gap) bad.push([a.id, b.id]);
   }
   return bad;
+}
+
+// ---------- tahap 3: lantai, jalur, rel transfer car (ukuran dari asset/3d/line.py dan transfer_car.py, meter)
+export const LINE_Y = 0.7;      // dasar flask di atas lantai (FLOOR -700 di pouring.py, transfer_car.py, f_closing.py, ...)
+export const WHEEL = { x: 0.48, r: 0.06 };  // roda drag (line.py WHEEL_X, WHEEL_R): tapak roda ±0,54 m dari tengah flask
+export const CAR_HALF = 0.8;    // setengah panjang deck transfer car; ponytail: 0,8 bukan 0,88 (transfer_car.py) karena R04–R05
+                                // hanya berjarak 1,62 m, deck 1,76 m menabrak flask R05. Ukuran asli belum diketahui.
+export const PIT = { half: 0.95, depth: 1.75 };  // kolong transfer car kiri (transfer_car.py PIT_X, kedalaman kira-kira DROP + deck)
+
+// Jalur Full out di Y slot F (garis fullOutTrack Excel 0,09 m di atasnya, digambar terpisah dari kotak slot).
+// Jalur flask: { id, axis: "x"|"z", at (z atau x tetap), a0, a1 (rentang sepanjang sumbu) }. Baris berhenti di tepi deck
+// transfer car; kolom Barashi berjalan di sumbu z dari baris Cooling sampai K04 (rantai melintang, diperkirakan).
+// Kereta: { id, x, z0, z1, rest, pit } bergerak di z. Kereta kiri di kolong berpenutup grating (transfer_car.py); tengah dan
+// st70 di rel lantai (diperkirakan, tidak ada model).
+export function tracks(D) {
+  const { slots: S, rows, cars: c, fullOut: f } = D, end = FLASK_M.x / 2 + 0.1, r = (v) => +v.toFixed(3);
+  const L = c.left.x + CAR_HALF, M = c.mid.x - CAR_HALF;
+  const line = [
+    { id: "A", axis: "x", at: rows.A, a0: L, a1: M },
+    { id: "B", axis: "x", at: rows.B, a0: L, a1: M },
+    { id: "C", axis: "x", at: rows.C, a0: L, a1: c.st.x - CAR_HALF },
+    { id: "R", axis: "x", at: rows.R, a0: c.st.x + CAR_HALF, a1: S.R06.x + end },
+    { id: "T", axis: "x", at: rows.T, a0: c.mid.x + CAR_HALF, a1: S.T11.x + end },
+    { id: "F1", axis: "x", at: S.F01.z, a0: f.x0, a1: c.st.x - CAR_HALF },
+    { id: "F2", axis: "x", at: S.F01.z, a0: c.st.x + CAR_HALF, a1: f.x1 },
+    { id: "K", axis: "z", at: S.K01.x, a0: S.K04.z - FLASK_M.z / 2 - 0.1, a1: rows.R },
+  ].map((t) => ({ ...t, a0: r(t.a0), a1: r(t.a1) }));
+  const cars = Object.entries(c).map(([id, k]) => ({ id, x: k.x, z0: k.z0, z1: k.z1, rest: k.rest, pit: id === "left" }));
+  return { line, cars };
+}
+
+// Penopang tiap slot: id jalur atau kereta yang menahan kedua pasang roda drag, null bila melayang.
+// K05 ditopang mesin Barashi (tahap 5), Out line berdiri di lantai.
+export function support(D, T, x, z) {
+  for (const t of T.line) {
+    const [u, v] = t.axis === "x" ? [x, z] : [z, x], half = t.axis === "x" ? WHEEL.x + WHEEL.r : FLASK_M.z / 2;
+    if (Math.abs(v - t.at) < 0.05 && u - half >= t.a0 - 1e-6 && u + half <= t.a1 + 1e-6) return t.id;
+  }
+  for (const k of T.cars) if (Math.abs(x - k.x) + WHEEL.x + WHEEL.r <= CAR_HALF && z >= k.z0 && z <= k.z1) return "car:" + k.id;
+  return null;
+}
+
+// Letak sepanjang satu jalur (meter dari a0): rol tiap 250 mm (line.py ROLL_P, mulai 125 mm dari ujung), kaki tiap ≤ 1,75 m
+// termasuk dekat kedua ujung. Dipakai scene (instancing trk_roll / trk_leg) dan anggaran segitiga di tes.
+export const ROLL_P = 0.25, LEG_P = 1.75;
+export function trackItems(t) {
+  const len = t.a1 - t.a0, nr = Math.floor(len / ROLL_P), nl = Math.ceil((len - 0.3) / LEG_P) + 1;
+  return {
+    rolls: Array.from({ length: nr }, (_, i) => +(t.a0 + (len - (nr - 1) * ROLL_P) / 2 + i * ROLL_P).toFixed(3)),
+    legs: Array.from({ length: nl }, (_, i) => +(t.a0 + 0.15 + (i * (len - 0.3)) / (nl - 1)).toFixed(3)),
+  };
 }

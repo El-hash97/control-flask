@@ -111,6 +111,27 @@ Posisi: pengguna mengonfirmasi pusat lubang **±0,6 m** dari tengah flask (dari 
 
 Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, slot di pelat putih, bibir chrome, baut. Tes menjaga ukuran = `line.py` dan anggaran ≤ 450 segitiga per setengah flask.
 
+## Hasil tahap 3: lantai, jalur, transfer car (2026-12-14)
+
+Kode: `tracks`, `support`, `trackItems` di [src/pabrik3d.mjs](../src/pabrik3d.mjs); modul `trk_*`, `car_*`, `pit`, `grate` di [asset/3d/pabrik.sculta](../asset/3d/pabrik.sculta); gambar kritik `node tools/denah-pabrik.mjs` (rel abu, deck kuning) dan `cek/jalur-contoh.png` (contoh 3D).
+
+- **Jalur = rel + rol, bukan roller conveyor biasa.** Sesuai `line.py`: drag beroda di dua rel (±465 mm, kepala rel 120 mm di bawah dasar flask), cope di rol pendek di antara rel (atas rol = dasar flask). Satu ketinggian untuk seluruh denah: dasar flask **0,7 m** di atas lantai (FLOOR −700 di sebagian besar model Blender; Mould M/C, Pouring cup, Drill, S/Cutter memakai −1000).
+- **8 jalur**: Line A, Line B, Cooling (dua bagian, terpotong kereta st70), line atas, Full out (dua bagian), kolom Barashi (bergerak di sumbu z, rantai melintang, diperkirakan). Baris berhenti di tepi deck kereta.
+- **3 kereta**: kiri = kolong 1,9 m × 12,2 m dalam 1,75 m dengan grating (mesin Transfer car, scissor lift, dibuat di tahap 5); tengah dan st70 = carriage kuning di rel lantai dengan deck berisi rel + rol line (diperkirakan, tidak ada model).
+- **Aturan di tes:** kedua pasang roda drag tiap slot di atas rel jalur atau deck kereta (K05 ditopang Barashi, Out line di lantai); tinggi rel jalur = rel deck = dasar roda drag; atas rol = dasar cope (≤ 4 mm); kaki dan rel kereta di lantai.
+- **Anggaran:** jalur 33 ribu segitiga (647 pasang rol, 105 kaki), 1 draw call per modul lewat instancing. Bersama flask 111 ribu dari 200 ribu; sisa ±89 ribu untuk 10 mesin.
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| Deck 1,76 m (`transfer_car.py`) menabrak flask R05: R04–R05 hanya 1,62 m | Deck pabrik 1,6 m (`CAR_HALF` 0,8) |
+| Garis Full out di Excel 0,09 m di atas kotak slot F, flask F tidak di rel | Jalur Full out di Y slot F |
+| Rel deck kereta 20 mm lebih rendah dari rel line | Rel deck setinggi rel line (−120 mm) |
+| Rol segi-6: sisi datar atasnya 9 mm di bawah dasar cope (cope melayang) | Sumbu rol dinaikkan 7 mm |
+| Roda kereta tersembunyi di dalam badan | Badan disempitkan, rangka samping dinaikkan |
+
+Belum: lantai dengan lubang kolong dan susunan modul di three.js dibuat di tahap 4 (scene pertama). Rol adalah bagian terberat (26 ribu segitiga, sebagian besar tertutup flask); bila fps kurang di tahap 8, turunkan jadi segi-4 atau hanya di celah antar flask.
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
@@ -118,6 +139,7 @@ Sengaja dibuang (tak terlihat dari 10–60 m): rongga dan pouring cup di pasir, 
 
 - Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
+- Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
 - Dinding, atap, dan tiang gedung: tidak ada di denah, jadi hanya lantai dan garis jalur (tanpa gedung) kecuali ada foto/ukuran.
 
 ## Pertanyaan terbuka

@@ -1,7 +1,7 @@
-// node test/pabrik3d.test.mjs — aturan denah Pabrik 3D (docs/plan-pabrik-3d.md, tahap 1)
+// node test/pabrik3d.test.mjs — aturan Pabrik 3D (docs/plan-pabrik-3d.md): denah (tahap 1), flask (2), jalur dan kereta (3)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { denahMeter, footprints, overlaps, outlineAt, PITCH_M, FLASK_M } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
 import { TOTAL, loopOrder } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
@@ -96,4 +96,27 @@ assert.ok(copeT <= 500 && dragT <= 500, `cope ${copeT}, drag ${dragT} segitiga`)
 const flaskT = (TOTAL * (copeT + dragT + 2 * sandP.tris)) / 1000;
 assert.ok(flaskT <= 80, `${flaskT} ribu segitiga untuk ${TOTAL} flask`);
 
-console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}),`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);
+// ---------- tahap 3: tidak ada flask melayang. Kedua pasang roda drag tiap slot di atas rel jalur atau deck kereta;
+// pengecualian K05 (ditopang mesin Barashi, tahap 5) dan Out line (berdiri di lantai).
+const TR = tracks(D), sup = {};
+for (const f of footprints(D, 0)) sup[f.id] = support(D, TR, f.x, f.z);
+assert.deepEqual(Object.keys(sup).filter((id) => !sup[id] && id !== "K05"), [], "flask tanpa penopang");
+assert.equal(sup.R04, "car:st", "R04 di deck kereta st70");
+for (const r of ["A", "B", "C", "T"]) assert.equal(sup[r + "01"], r, `${r}01 di jalurnya`);
+// deck kereta di posisi diam tidak menabrak flask tetangga (R03/R05 di sebelah kereta st70)
+for (const c of TR.cars) for (const f of footprints(D, 0)) if (Math.abs(f.z - c.rest) < 0.05 && sup[f.id] !== "car:" + c.id)
+  assert.ok(Math.abs(f.x - c.x) >= CAR_HALF + FLASK_M.x / 2 - 0.02, `deck ${c.id} menabrak ${f.id}`);
+// tinggi (GLB, y = atas, 0 = dasar flask): rel jalur dan rel deck = dasar roda drag; atas rol = dasar cope (≤ 4 mm);
+// kaki jalur dan rel kereta di lantai; roda kereta di atas rel kereta
+near(part("trk_rail").hi[1], gear.lo[1]); near(part("car_deck").lo[1], part("trk_rail").lo[1]);
+near(part("trk_roll").hi[1], 0, 0.004); near(part("car_deck").hi[1], 0, 0.004);
+near(part("trk_leg").lo[1], -LINE_Y); near(part("car_rail").lo[1], -LINE_Y); near(part("car_wheel").lo[1], part("car_rail").hi[1]);
+assert.ok(part("car_deck").hi[0] - part("car_deck").lo[0] <= 2 * CAR_HALF + 1e-6, "deck sepanjang CAR_HALF");
+// anggaran jalur ≤ 35 ribu segitiga (rol paling banyak)
+let rolls = 0, legs = 0;
+for (const t of TR.line) { const it = trackItems(t); rolls += it.rolls.length; legs += it.legs.length; assert.ok([...it.rolls, ...it.legs].every((x) => x >= t.a0 && x <= t.a1)); }
+const trackT = (rolls * part("trk_roll").tris + legs * part("trk_leg").tris + TR.line.length * (part("trk_rail").tris + part("trk_frame").tris)
+  + 2 * (part("car_deck").tris + part("car_body").tris + part("car_wheel").tris)) / 1000;
+assert.ok(trackT <= 35, `jalur ${trackT} ribu segitiga`);
+
+console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki),`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

@@ -1,6 +1,7 @@
 // Gerbang kritik Pabrik 3D (docs/plan-pabrik-3d.md): buka index.html di Chrome, pilih menu Pabrik 3D.
 //   node build.mjs && node tools/pabrik.mjs cek/            -> cocokkan 88 nomor dengan peta 2D, lalu gambar tiap sudut dan tahap gerak (cek/p-*.png)
 //   node tools/pabrik.mjs fps [skala layar, bawaan 1.5]      -> fps dan beban CPU/GPU, 1440x810
+//   node tools/pabrik.mjs klik                               -> uji klik flask/mesin/label, tur, putar tangan, tukar, buka-tutup menu (gambar cek/k-*.png)
 // CHROME=... bila Chrome tidak di lokasi standar. ARG="--use-angle=swiftshader" untuk meniru laptop tanpa GPU sama sekali (pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -41,7 +42,58 @@ try {
   console.log(`dimuat ${Date.now() - t0} ms`);
   const P = `document.querySelector(".pabrik").pabrik`, STEP = `state = step(state).state; render();`;
 
-  if (fps) {
+  if (out === "klik") {
+    const ok = (v, what) => { console.log((v ? "ok    " : "GAGAL ") + what); if (!v) process.exitCode = 1; };
+    const shot = async (name) => writeFileSync(join("cek", `k-${name}.png`), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    const mouse = (type, [x, y], extra = {}) => cdp("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !extra.buttons ? "none" : "left", clickCount: 1, ...extra });
+    const click = async (p) => { await mouse("mouseMoved", p); await mouse("mousePressed", p); await mouse("mouseReleased", p); await wait(150); };
+    const key = async (k, code = k) => { await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k], text: k === "Enter" ? "\r" : undefined }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k] }); await wait(150); };
+    const at = (expr) => js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), [x, y] = p.toScreen(...(${expr})); return [x + r.left, y + r.top]; })()`);
+    const flaskAt = (no) => at(`(() => { const q = p.pos.get(${no}).cope; return [q.x, q.y + 0.3, q.z]; })()`), open = () => js(`document.querySelector("dialog[open]")?.id ?? null`), box = (q) => js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await js(`${P}.cam("all", false)`); await wait(400); await shot("semua");
+    const tutup = await js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), T = [...document.querySelectorAll(".pb-tags button")].filter((b) => b.style.visibility !== "hidden").map((b) => [b.textContent, b.getBoundingClientRect()]), out = [];
+      for (const [no, q] of p.pos) for (const dx of [-0.4, 0, 0.4]) for (const dz of [-0.28, 0.28]) { const [x, y] = p.toScreen(q.cope.x + dx, q.cope.y + 0.3, q.cope.z + dz); for (const [t, b] of T) if (x + r.left > b.left && x + r.left < b.right && y + r.top > b.top && y + r.top < b.bottom) out.push(t + " x " + no); } return [...new Set(out)].join(", "); })()`);
+    ok(!tutup, "label tidak menutupi nomor flask di sudut Semua" + (tutup && ": " + tutup));
+    // klik nomor di beberapa tempat denah: popup flask yang sama
+    for (const slot of ["C20", "K02", "F01", "A08"]) {
+      const no = await js(`state.slots.${slot}`), p = await flaskAt(no);
+      await mouse("mouseMoved", p); await wait(250); const tip = await js(`(() => { const t = document.querySelector(".pb-tip"); return t.hidden ? "" : t.textContent; })()`);
+      await click(p); const h = await js(`document.querySelector("#dlg-flask h2").textContent`);
+      ok((await open()) === "dlg-flask" && h === `Flask ${String(no).padStart(2, "0")}` && tip.startsWith(h), `klik flask ${no} di ${slot}: ${h}; keterangan "${tip}"`); await key("Escape");
+    }
+    // mesin: tiap label, dan badan mesin (Mould M/C, hood pouring, kolom Barashi)
+    const n = await js(`document.querySelectorAll(".pb-tags button").length`), seen = [];
+    for (let i = 0; i < n; i++) { const on = await js(`(() => { const b = document.querySelectorAll(".pb-tags button")[${i}]; return b.style.visibility !== "hidden" && (b.focus(), true); })()`); if (!on) continue; await key("Enter"); seen.push(await open()); await key("Escape"); await wait(50); }
+    ok(seen.length === 11 && new Set(seen).size === 10 && seen.every((d) => d?.startsWith("dlg-anim-")), `11 label dengan Enter membuka 10 popup: ${[...new Set(seen)].join(" ").replaceAll("dlg-anim-", "")}`);
+    for (const [name, dlg, view, pt] of [["badan Mould M/C", "mould", "-25, 24, 16, 26, -4", "[p.D.slots.T08.x2, 2.53, p.D.rows.T + 0.95]"], ["kolom Barashi", "barashi", "35, 32, 16, 29, -1", "[p.D.slots.K05.x + 1.25, 2, p.D.slots.K05.z + 0.69]"], ["puller Line B", "tcar", "-35, 32, 17, -32, 0.5", "[p.D.cars.left.x - 1.6, 1, p.D.rows.B + 0.09]"]]) {
+      await js(`${P}.orbit(${view})`); await wait(200); const q = await at(pt), got = await js(`(() => { const r = document.querySelector(".pabrik canvas").getBoundingClientRect(); return ${P}.pick(${q[0]} - r.left, ${q[1]} - r.top); })()`); await click(q); ok((await open()) === "dlg-anim-" + dlg, `klik ${name}: ${await open()} ${JSON.stringify(got)}`); await wait(200); await key("Escape");
+    }
+    // putar tangan tidak dianggap klik, dan menghentikan tur
+    await js(`${P}.cam("all", false)`); await wait(200); await click(await box('[data-tour="play"]')); await wait(900); await shot("tur1");
+    ok(await js(`!document.querySelector(".pb-stop").hidden && document.querySelector("[data-pb-name]").textContent === "Mould M/C"`), "tur mulai di Mould M/C");
+    const c0 = await js(`${P}.camera.position.toArray()`), m0 = [800, 520]; await mouse("mousePressed", m0); for (let i = 1; i <= 6; i++) await mouse("mouseMoved", [800 + i * 25, 520], { buttons: 1 }); await mouse("mouseReleased", [950, 520]); await wait(200);
+    ok((await open()) === null && (await js(`${P}.camera.position.toArray()`)).some((v, i) => Math.abs(v - c0[i]) > 0.5) && (await js(`document.querySelector('[data-tour="play"]').getAttribute("aria-pressed")`)) === "false", "drag memutar kamera, tidak membuka popup, tur berhenti");
+    const names = []; for (let i = 0; i < 10; i++) { await click(await box('[data-tour="next"]')); await wait(750); names.push(await js(`document.querySelector("[data-pb-name]").textContent`)); if ([6, 7, 8].includes(i)) await shot("tur-" + i); }
+    ok(new Set(names).size === 10, "tur keliling: " + names.join(" > "));
+    await click(await box('[data-tour="detail"]')); ok((await open()) === "dlg-anim-mould", "tombol Buka animasi proses"); await key("Escape");
+    await click(await box('[data-tour="end"]')); ok(await js(`document.querySelector(".pb-stop").hidden && document.querySelector('button[data-cam="all"]').getAttribute("aria-pressed") === "true"`), "akhiri tur kembali ke Semua");
+    // tukar manual: flask NG keluar ke Out line, standby masuk; pabrik mengikuti 2D
+    await js(`(() => { const no = state.slots.C20; state = { ...state, cond: { ...state.cond, [no]: "NG", [state.slots.F01]: "OK" } }; render(); ${P}.orbit(10, 40, 34, 12, 2); window.__t = [no, state.slots.F01]; doSwap(no, "F01"); })()`);
+    await wait(900); await shot("tukar1"); ok(await js(`${P}.hopping()`), "flask melayang saat ditukar"); await wait(1200); await shot("tukar2"); await wait(1600);
+    ok(await js(`(() => { const p = ${P}, [a, b] = window.__t, q = p.pos.get(b).drag, s = p.D.slots.C20; return !p.hopping() && state.slots.C20 === b && Math.hypot(q.x - s.x, q.z - s.z) < 0.01 && p.pos.get(a).drag.y < 0.5; })()`), "sesudah tukar: pengganti di C20, NG di Out line");
+    console.log("pick " + (await js(`(() => { const p = ${P}, t = performance.now(); for (let i = 0; i < 40; i++) p.pick(200 + i * 25, 400); return ((performance.now() - t) / 40).toFixed(2); })()`)) + " ms");
+    // line jalan: takt menghitung mundur, tur pindah sendiri, dan pabrik berhenti digambar di belakang popup animasi
+    await js(`commit(step(state).state, { manual: { running: true, cycle: 48, epoch: now() - 20000 } }); render(); schedule(); document.querySelector('[data-tour="play"]').click()`); await wait(1000); await shot("jalan");
+    ok(await js(`/^2\\d dtk lagi$/.test(document.querySelector("[data-pb-left]").textContent)`), "takt: " + (await js(`document.querySelector("[data-pb-line]").textContent + ", " + document.querySelector("[data-pb-left]").textContent`)));
+    await wait(8800); ok((await js(`document.querySelector("[data-pb-name]").textContent`)) === "Pouring cup", "tur pindah sendiri ke stasiun berikutnya");
+    await js(`document.querySelector('[data-tour="detail"]').click()`); await wait(600); const f0 = await js(`${P}.info().frame`); await wait(700); const f1 = await js(`${P}.info().frame`); await key("Escape"); await wait(800); const f2 = await js(`${P}.info().frame`);
+    ok(f1 === f0 && f2 > f1 + 3, `di belakang popup ${f1 - f0} frame, sesudah ditutup ${f2 - f1} frame`); await js(`document.querySelector('[data-tour="end"]').click()`);
+    // kosong + buka-tutup menu berulang
+    await js(`state = { ...state, kosong: [state.slots.A05, state.slots.A06, state.slots.C05] }; render(); ${P}.orbit(10, 38, 15, -24, -1)`); await wait(300); await shot("kosong"); await js(`document.querySelector(".pb-legend").open = true`); await wait(100); await shot("legenda");
+    for (let i = 0; i < 6; i++) { await js(`document.querySelector('[data-view="${i % 2 ? "pabrik" : "top"}"]').click()`); await wait(120); }
+    ok(await js(`document.querySelectorAll(".pb-tags button").length === ${n} && !document.querySelector(".pabrik").hidden && ${P}.pos.size === 88`), "buka-tutup menu 3x: label tidak berlipat, 88 flask");
+    for (const [w, h] of [[1280, 640], [900, 600]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`document.querySelector(".pb-legend").open = false; document.querySelector('button[data-cam="all"]').click()`); await wait(900); await click(await box('[data-tour="next"]')); await wait(900); await shot(`layar-${w}`); await click(await box('[data-tour="end"]')); }
+  } else if (fps) {
     const gpu = await js(`(() => { const g = ${P}.renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })()`);
     console.log("GPU:", gpu);
     for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))

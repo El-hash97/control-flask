@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, machinePose, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
@@ -234,4 +234,18 @@ const sw = { ...st4, outline: [...st4.outline].reverse() };
 assert.equal(flowOf(D, st4, sw), null, "edit/tukar bukan aliran");
 assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt bukan aliran");
 
+// ---------- tahap 7: antarmuka
+{ const ST = stations(D), html = readFileSync(new URL("../build.mjs", import.meta.url), "utf8");
+  assert.equal(new Set(ST.map((s) => s.key)).size, 10, "10 stasiun");
+  for (const s of ST) assert.ok(html.includes(`  ${s.key}: animDlg("${s.key}"`), `${s.key} punya popup`);
+  // label tidak tertanam di mesinnya: di atas semua bagian diam dalam 0,6 m dari titik label
+  for (const s of ST) for (const [name, x, y, z] of s.tags) for (const [, k, b] of solid) assert.ok(!(b[0] < x + 0.1 && b[1] > x - 0.1 && b[4] < z + 0.1 && b[5] > z - 0.1 && b[3] > y), `label ${name} di dalam ${k} (puncak ${b[3].toFixed(2)})`);
+  const tri = [[0, 0, 0, 2, 0, 0, 0, 2, 0], [0, 1, 2]];
+  assert.deepEqual(rayTris(...tri, [0.5, 0.5, 3], [0, 0, -1]), [3, 0]); assert.equal(rayTris(...tri, [1.5, 1.5, 3], [0, 0, -1])[1], -1, "di luar segitiga"); assert.equal(rayTris(...tri, [0.5, 0.5, -3], [0, 0, -1])[1], -1, "di belakang");
+  const f = { x: 5, y: 0.7, z: -4 };
+  assert.ok(Math.abs(rayFlask(f, [5.2, 10, -4.1], [1e-9, -1, 1e-9]) - (10 - 0.7 - HALF_H)) < 1e-6); assert.equal(rayFlask(f, [7, 10, -4], [1e-9, -1, 1e-9]), Infinity);
+  const a = slotPose(D, "C10"), b = slotPose(D, "F01");
+  samePose(hopPose(a, b, 0), a, "tukar mulai"); samePose(hopPose(a, b, 1), b, "tukar selesai");
+  for (let k = 0; k < 1; k += 0.01) { const p = hopPose(a, b, k), q = hopPose(a, b, k + 0.01); if (Math.abs(p.drag.x - q.drag.x) > 1e-6) assert.ok(p.drag.y > LINE_Y + 2 * HALF_H + 1, "flask melayang di atas flask lain saat bergeser"); }
+}
 console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki), mesin ${(meshT / 1000).toFixed(1)} ribu,`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

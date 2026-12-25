@@ -222,7 +222,36 @@ Kritik dan perbaikan:
 | Rel gantry Barashi terlalu pendek untuk memindahkan cope satu pitch | Gantry diperlebar 2 m ke arah line atas (perkiraan) |
 | Aliran logam tidak terlihat dari samping | Dua bidang bersilang |
 
+## Hasil tahap 7: antarmuka (2026-12-25)
+
+- **Klik.** Flask → popup flask yang sama dengan peta 2D (termasuk tombol tukar); mesin → popup animasi prosesnya. Arahkan mouse untuk membaca keterangan. Geser > 6 px dihitung memutar kamera, bukan klik. Uji sinar ditulis sendiri (`rayTris`, `rayFlask`) karena bundel three.js tidak memuat `Raycaster`; 0,35 ms per klik.
+- **Label stasiun** melayang di atas mesin: 11 tombol HTML (bisa dengan Tab dan Enter), menggantikan nama di lantai yang tertutup hood. Digeser hanya saat kamera bergerak; yang bertumpuk naik satu baris.
+- **Tur** 10 stasiun urut perjalanan flask, pindah tiap 9 detik dan berulang. Teksnya dua kalimat pertama popup mesin itu, jadi satu sumber. Tur menunggu saat popup terbuka dan berhenti saat kamera diputar tangan.
+- **Penunjuk takt**: line aktif, hitungan, detik tersisa, dan bar; diperbarui 4× per detik, bukan tiap frame.
+- **Legenda** warna flask, plat nomor, dan lantai. **KOSONG** tertulis di plat nomor flask dandori.
+- **Tukar manual**: flask NG diangkat ke Out line, lalu penggantinya masuk. Berlaku juga untuk flask yang dipindah lewat Pengaturan.
+- **Hemat**: pabrik tidak digambar selama popup animasi terbuka.
+- Belum: label lot Shikake belum digambar di 3D (terbaca di keterangan flask). Menu yang dibuka saat line berhenti baru bergerak di takt pertama sesudah line jalan.
+
+Cek otomatis dengan mouse dan keyboard sungguhan: `node tools/pabrik.mjs klik`.
+
+| Diukur bergantian, 1440 × 810, Intel UHD | Tahap 6 | Tahap 7 |
+|---|---|---|
+| Semua: pixelRatio 1 / 1,5 | 3,7 / 5,2 ms per frame | 3,3 / 5,9 ms per frame |
+| Dekat: pixelRatio 1 / 1,5 | 4,2 / 6,0 ms per frame | 3,6 / 5,9 ms per frame |
+| Draw call / segitiga | 72 / 124 ribu | 72 / 124 ribu |
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| Label Pouring Line B menutupi flask Line A, lalu flask Cooling | Dipindah ke ujung kanan line; ada cek otomatis label × nomor flask |
+| Teks panel tur terlalu kecil di layar kecil | Panel tidak ikut mengecil bersama peta |
+| Tombol "Semua" tetap menyala padahal kamera sudah pindah | Tombol kamera padam saat tur atau putar tangan |
+| Sesudah tukar, mesin melompat ke akhir takt | Titik takt dipertahankan saat hanya flask yang berpindah |
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
+
+- Tukar manual (tahap 7): flask digambar melayang 2,4 m di atas line tanpa alat angkat; alat sebenarnya (hoist atau forklift) belum diketahui.
 
 - Gerak (tahap 6): F/Closing dan pembalik cope bekerja di awal takt; gantry Barashi yang sama memisahkan cope di T11 dan mengangkat flask dari K05; pasir jatuh ke grating lalu hilang.
 

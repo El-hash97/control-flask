@@ -428,7 +428,31 @@ body[data-view="top"] .cam3d, body[data-view="top"] .cam3d-hint { display: none;
 /* Pabrik 3D (src/pabrik3d.mjs): kanvas three.js menggantikan peta dan konsol; KPI dan tombol tetap di atasnya */
 body[data-view="pabrik"] :is(.map, .stage) { display: none; }
 .pabrik { position: absolute; inset: 0; } .pabrik canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } .pabrik canvas:active { cursor: grabbing; }
-.pabrik p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); } .pabrik p[hidden] { display: none; }
+.pabrik > p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); } .pabrik > p[hidden] { display: none; }
+/* label stasiun melayang: digeser lewat transform hanya saat kamera bergerak; garis ke mesin (--stem) bila bertumpuk */
+.pb-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pb-tags button { position: absolute; top: 0; left: 0; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); color: var(--forest-ink);
+  font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: auto; }
+.pb-tags button::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: var(--stem, 0); background: var(--forest-ink); opacity: .5; pointer-events: none; }
+.pb-tags button:is(:hover, :focus-visible) { background: var(--forest); color: var(--oat-2); z-index: 1; }
+.pb-tip { position: absolute; top: 0; left: 0; max-width: 300px; padding: 6px 10px; border-radius: 8px; background: var(--forest-ink); color: var(--oat-2); font-size: 13px; line-height: 18px; pointer-events: none; }
+.pb-tip[hidden], .pb-stop[hidden] { display: none; }
+/* panel kiri bawah: takt, tur, legenda */
+.pb-panel { position: absolute; left: 20px; bottom: 12px; width: 320px; max-width: calc(100vw - 40px); display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card);
+  box-shadow: 0 2px 8px rgba(20,53,38,.1); }
+.pb-takt { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .pb-takt span { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pb-takt > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.pb-takt i i { display: block; height: 100%; background: var(--forest); transform: scaleX(0); transform-origin: left; } .pb-panel[data-run="false"] .pb-takt i i { background: var(--oat-5); }
+.pb-tour, .pb-stop { display: grid; gap: 12px; } .pb-stop > div, .pb-tour > div:last-child { display: flex; gap: 8px; }
+.pb-stop h3 { margin: 0; font-size: 16px; line-height: 22px; } .pb-stop small { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pb-stop p { margin: -6px 0 0; color: var(--text-2); font-size: 13px; line-height: 19px; }
+.pb-tour button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--hair-strong); border-radius: 8px; background: none; font-size: 13px; }
+.pb-tour button:hover { background: var(--raised); } .pb-tour [data-tour="play"] { flex: 1; font-weight: 600; } .pb-tour .icon { width: 16px; height: 16px; }
+.pb-tour [aria-pressed="true"] .icon:first-child, .pb-tour [aria-pressed="false"] .icon:nth-child(2) { display: none; }
+.pb-tour .pb-main { background: var(--forest); border-color: var(--forest); color: var(--oat-2); font-weight: 600; } .pb-tour .pb-main:hover { background: var(--forest-2); }
+.pb-legend summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+.pb-legend ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.pb-legend li { display: flex; align-items: center; gap: 8px; } .pb-legend li::before { content: ""; width: 16px; height: 12px; border: 1px solid var(--hair-strong); border-radius: 3px; background: var(--c); }
 body[data-view="iso"] .map { cursor: grab; }
 .map.orbiting { cursor: grabbing; }
 .cam3d-hint { position: absolute; right: 20px; bottom: 12px; margin: 0; padding: 4px 10px; border-radius: 999px; background: rgba(247,242,232,.9);

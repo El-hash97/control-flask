@@ -301,6 +301,8 @@ const svgIcon = (body) => `<svg class="icon" viewBox="0 0 24 24" width="18" heig
 const ICON = {
   pause: svgIcon('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>'),
   play: svgIcon('<path d="M6 3l14 9-14 9V3z"/>'),
+  prev: svgIcon('<path d="M15 18l-6-6 6-6"/>'),
+  next: svgIcon('<path d="M9 18l6-6-6-6"/>'),
   settings: svgIcon('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
   alert: svgIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
   rotate: svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
@@ -361,8 +363,19 @@ ${read("./src/style.css")}</style></head>
       </div>
     </section>
   </div>
-  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p></div>
-  <p class="cam3d-hint" aria-hidden="true">Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
+  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p>
+    <div class="pb-tags" role="group" aria-label="Stasiun di pabrik"></div>
+    <div class="pb-tip" aria-hidden="true" hidden></div>
+    <section class="pb-panel" aria-label="Takt, tur, dan legenda">
+      <div class="pb-takt"><b data-pb-line></b><span data-pb-left></span><i aria-hidden="true"><i data-pb-bar></i></i></div>
+      <div class="pb-tour">
+        <div class="pb-stop" hidden><h3 aria-live="polite"><small data-pb-no></small> <span data-pb-name></span></h3><p data-pb-text></p>
+          <div><button type="button" data-tour="detail" class="pb-main">Buka animasi proses</button><button type="button" data-tour="end">Akhiri tur</button></div></div>
+        <div><button type="button" data-tour="prev" aria-label="Stasiun sebelumnya">${ICON.prev}</button><button type="button" data-tour="play" aria-pressed="false">${ICON.play}${ICON.pause}<span>Tur pabrik</span></button><button type="button" data-tour="next" aria-label="Stasiun berikutnya">${ICON.next}</button></div>
+      </div>
+      <details class="pb-legend"><summary>Legenda</summary><ul>${[["#b9bcbe", "Flask di line, OK"], ["#f2462e", "NG (per cope / drag)"], ["#cbe0cb", "Full out (standby)"], ["#f4dba6", "Out line (perbaikan)"], ["#fcd34d", "Plat nomor: shoot ≥ 900"], ["#f87171", "Plat nomor: shoot ≥ 1000"], ["#143526", "Plat KOSONG: tanpa pasir (dandori)"], ["#9dbb9f", "Lantai: line yang sedang diisi"]].map(([k, t]) => `<li style="--c:${k}">${t}</li>`).join("")}</ul></details>
+    </section></div>
+  <p class="cam3d-hint" aria-hidden="true">Klik flask atau mesin: detail · Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     ${[["inline", "Inline"], ["ok", "OK"], ["ng", "NG"], ["fullout", "Full out"], ["outline", "Out line"]].map(([key, label]) =>

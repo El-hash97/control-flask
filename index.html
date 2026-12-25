@@ -540,7 +540,31 @@ body[data-view="top"] .cam3d, body[data-view="top"] .cam3d-hint { display: none;
 /* Pabrik 3D (src/pabrik3d.mjs): kanvas three.js menggantikan peta dan konsol; KPI dan tombol tetap di atasnya */
 body[data-view="pabrik"] :is(.map, .stage) { display: none; }
 .pabrik { position: absolute; inset: 0; } .pabrik canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } .pabrik canvas:active { cursor: grabbing; }
-.pabrik p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); } .pabrik p[hidden] { display: none; }
+.pabrik > p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); } .pabrik > p[hidden] { display: none; }
+/* label stasiun melayang: digeser lewat transform hanya saat kamera bergerak; garis ke mesin (--stem) bila bertumpuk */
+.pb-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pb-tags button { position: absolute; top: 0; left: 0; height: 26px; padding: 0 10px; border: 1px solid var(--hair-strong); border-radius: 8px; background: var(--card); color: var(--forest-ink);
+  font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: auto; }
+.pb-tags button::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: var(--stem, 0); background: var(--forest-ink); opacity: .5; pointer-events: none; }
+.pb-tags button:is(:hover, :focus-visible) { background: var(--forest); color: var(--oat-2); z-index: 1; }
+.pb-tip { position: absolute; top: 0; left: 0; max-width: 300px; padding: 6px 10px; border-radius: 8px; background: var(--forest-ink); color: var(--oat-2); font-size: 13px; line-height: 18px; pointer-events: none; }
+.pb-tip[hidden], .pb-stop[hidden] { display: none; }
+/* panel kiri bawah: takt, tur, legenda */
+.pb-panel { position: absolute; left: 20px; bottom: 12px; width: 320px; max-width: calc(100vw - 40px); display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 16px; background: var(--card);
+  box-shadow: 0 2px 8px rgba(20,53,38,.1); }
+.pb-takt { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .pb-takt span { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pb-takt > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.pb-takt i i { display: block; height: 100%; background: var(--forest); transform: scaleX(0); transform-origin: left; } .pb-panel[data-run="false"] .pb-takt i i { background: var(--oat-5); }
+.pb-tour, .pb-stop { display: grid; gap: 12px; } .pb-stop > div, .pb-tour > div:last-child { display: flex; gap: 8px; }
+.pb-stop h3 { margin: 0; font-size: 16px; line-height: 22px; } .pb-stop small { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pb-stop p { margin: -6px 0 0; color: var(--text-2); font-size: 13px; line-height: 19px; }
+.pb-tour button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--hair-strong); border-radius: 8px; background: none; font-size: 13px; }
+.pb-tour button:hover { background: var(--raised); } .pb-tour [data-tour="play"] { flex: 1; font-weight: 600; } .pb-tour .icon { width: 16px; height: 16px; }
+.pb-tour [aria-pressed="true"] .icon:first-child, .pb-tour [aria-pressed="false"] .icon:nth-child(2) { display: none; }
+.pb-tour .pb-main { background: var(--forest); border-color: var(--forest); color: var(--oat-2); font-weight: 600; } .pb-tour .pb-main:hover { background: var(--forest-2); }
+.pb-legend summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+.pb-legend ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.pb-legend li { display: flex; align-items: center; gap: 8px; } .pb-legend li::before { content: ""; width: 16px; height: 12px; border: 1px solid var(--hair-strong); border-radius: 3px; background: var(--c); }
 body[data-view="iso"] .map { cursor: grab; }
 .map.orbiting { cursor: grabbing; }
 .cam3d-hint { position: absolute; right: 20px; bottom: 12px; margin: 0; padding: 4px 10px; border-radius: 999px; background: rgba(247,242,232,.9);
@@ -714,8 +738,19 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
       </div>
     </section>
   </div>
-  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p></div>
-  <p class="cam3d-hint" aria-hidden="true">Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
+  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p>
+    <div class="pb-tags" role="group" aria-label="Stasiun di pabrik"></div>
+    <div class="pb-tip" aria-hidden="true" hidden></div>
+    <section class="pb-panel" aria-label="Takt, tur, dan legenda">
+      <div class="pb-takt"><b data-pb-line></b><span data-pb-left></span><i aria-hidden="true"><i data-pb-bar></i></i></div>
+      <div class="pb-tour">
+        <div class="pb-stop" hidden><h3 aria-live="polite"><small data-pb-no></small> <span data-pb-name></span></h3><p data-pb-text></p>
+          <div><button type="button" data-tour="detail" class="pb-main">Buka animasi proses</button><button type="button" data-tour="end">Akhiri tur</button></div></div>
+        <div><button type="button" data-tour="prev" aria-label="Stasiun sebelumnya"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" data-tour="play" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l14 9-14 9V3z"/></svg><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span>Tur pabrik</span></button><button type="button" data-tour="next" aria-label="Stasiun berikutnya"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      </div>
+      <details class="pb-legend"><summary>Legenda</summary><ul><li style="--c:#b9bcbe">Flask di line, OK</li><li style="--c:#f2462e">NG (per cope / drag)</li><li style="--c:#cbe0cb">Full out (standby)</li><li style="--c:#f4dba6">Out line (perbaikan)</li><li style="--c:#fcd34d">Plat nomor: shoot ≥ 900</li><li style="--c:#f87171">Plat nomor: shoot ≥ 1000</li><li style="--c:#143526">Plat KOSONG: tanpa pasir (dandori)</li><li style="--c:#9dbb9f">Lantai: line yang sedang diisi</li></ul></details>
+    </section></div>
+  <p class="cam3d-hint" aria-hidden="true">Klik flask atau mesin: detail · Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
     <button class="kpi" data-kpi="inline" aria-describedby="sub-inline">
@@ -1079,7 +1114,7 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
 <script>
 const LAYOUT = {"source":"Maping Flask.xls (shape positions, points)","slots":[{"id":"A01","area":"A","x":116.2,"y":199.6,"no":2},{"id":"A02","area":"A","x":164.8,"y":199.6,"no":66},{"id":"A03","area":"A","x":216.8,"y":199.6,"no":19},{"id":"A04","area":"A","x":264.8,"y":199.6,"no":5},{"id":"A05","area":"A","x":316.8,"y":199.6,"no":83},{"id":"A06","area":"A","x":366.9,"y":199.6,"no":76},{"id":"A07","area":"A","x":420.8,"y":199.6,"no":44},{"id":"A08","area":"A","x":470.9,"y":199.6,"no":77},{"id":"A09","area":"A","x":523,"y":199.6,"no":27},{"id":"A10","area":"A","x":568.8,"y":199.6,"no":10},{"id":"A11","area":"A","x":620.8,"y":199.6,"no":75},{"id":"A12","area":"A","x":672.8,"y":199.6,"no":15},{"id":"A13","area":"A","x":724.8,"y":199.6,"no":28},{"id":"A14","area":"A","x":772.8,"y":200.5,"no":54},{"id":"A15","area":"A","x":824.8,"y":200.5,"no":55},{"id":"B01","area":"B","x":116.2,"y":351.6,"no":24},{"id":"B02","area":"B","x":168.2,"y":351.6,"no":79},{"id":"B03","area":"B","x":216.8,"y":351.6,"no":18},{"id":"B04","area":"B","x":268.8,"y":351.6,"no":21},{"id":"B05","area":"B","x":316.8,"y":351.6,"no":12},{"id":"B06","area":"B","x":366.9,"y":351.6,"no":31},{"id":"B07","area":"B","x":420.8,"y":351.6,"no":42},{"id":"B08","area":"B","x":470.9,"y":351.6,"no":1},{"id":"B09","area":"B","x":523,"y":351.6,"no":7},{"id":"B10","area":"B","x":568.8,"y":351.6,"no":48},{"id":"B11","area":"B","x":620.8,"y":351.6,"no":6},{"id":"B12","area":"B","x":672.8,"y":351.6,"no":52},{"id":"B13","area":"B","x":720.8,"y":352.5,"no":61},{"id":"B14","area":"B","x":772.8,"y":352.5,"no":23},{"id":"B15","area":"B","x":824.8,"y":352.5,"no":49},{"id":"C01","area":"C","x":116.2,"y":471.9,"no":50},{"id":"C02","area":"C","x":164.8,"y":471.9,"no":53},{"id":"C03","area":"C","x":216.8,"y":471.9,"no":11},{"id":"C04","area":"C","x":272.2,"y":471.9,"no":8},{"id":"C05","area":"C","x":324.2,"y":471.9,"no":33},{"id":"C06","area":"C","x":376.2,"y":471.9,"no":63},{"id":"C07","area":"C","x":428.2,"y":471.9,"no":80},{"id":"C08","area":"C","x":476.8,"y":471.9,"no":65},{"id":"C09","area":"C","x":532.2,"y":471.9,"no":47},{"id":"C10","area":"C","x":576.8,"y":471.9,"no":9},{"id":"C11","area":"C","x":628.8,"y":471.9,"no":36},{"id":"C12","area":"C","x":679,"y":471.9,"no":45},{"id":"C13","area":"C","x":731,"y":471.9,"no":82},{"id":"C14","area":"C","x":783,"y":471.9,"no":58},{"id":"C15","area":"C","x":835,"y":471.9,"no":62},{"id":"C16","area":"C","x":880.8,"y":471.9,"no":30},{"id":"C17","area":"C","x":932.8,"y":471.9,"no":78},{"id":"C18","area":"C","x":984.8,"y":471.9,"no":35},{"id":"C19","area":"C","x":1032.8,"y":472.6,"no":46},{"id":"C20","area":"C","x":1084.8,"y":472.6,"no":73},{"id":"C21","area":"C","x":1136.8,"y":472.6,"no":85},{"id":"C22","area":"C","x":1182.2,"y":471.9,"no":68},{"id":"C23","area":"C","x":1236.5,"y":471.9,"no":57},{"id":"C24","area":"C","x":1286.2,"y":471.9,"no":38},{"id":"C25","area":"C","x":1340.5,"y":471.9,"no":71},{"id":"C26","area":"C","x":1390.2,"y":471.9,"no":88},{"id":"C27","area":"C","x":1442.2,"y":471.9,"no":22},{"id":"C28","area":"C","x":1494.2,"y":471.9,"no":86},{"id":"C29","area":"C","x":1546.2,"y":471.9,"no":87},{"id":"C30","area":"C","x":1598.2,"y":471.9,"no":3},{"id":"C31","area":"C","x":1650.2,"y":471.9,"no":51},{"id":"R01","area":"R","x":1712.2,"y":456.5,"no":69},{"id":"R02","area":"R","x":1754.2,"y":471.9,"no":64},{"id":"R03","area":"R","x":1802.8,"y":471.9,"no":17},{"id":"R04","area":"R","x":1858.2,"y":471.9,"no":70},{"id":"R05","area":"R","x":1906.8,"y":471.9,"no":60},{"id":"R06","area":"R","x":1958.8,"y":471.9,"no":81},{"id":"K01","area":"K","x":1958.8,"y":433.9,"no":67},{"id":"K02","area":"K","x":1958.8,"y":395.9,"no":84},{"id":"K03","area":"K","x":1962.2,"y":319.9,"no":14},{"id":"K04","area":"K","x":1962.2,"y":281.9,"no":39},{"id":"K05","area":"K","x":2008.2,"y":305.8,"no":43},{"id":"F01","area":"F","x":1750.5,"y":518.1,"no":32},{"id":"F02","area":"F","x":1802.8,"y":518.1,"no":41},{"id":"F03","area":"F","x":1910.2,"y":518.1,"no":null},{"id":"T01","area":"T","x":944.8,"y":234,"no":13,"x2":1000.1},{"id":"T02","area":"T","x":1055.1,"y":234,"no":4,"x2":1106.3},{"id":"T03","area":"T","x":1160.1,"y":234,"no":25,"x2":1207.4},{"id":"T04","area":"T","x":1265.2,"y":234,"no":26,"x2":1315.2},{"id":"T05","area":"T","x":1370.2,"y":234,"no":29,"x2":1421},{"id":"T06","area":"T","x":1470,"y":234,"no":40,"x2":1522.8},{"id":"T07","area":"T","x":1575,"y":234,"no":56,"x2":1627.6},{"id":"T08","area":"T","x":1684.8,"y":234,"no":74,"x2":1732.6},{"id":"T09","area":"T","x":1785,"y":234,"no":16,"x2":1837.7},{"id":"T10","area":"T","x":1890.2,"y":234,"no":20,"x2":1946.2},{"id":"T11","area":"T","x":1995.2,"y":234,"no":37}],"labels":[{"text":"F/ Closing","x":966.5,"y":209.4},{"text":"C/S Jig","x":1064,"y":209.2},{"text":"V/ Check","x":1172.2,"y":209.2},{"text":"S/ Cutter","x":1269.7,"y":209.2},{"text":"Drill","x":1368.9,"y":209.4},{"text":"Pouring cup","x":1468.7,"y":209.2},{"text":"Mould M/C","x":1706.5,"y":209.4},{"text":"Pouring Line B","x":476.9,"y":308.2},{"text":"Pouring Line A","x":476.9,"y":238.5},{"text":"Cooling Area","x":914.9,"y":429.7}],"cars":{"left":{"x":63.25,"y0":133.5,"y1":500.5,"y":403.5},"mid":{"x":880.25,"y0":139.5,"y1":372.5,"y":242.5},"st70":{"x":1859,"y0":445,"y1":581,"y":471.5}},"fullOutTrack":{"y":515.5,"x0":1718.5,"x1":1945},"dashedBox":{"x":1708,"y":427.5,"w":287.5,"h":160.5},"outline":[34,59,72],"condSource":"Sheet Pengecekan Bibir Flask, Red Shift 05 November 2026 (X dan segitiga = NG; nomor ganda NG bila salah satu NG)","cond":{"4":{"drag":"NG","cope":"NG"},"6":{"drag":"NG","cope":"NG"},"8":{"drag":"NG","cope":"NG"},"11":{"drag":"NG","cope":"NG"},"14":{"drag":"NG","cope":"NG"},"15":{"drag":"NG","cope":"NG"},"17":{"drag":"NG","cope":"NG"},"20":{"drag":"NG","cope":"NG"},"23":{"drag":"NG","cope":"NG"},"26":{"drag":"NG","cope":"NG"},"28":{"drag":"NG","cope":"NG"},"34":{"drag":"NG","cope":"NG"},"37":{"drag":"NG","cope":"NG"},"39":{"drag":"NG","cope":"NG"},"40":{"drag":"NG","cope":"NG"},"42":{"drag":"NG","cope":"NG"},"45":{"drag":"NG","cope":"NG"},"47":{"drag":"NG","cope":"NG"},"48":{"drag":"NG","cope":"NG"},"50":{"drag":"NG","cope":"NG"},"53":{"drag":"NG","cope":"NG"},"54":{"drag":"NG","cope":"NG"},"55":{"drag":"NG","cope":"NG"},"56":{"drag":"NG","cope":"NG"},"59":{"drag":"NG","cope":"NG"},"60":{"drag":"NG","cope":"NG"},"64":{"drag":"NG","cope":"NG"},"67":{"drag":"NG","cope":"NG"},"70":{"drag":"NG","cope":"NG"},"72":{"drag":"NG","cope":"NG"},"76":{"drag":"NG","cope":"NG"},"77":{"drag":"NG","cope":"NG"},"79":{"drag":"NG","cope":"NG"},"81":{"drag":"NG","cope":"NG"},"82":{"drag":"NG","cope":"NG"},"83":{"drag":"NG","cope":"NG"},"84":{"drag":"NG","cope":"NG"}}};
 const G = {"W":1920,"H":950,"box":{"w":50,"h":42},"slots":{"A01":{"x":91.4,"y":149.2,"label":"Pouring Line A, slot 1"},"A02":{"x":139.5,"y":149.2,"label":"Pouring Line A, slot 2"},"A03":{"x":187.6,"y":149.2,"label":"Pouring Line A, slot 3"},"A04":{"x":235.7,"y":149.2,"label":"Pouring Line A, slot 4"},"A05":{"x":283.7,"y":149.2,"label":"Pouring Line A, slot 5"},"A06":{"x":331.8,"y":149.2,"label":"Pouring Line A, slot 6"},"A07":{"x":379.9,"y":149.2,"label":"Pouring Line A, slot 7"},"A08":{"x":428,"y":149.2,"label":"Pouring Line A, slot 8"},"A09":{"x":476.1,"y":149.2,"label":"Pouring Line A, slot 9"},"A10":{"x":524.2,"y":149.2,"label":"Pouring Line A, slot 10"},"A11":{"x":572.3,"y":149.2,"label":"Pouring Line A, slot 11"},"A12":{"x":620.3,"y":149.2,"label":"Pouring Line A, slot 12"},"A13":{"x":668.4,"y":149.2,"label":"Pouring Line A, slot 13"},"A14":{"x":716.5,"y":149.2,"label":"Pouring Line A, slot 14"},"A15":{"x":764.6,"y":149.2,"label":"Pouring Line A, slot 15"},"B01":{"x":91.4,"y":453.2,"label":"Pouring Line B, slot 1"},"B02":{"x":139.5,"y":453.2,"label":"Pouring Line B, slot 2"},"B03":{"x":187.6,"y":453.2,"label":"Pouring Line B, slot 3"},"B04":{"x":235.7,"y":453.2,"label":"Pouring Line B, slot 4"},"B05":{"x":283.7,"y":453.2,"label":"Pouring Line B, slot 5"},"B06":{"x":331.8,"y":453.2,"label":"Pouring Line B, slot 6"},"B07":{"x":379.9,"y":453.2,"label":"Pouring Line B, slot 7"},"B08":{"x":428,"y":453.2,"label":"Pouring Line B, slot 8"},"B09":{"x":476.1,"y":453.2,"label":"Pouring Line B, slot 9"},"B10":{"x":524.2,"y":453.2,"label":"Pouring Line B, slot 10"},"B11":{"x":572.3,"y":453.2,"label":"Pouring Line B, slot 11"},"B12":{"x":620.3,"y":453.2,"label":"Pouring Line B, slot 12"},"B13":{"x":668.4,"y":453.2,"label":"Pouring Line B, slot 13"},"B14":{"x":716.5,"y":453.2,"label":"Pouring Line B, slot 14"},"B15":{"x":764.6,"y":453.2,"label":"Pouring Line B, slot 15"},"C01":{"x":91.4,"y":693.8,"label":"Cooling Area, slot 1"},"C02":{"x":140,"y":693.8,"label":"Cooling Area, slot 2"},"C03":{"x":188.6,"y":693.8,"label":"Cooling Area, slot 3"},"C04":{"x":237.1,"y":693.8,"label":"Cooling Area, slot 4"},"C05":{"x":285.7,"y":693.8,"label":"Cooling Area, slot 5"},"C06":{"x":334.3,"y":693.8,"label":"Cooling Area, slot 6"},"C07":{"x":382.9,"y":693.8,"label":"Cooling Area, slot 7"},"C08":{"x":431.4,"y":693.8,"label":"Cooling Area, slot 8"},"C09":{"x":480,"y":693.8,"label":"Cooling Area, slot 9"},"C10":{"x":528.6,"y":693.8,"label":"Cooling Area, slot 10"},"C11":{"x":577.2,"y":693.8,"label":"Cooling Area, slot 11"},"C12":{"x":625.7,"y":693.8,"label":"Cooling Area, slot 12"},"C13":{"x":674.3,"y":693.8,"label":"Cooling Area, slot 13"},"C14":{"x":722.9,"y":693.8,"label":"Cooling Area, slot 14"},"C15":{"x":771.5,"y":693.8,"label":"Cooling Area, slot 15"},"C16":{"x":820,"y":693.8,"label":"Cooling Area, slot 16"},"C17":{"x":868.6,"y":693.8,"label":"Cooling Area, slot 17"},"C18":{"x":917.2,"y":693.8,"label":"Cooling Area, slot 18"},"C19":{"x":965.8,"y":693.8,"label":"Cooling Area, slot 19"},"C20":{"x":1014.4,"y":693.8,"label":"Cooling Area, slot 20"},"C21":{"x":1062.9,"y":693.8,"label":"Cooling Area, slot 21"},"C22":{"x":1111.5,"y":693.8,"label":"Cooling Area, slot 22"},"C23":{"x":1160.1,"y":693.8,"label":"Cooling Area, slot 23"},"C24":{"x":1208.7,"y":693.8,"label":"Cooling Area, slot 24"},"C25":{"x":1257.2,"y":693.8,"label":"Cooling Area, slot 25"},"C26":{"x":1305.8,"y":693.8,"label":"Cooling Area, slot 26"},"C27":{"x":1354.4,"y":693.8,"label":"Cooling Area, slot 27"},"C28":{"x":1403,"y":693.8,"label":"Cooling Area, slot 28"},"C29":{"x":1451.5,"y":693.8,"label":"Cooling Area, slot 29"},"C30":{"x":1500.1,"y":693.8,"label":"Cooling Area, slot 30"},"C31":{"x":1548.7,"y":693.8,"label":"Cooling Area, slot 31"},"R01":{"x":1598.1,"y":693.8,"label":"Area kanan bawah, slot 1"},"R02":{"x":1647.5,"y":693.8,"label":"Area kanan bawah, slot 2"},"R03":{"x":1693.7,"y":693.8,"label":"Area kanan bawah, slot 3"},"R04":{"x":1746.3,"y":693.8,"label":"Stasiun Full out (penukaran NG)"},"R05":{"x":1792.5,"y":693.8,"label":"Area kanan bawah, slot 5"},"R06":{"x":1841.9,"y":693.8,"label":"Area kanan bawah, slot 6"},"K01":{"x":1841.9,"y":643.8,"label":"Barashi, slot 1"},"K02":{"x":1841.9,"y":593.8,"label":"Barashi, slot 2"},"K03":{"x":1841.9,"y":543.8,"label":"Barashi, slot 3"},"K04":{"x":1841.9,"y":493.79999999999995,"label":"Barashi, slot 4"},"K05":{"x":1888.8,"y":518.8,"label":"Barashi · posisi 43"},"F01":{"x":1644,"y":786.2,"label":"Full out, slot 1"},"F02":{"x":1693.7,"y":786.2,"label":"Full out, slot 2"},"F03":{"x":1795.7,"y":786.2,"label":"Full out, slot 3"},"T01":{"x":878.6,"y":301.2,"x2":928.5,"label":"Line atas (cope + drag) · F/Closing, posisi 1"},"T02":{"x":978.4,"y":301.2,"x2":1028.3,"label":"Line atas (cope + drag) · C/S Jig, posisi 2"},"T03":{"x":1078.2,"y":301.2,"x2":1128,"label":"Line atas (cope + drag) · V/Check, posisi 3"},"T04":{"x":1177.9,"y":301.2,"x2":1227.8,"label":"Line atas (cope + drag) · S/Cutter, posisi 4"},"T05":{"x":1277.7,"y":301.2,"x2":1327.6,"label":"Line atas (cope + drag) · Drill, posisi 5"},"T06":{"x":1377.5,"y":301.2,"x2":1427.4,"label":"Line atas (cope + drag) · Pouring cup, posisi 6"},"T07":{"x":1477.3,"y":301.2,"x2":1527.2,"label":"Line atas (cope + drag), posisi 7"},"T08":{"x":1577.1,"y":301.2,"x2":1627,"label":"Line atas (cope + drag) · Mould M/C, posisi 8"},"T09":{"x":1676.8,"y":301.2,"x2":1726.7,"label":"Line atas (cope + drag), posisi 9"},"T10":{"x":1776.6,"y":301.2,"x2":1826.5,"label":"Line atas (cope + drag), posisi 10"},"T11":{"x":1876.4,"y":301.2,"label":"Line atas · titik pisah cope/drag"}},"cars":{"left":{"x":41.1,"y0":17,"y1":751},"mid":{"x":817.2,"y0":29,"y1":495,"rest":301.2},"st":{"x":1747,"y0":640,"y1":912,"rest":693.8,"track":781,"bottom":878}},"rows":{"A":149.2,"B":453.2,"T":301.2,"C":693.8},"outline":{"x0":1000,"y0":756,"x1":1588,"y1":934},"iso":{"m":[0.80128,0.21964,-0.35675,0.49331,360.23213,43.64674],"zk":0.69117,"v":[0.40674,0.91355],"h":16,"az":66,"el":38}};
-const ICON = {"pause":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>","play":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>","settings":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg>","rotate":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>","close":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","video":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/></svg>","cut":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/></svg>","gauge":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/></svg>","sound":"<svg class=\"icon an-on\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.4 18.4a9 9 0 0 0 0-12.8\"/></svg>","mute":"<svg class=\"icon an-off\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg>","top":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/></svg>","pabrik":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 21V9l6 4V9l6 4V4h4l1 17Z\"/><path d=\"M3 21h18\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg>","iso":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>"};
+const ICON = {"pause":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>","play":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>","prev":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 18l-6-6 6-6\"/></svg>","next":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18l6-6-6-6\"/></svg>","settings":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg>","rotate":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>","close":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","video":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/></svg>","cut":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/></svg>","gauge":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/></svg>","sound":"<svg class=\"icon an-on\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.4 18.4a9 9 0 0 0 0-12.8\"/></svg>","mute":"<svg class=\"icon an-off\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z\"/><path d=\"m22 9-6 6\"/><path d=\"m16 9 6 6\"/></svg>","top":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/></svg>","pabrik":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 21V9l6 4V9l6 4V4h4l1 17Z\"/><path d=\"M3 21h18\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/></svg>","iso":"<svg class=\"icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/></svg>"};
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
 const FLASK3D = "<g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5L14.5 -18.4L15 -18.1L15 -14L15 -13.5L14.3 -12.6L13.8 -12.3L13.1 -12.3L1.9 -15.4L1.4 -15.7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M15 -14L15 -13.5L15 -17.7L15 -18.1ZM15 -13.5L14.3 -12.6L14.3 -16.7L15 -17.7ZM14.3 -12.6L13.8 -12.3L13.8 -16.4L14.3 -16.7Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M13.8 -12.3L13.1 -12.3L13.1 -16.4L13.8 -16.4ZM13.1 -12.3L1.9 -15.4L1.9 -19.5L13.1 -16.4Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M1.9 -15.4L1.4 -15.7L1.4 -19.8L1.9 -19.5Z\"/><path class=\"iso-top\" d=\"M14.5 -18.4L15 -18.1L15 -17.7L14.3 -16.7L13.8 -16.4L13.1 -16.4L1.9 -19.5L1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M15 -18.1L15 -17.7L14.3 -16.7L13.8 -16.4L13.1 -16.4L1.9 -19.5L1.4 -19.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M15 -18.1L14.7 -17.7L14 -16.8L13.7 -16.6L13.2 -16.6L2 -19.6L1.4 -19.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M1.4 -19.8L1.4 -20.2L2.2 -21.2L2.6 -21.5L3.3 -21.5L14.5 -18.4L15 -18.1M15 -14L15 -13.5L14.3 -12.6L13.8 -12.3L13.1 -12.3L1.9 -15.4L1.4 -15.7M15 -18.1L15 -14M1.4 -19.8L1.4 -15.7\"/></g><g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3L25.1 -16.6L26.2 -16.1L26.7 -15.3L26.7 -4.2L26.5 -3.4L13.6 14.4L12.8 15L11.5 15.3L10.1 15.2L-25.1 5.5L-26.2 5L-26.7 4.2Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M26.7 -4.2L26.5 -3.4L26.5 -14.4L26.7 -15.3ZM26.5 -3.4L13.6 14.4L13.6 3.3L26.5 -14.4ZM13.6 14.4L12.8 15L12.8 4L13.6 3.3Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M12.8 15L11.5 15.3L11.5 4.3L12.8 4Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M11.5 15.3L10.1 15.2L10.1 4.1L11.5 4.3ZM10.1 15.2L-25.1 5.5L-25.1 -5.5L10.1 4.1Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-25.1 5.5L-26.2 5L-26.2 -6.1L-25.1 -5.5ZM-26.2 5L-26.7 4.2L-26.7 -6.8L-26.2 -6.1Z\"/><path class=\"iso-top\" d=\"M25.1 -16.6L26.2 -16.1L26.7 -15.3L26.5 -14.4L13.6 3.3L12.8 4L11.5 4.3L10.1 4.1L-25.1 -5.5L-26.2 -6.1L-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M26.7 -15.3L26.5 -14.4L13.6 3.3L12.8 4L11.5 4.3L10.1 4.1L-25.1 -5.5L-26.2 -6.1L-26.7 -6.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M26.7 -15.3L25.9 -14.5L13.2 3.1L12.4 3.7L11.4 3.9L10.3 3.8L-24.8 -5.8L-25.8 -6.2L-26.7 -6.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-26.7 -6.8L-26.5 -7.7L-13.6 -25.4L-12.8 -26.1L-11.5 -26.4L-10.1 -26.3L25.1 -16.6L26.2 -16.1L26.7 -15.3M26.7 -4.2L26.5 -3.4L13.6 14.4L12.8 15L11.5 15.3L10.1 15.2L-25.1 5.5L-26.2 5L-26.7 4.2M26.7 -15.3L26.7 -4.2M-26.7 -6.8L-26.7 4.2\"/></g><g class=\"iso-solid sand3d\"><path class=\"iso-fill\" d=\"M-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9L21.3 -15.5L22 -15.2L22.3 -14.7L22.3 -14.4L22.2 -13.8L11.5 1L10.9 1.4L10.1 1.6L9.2 1.5L-21.3 -6.8L-22 -7.2L-22.3 -7.7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M22.3 -14.4L22.2 -13.8L22.2 -14.1L22.3 -14.7ZM22.2 -13.8L11.5 1L11.5 0.7L22.2 -14.1ZM11.5 1L10.9 1.4L10.9 1.1L11.5 0.7Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M10.9 1.4L10.1 1.6L10.1 1.3L10.9 1.1Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M10.1 1.6L9.2 1.5L9.2 1.2L10.1 1.3ZM9.2 1.5L-21.3 -6.8L-21.3 -7.1L9.2 1.2Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-21.3 -6.8L-22 -7.2L-22 -7.5L-21.3 -7.1ZM-22 -7.2L-22.3 -7.7L-22.3 -8L-22 -7.5Z\"/><path class=\"iso-top\" d=\"M21.3 -15.5L22 -15.2L22.3 -14.7L22.2 -14.1L11.5 0.7L10.9 1.1L10.1 1.3L9.2 1.2L-21.3 -7.1L-22 -7.5L-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9Z\"/><path class=\"iso-line iso-edge\" data-tone=\"lo\" d=\"M-22.3 -8L-22.2 -8.5L-11.5 -23.3L-10.9 -23.8L-10.1 -24L-9.2 -23.9L21.3 -15.5L22 -15.2L22.3 -14.7M22.3 -14.4L22.2 -13.8L11.5 1L10.9 1.4L10.1 1.6L9.2 1.5L-21.3 -6.8L-22 -7.2L-22.3 -7.7M22.3 -14.7L22.3 -14.4M-22.3 -8L-22.3 -7.7\"/></g><g class=\"iso-solid plate3d\"><path class=\"iso-fill\" d=\"M-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8L14.4 -13.9L15.1 -13.4L15.1 -12.9L15.1 -12.2L9 -3.8L8.3 -3.4L7.2 -3.4L-14.4 -9.4L-15.1 -9.8Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M15.1 -12.9L15.1 -12.2L15.1 -12.8L15.1 -13.4ZM15.1 -12.2L9 -3.8L9 -4.4L15.1 -12.8ZM9 -3.8L8.3 -3.4L8.3 -4L9 -4.4Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M8.3 -3.4L7.2 -3.4L7.2 -4L8.3 -4ZM7.2 -3.4L-14.4 -9.4L-14.4 -9.9L7.2 -4Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-14.4 -9.4L-15.1 -9.8L-15.1 -10.4L-14.4 -9.9Z\"/><path class=\"iso-top\" d=\"M14.4 -13.9L15.1 -13.4L15.1 -12.8L9 -4.4L8.3 -4L7.2 -4L-14.4 -9.9L-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M15.1 -13.4L15.1 -12.8L9 -4.4L8.3 -4L7.2 -4L-14.4 -9.9L-15.1 -10.4\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M15.1 -13.4L14.9 -12.8L8.8 -4.5L8.2 -4.1L7.3 -4.1L-14.3 -10L-15.1 -10.4\"/><path class=\"iso-line iso-edge\" data-tone=\"hi\" d=\"M-15.1 -10.4L-15.1 -11L-9 -19.4L-8.3 -19.8L-7.2 -19.8L14.4 -13.9L15.1 -13.4M15.1 -12.9L15.1 -12.2L9 -3.8L8.3 -3.4L7.2 -3.4L-14.4 -9.4L-15.1 -9.8M15.1 -13.4L15.1 -12.9M-15.1 -10.4L-15.1 -9.8\"/></g><g class=\"iso-dots\" data-tone=\"mid\"><circle cx=\"-11.7\" cy=\"-25.5\" r=\"0.5\"/><circle cx=\"25.2\" cy=\"-15.4\" r=\"0.5\"/><circle cx=\"-25.2\" cy=\"-6.7\" r=\"0.5\"/><circle cx=\"11.7\" cy=\"3.4\" r=\"0.5\"/></g><text data-no=\"1\" class=\"iso-face-text\" data-tone=\"hi\" transform=\"matrix(0.801 0.22 -0.357 0.493 0 -11.888)\" font-size=\"15\" text-anchor=\"middle\">00</text><g class=\"iso-solid frame3d\"><path class=\"iso-fill\" d=\"M-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2L-1.9 4.3L-1.4 4.6L-1.4 8.7L-1.4 9.2L-2.2 10.1L-2.6 10.4L-3.3 10.4L-14.5 7.3L-15 7Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M-1.4 8.7L-1.4 9.2L-1.4 5L-1.4 4.6ZM-1.4 9.2L-2.2 10.1L-2.2 6L-1.4 5ZM-2.2 10.1L-2.6 10.4L-2.6 6.3L-2.2 6Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M-2.6 10.4L-3.3 10.4L-3.3 6.3L-2.6 6.3ZM-3.3 10.4L-14.5 7.3L-14.5 3.2L-3.3 6.3Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-14.5 7.3L-15 7L-15 2.9L-14.5 3.2Z\"/><path class=\"iso-top\" d=\"M-1.9 4.3L-1.4 4.6L-1.4 5L-2.2 6L-2.6 6.3L-3.3 6.3L-14.5 3.2L-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M-1.4 4.6L-1.4 5L-2.2 6L-2.6 6.3L-3.3 6.3L-14.5 3.2L-15 2.9\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M-1.4 4.6L-1.7 5L-2.4 5.9L-2.7 6.1L-3.3 6.1L-14.4 3.1L-15 2.9\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-15 2.9L-15 2.5L-14.3 1.5L-13.8 1.2L-13.1 1.2L-1.9 4.3L-1.4 4.6M-1.4 8.7L-1.4 9.2L-2.2 10.1L-2.6 10.4L-3.3 10.4L-14.5 7.3L-15 7M-1.4 4.6L-1.4 8.7M-15 2.9L-15 7\"/></g>";
 const CAR3D = "<g class=\"iso-solid\"><path class=\"iso-fill\" d=\"M1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3L20.1 -22.1L20.8 -21.6L20.8 -14.7L20.8 -14.1L19 -11.6L18.3 -11.2L17.2 -11.2L2 -15.4L1.3 -15.9Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M20.8 -14.7L20.8 -14.1L20.8 -21L20.8 -21.6ZM20.8 -14.1L19 -11.6L19 -18.6L20.8 -21ZM19 -11.6L18.3 -11.2L18.3 -18.1L19 -18.6Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M18.3 -11.2L17.2 -11.2L17.2 -18.1L18.3 -18.1ZM17.2 -11.2L2 -15.4L2 -22.3L17.2 -18.1Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M2 -15.4L1.3 -15.9L1.3 -22.8L2 -22.3Z\"/><path class=\"iso-top\" d=\"M20.1 -22.1L20.8 -21.6L20.8 -21L19 -18.6L18.3 -18.1L17.2 -18.1L2 -22.3L1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M20.8 -21.6L20.8 -21L19 -18.6L18.3 -18.1L17.2 -18.1L2 -22.3L1.3 -22.8\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M20.8 -21.6L20.5 -21.1L18.8 -18.6L18.2 -18.3L17.3 -18.3L2.2 -22.5L1.3 -22.8\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M1.3 -22.8L1.4 -23.4L3.1 -25.9L3.9 -26.3L4.9 -26.3L20.1 -22.1L20.8 -21.6M20.8 -14.7L20.8 -14.1L19 -11.6L18.3 -11.2L17.2 -11.2L2 -15.4L1.3 -15.9M20.8 -21.6L20.8 -14.7M1.3 -22.8L1.3 -15.9\"/></g><g class=\"iso-solid\"><path class=\"iso-fill\" d=\"M-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9L30.5 -12.4L31.5 -11.9L32 -11.1L32 -6.3L31.8 -5.5L14.7 18.2L13.8 18.9L12.5 19.2L11.2 19L-30.5 7.6L-31.5 7.1L-32 6.3Z\"/><path class=\"iso-shade\" data-shade=\"0\" d=\"M32 -6.3L31.8 -5.5L31.8 -10.3L32 -11.1ZM31.8 -5.5L14.7 18.2L14.7 13.4L31.8 -10.3ZM14.7 18.2L13.8 18.9L13.8 14L14.7 13.4Z\"/><path class=\"iso-shade\" data-shade=\"1\" d=\"M13.8 18.9L12.5 19.2L12.5 14.3L13.8 14Z\"/><path class=\"iso-shade\" data-shade=\"2\" d=\"M12.5 19.2L11.2 19L11.2 14.2L12.5 14.3ZM11.2 19L-30.5 7.6L-30.5 2.8L11.2 14.2Z\"/><path class=\"iso-shade\" data-shade=\"3\" d=\"M-30.5 7.6L-31.5 7.1L-31.5 2.2L-30.5 2.8ZM-31.5 7.1L-32 6.3L-32 1.5L-31.5 2.2Z\"/><path class=\"iso-top\" d=\"M30.5 -12.4L31.5 -11.9L32 -11.1L31.8 -10.3L14.7 13.4L13.8 14L12.5 14.3L11.2 14.2L-30.5 2.8L-31.5 2.2L-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9Z\"/><path class=\"iso-line iso-crease\" data-tone=\"faint\" d=\"M32 -11.1L31.8 -10.3L14.7 13.4L13.8 14L12.5 14.3L11.2 14.2L-30.5 2.8L-31.5 2.2L-32 1.5\"/><path class=\"iso-line iso-bevel\" data-tone=\"faint\" d=\"M32 -11.1L31.3 -10.4L14.2 13.2L13.5 13.8L12.5 14L11.4 13.9L-30.2 2.5L-31.1 2.1L-32 1.5\"/><path class=\"iso-line iso-edge\" data-tone=\"mid\" d=\"M-32 1.5L-31.8 0.6L-14.7 -23L-13.8 -23.7L-12.5 -24L-11.2 -23.9L30.5 -12.4L31.5 -11.9L32 -11.1M32 -6.3L31.8 -5.5L14.7 18.2L13.8 18.9L12.5 19.2L11.2 19L-30.5 7.6L-31.5 7.1L-32 6.3M32 -11.1L32 -6.3M-32 1.5L-32 6.3\"/></g><path class=\"iso-line\" data-tone=\"faint\" d=\"M-6.6 -19.6L-22.3 2.1M0.6 -17.7L-15.1 4M7.8 -15.7L-7.8 6M15.1 -13.7L-0.6 8M22.3 -11.7L6.6 10\"/><g class=\"iso-dots\" data-tone=\"mid\"><circle cx=\"-12\" cy=\"-22\" r=\"0.55\"/><circle cx=\"28.8\" cy=\"-10.8\" r=\"0.55\"/><circle cx=\"-28.8\" cy=\"1.2\" r=\"0.55\"/><circle cx=\"12\" cy=\"12.4\" r=\"0.55\"/></g>";
@@ -5036,14 +5071,61 @@ function scissor(lift) {
   return { deck: { y: lift }, arma: { x: -0.8, y: lo, rz: a }, armb: { x: -0.8, y: hi, rz: -a }, carriage: { y: -1.86 } };
 }
 
-// ---------- browser: satu scene, dibuat saat menu pertama dibuka. get() = { state, shots, takt } dashboard; pabrik tidak punya data sendiri.
+// ---------- antarmuka: stasiun (urut perjalanan flask), sinar klik, dan lompatan flask saat ditukar
+// key = popup animasi proses; tags = label melayang [nama, x, y puncak, z, di bawah titik?]; view = kamera tur [x, z, azimut, elevasi, jarak]
+function stations(D) {
+  const R = D.rows, L = D.cars.left.x, K = D.slots.K05, out = [];
+  for (const [key, name, top] of [["mould", "Mould M/C", 4.5], ["pouringcup", "Pouring cup", 3.4], ["drill", "Drill", 3.5], ["scutter", "S/Cutter", 2.6], ["vcheck", "V/Check", 3.5], ["csjig", "C/S Jig", 3.5], ["fclosing", "F/Closing", 3.6]]) {
+    const s = D.slots[byStation(D, key)], x = key === "fclosing" ? s.x : (s.x + s.x2) / 2;
+    out.push({ key, name, tags: [[name, x, top, R.T]], view: [x, R.T, -25, 24, 13] });
+  }
+  out.push({ key: "pouring", name: "Pouring", tags: [["Pouring Line A", L + 14, 3.6, R.A], ["Pouring Line B", D.cars.mid.x + 0.9, 0.9, R.B, true]], // B di ujung kanannya: di atas hood menutupi flask Line A, di depan line menutupi Cooling
+     view: [L + 5, (R.A + R.B) / 2, -32, 30, 17] },
+    { key: "tcar", name: "Transfer car", tags: [["Transfer car", L, 1.9, (R.B + R.C) / 2]], view: [L + 1.5, 0.5, -35, 32, 18] },
+    { key: "barashi", name: "Barashi", tags: [["Barashi", K.x, 4.3, K.z]], view: [K.x - 1.5, K.z, 32, 30, 16] });
+  return out;
+}
+// sinar (o + t·d) × segitiga (Möller–Trumbore): [t, indeks awal segitiga]. Bundel three.js di vendor/ tidak memuat Raycaster.
+function rayTris(pos, idx, [ox, oy, oz], [dx, dy, dz]) {
+  let best = [Infinity, -1];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, ax = pos[a], ay = pos[a + 1], az = pos[a + 2];
+    const ux = pos[b] - ax, uy = pos[b + 1] - ay, uz = pos[b + 2] - az, vx = pos[c] - ax, vy = pos[c + 1] - ay, vz = pos[c + 2] - az;
+    const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz;
+    if (Math.abs(det) < 1e-12) continue;
+    const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * px + sy * py + sz * pz) / det;
+    if (u < 0 || u > 1) continue;
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det;
+    if (v < 0 || u + v > 1) continue;
+    const t = (vx * qx + vy * qy + vz * qz) / det;
+    if (t > 0 && t < best[0]) best = [t, i];
+  }
+  return best;
+}
+// sinar × setengah flask (kotak): t atau Infinity
+function rayFlask(p, o, d) {
+  const c = [p.x, p.y + HALF_H / 2, p.z], h = [FLASK_M.x / 2, HALF_H / 2, FLASK_M.z / 2];
+  let a = 0, b = Infinity;
+  for (let k = 0; k < 3; k++) { const s = (c[k] - h[k] - o[k]) / d[k], e = (c[k] + h[k] - o[k]) / d[k]; a = Math.max(a, Math.min(s, e)); b = Math.min(b, Math.max(s, e)); }
+  return a <= b ? a : Infinity;
+}
+// flask yang ditukar manual: naik, melayang di atas line, turun (di lapangan memakai hoist/forklift, tidak dimodelkan). k = 0..1
+const HOP = { ms: 3200, y: 2.4 };
+function hopPose(a, b, k) {
+  const e = keyAt([[0.25, 0], [0.75, 1]], k), up = keyAt([[0, 0], [0.25, 1], [0.75, 1], [1, 0]], k), mix = (p, q) => p + (q - p) * e;
+  return Object.fromEntries(["cope", "drag"].map((h) => [h, { x: mix(a[h].x, b[h].x), z: mix(a[h].z, b[h].z), f: mix(a[h].f, b[h].f), y: mix(a[h].y, b[h].y) * (1 - up) + (LINE_Y + HOP.y + (h === "cope" ? HALF_H : 0)) * up }]));
+}
+const spotOf = (state) => new Map([...Object.entries(state.slots).map(([id, no]) => [no, id]), ...state.outline.map((no, i) => [no, "O" + i])]);
+
+// ---------- browser: satu scene, dibuat saat menu pertama dibuka. get() = { state, shots, takt, left, run, status } dashboard; pabrik tidak punya data sendiri.
+// act = { flask(no), machine(key), label(no) }: popup flask, popup animasi proses, dan keterangan flask milik dashboard
 let scene3 = null, building = null;
-async function openPabrik(host, layout, get) {
+async function openPabrik(host, layout, get, act) {
   const msg = host.querySelector("[data-pabrik-msg]");
   host.hidden = false;
   if (!scene3) {
     msg.hidden = false; msg.textContent = "Memuat pabrik 3D…";
-    try { scene3 = await (building ??= buildPabrik(host, layout, get)); } catch (e) { building = null; msg.textContent = `Pabrik 3D tidak bisa dimuat: ${e.message}`; return; }
+    try { scene3 = await (building ??= buildPabrik(host, layout, get, act)); } catch (e) { building = null; msg.textContent = `Pabrik 3D tidak bisa dimuat: ${e.message}`; return; }
     msg.hidden = true;
   }
   if (!host.hidden) scene3.start();
@@ -5053,7 +5135,7 @@ const syncPabrik = () => scene3?.sync();
 const camPabrik = (name) => scene3?.cam(name);
 
 const STEEL = [0.4, 0.42, 0.44];
-async function buildPabrik(host, layout, get) {
+async function buildPabrik(host, layout, get, act) {
   const T3 = await loadThree();
   const [gltf, mesin] = await Promise.all(["glb-pabrik", "glb-mesin"].map(async (id) => new T3.GLTFLoader().parseAsync(await inlined(id).arrayBuffer(), "")));
   const D = denahMeter(layout), T = tracks(D), canvas = host.querySelector("canvas");
@@ -5132,7 +5214,13 @@ async function buildPabrik(host, layout, get) {
   const MC = machines(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
   mesin.scene.traverse((o) => { if (o.isMesh) { const [m, n] = o.name.split("_"); ((parts[m] ??= {})[n] ??= []).push(o.name); } });
   const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z]])));
-  add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
+  const fixedM = add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
+  // stasiun pemilik tiap bagian (untuk klik): panel dan lampu ikut mesin sebelumnya di daftar
+  const OWNER = { "rot-drill": "drill", "rot-csjig": "csjig", core: "csjig", pbay: "pouring", ram: "tcar", tunnel: null };
+  let lastKey = null;
+  for (const p of MC) p.of = p.m === "panel" || p.m === "lamp" ? lastKey : (lastKey = p.id in OWNER ? OWNER[p.id] : p.m in OWNER ? OWNER[p.m] : p.m);
+  const fixedOf = []; // [indeks akhir, stasiun]
+  for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const name of l) fixedOf.push([(fixedOf.at(-1)?.[0] ?? 0) + N(name).geometry.index.count, p.of]);
   const geoOf = {}, byId = new Map(MC.map((p) => [p.id, p]));
   for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
     const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l)), body);
@@ -5154,15 +5242,14 @@ async function buildPabrik(host, layout, get) {
     if (s) { stream.position.set(p.x + s.x, LINE_Y + s.y, p.z + s.z); stream.scale.y = s.y - (2 * HALF_H - PC.cupD); }
   }
 
-  // lantai dengan lubang kolong, bidang Out line, sorotan line aktif, nama di lantai
+  // lantai dengan lubang kolong, bidang Out line, sorotan line aktif, nama area di lantai (nama stasiun: label melayang)
   const o = D.outline, W = D.size.w / 2 + 4, z0 = -D.size.d / 2 - 4, z1 = o.z1 + 1.6, px0 = pit.x - PIT.half, px1 = pit.x + PIT.half;
   const rect = (a, b, c, d, y = 0) => [(a + b) / 2, y, (c + d) / 2, b - a, d - c, "atas"];
   const flat = (color, extra) => new T3.MeshBasicMaterial({ color, depthWrite: false, transparent: true, ...extra });
   add(new T3.Mesh(quads([rect(-W - 1.2, px0, z0, z1), rect(px1, W, z0, z1), rect(px0, px1, z0, pit.z0), rect(px0, px1, pit.z1, z1)]), new T3.MeshLambertMaterial({ color: 0xcfc6b2 })));
   add(new T3.Mesh(quads([rect(o.x0, o.x1, o.z0, o.z1, 0.006)]), flat(0xf4dba6)), 1);
   const live = add(new T3.Mesh(quads([rect(D.cars.left.x + CAR_HALF, D.cars.mid.x - CAR_HALF, -0.95, 0.95, 0.008)]), flat(0x2f7a52, { opacity: 0.35 })), 1);
-  const L = D.cars.left.x + 1.2, names = [["Pouring Line A", L + 4, D.rows.A + 1.25], ["Pouring Line B", L + 4, D.rows.B + 1.25], ["Cooling Area", L, D.rows.C + 1.45], ["Full out", D.fullOut.x0, D.slots.F01.z + 1.35], ["Out line", o.x0 + 0.3, o.z1 + 0.7],
-    ...D.stations.filter((s) => s.axis === "x" && s.key !== "pouring").map((s) => [s.name, s.x - 1.3, s.z + 2.1])];
+  const names = [["Cooling Area", D.cars.left.x + 1.2, D.rows.C + 1.45], ["Full out", D.fullOut.x0, D.slots.F01.z + 1.35], ["Out line", o.x0 + 0.3, o.z1 + 0.7]];
   const rowH = 64, tex = canvasTex(512, rowH * names.length, (g) => { g.font = "600 46px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = "#143526"; g.textBaseline = "middle"; names.forEach(([t], i) => g.fillText(t, 2, (i + 0.5) * rowH)); });
   add(new T3.Mesh(quads(names.map(([, x, z], i) => [x + 3.2, 0.012, z, 6.4, 0.8, "atas", [0, 1 - (i + 1) / names.length, 1, 1 - i / names.length]])), flat(0xffffff, { map: tex })), 2);
 
@@ -5171,16 +5258,21 @@ async function buildPabrik(host, layout, get) {
   const half = (names, a0) => { const g = merge(names); g.setAttribute("aTint", new T3.InstancedBufferAttribute(tint.subarray(a0 * 3, (a0 + TOTAL) * 3), 3)); return add(new T3.InstancedMesh(g, tinted, TOTAL)); };
   const copeM = half(["flask_steel", "flask_plate", "flask_boss", "flask_hole", "flask_bush"], 0), dragM = half(["flask_steel", "flask_plate", "flask_boss", "flask_hole", "flask_gear"], TOTAL);
   const sandM = add(new T3.InstancedMesh(merge(["sand"]), body, H));
-  // plat nomor: di atas pasir dan di dinding depan/belakang; satu atlas 10 × 9, warna plat = tingkat shoot (sama dengan 2D)
+  // plat nomor: di atas pasir dan di dinding depan/belakang; satu atlas 10 × 18 (baris 9 ke bawah: nomor dengan tulisan KOSONG), warna plat = tingkat shoot (sama dengan 2D)
   const plate = new Float32Array(H * 3).fill(1), aPlate = new T3.InstancedBufferAttribute(plate, 3), aNo = new T3.InstancedBufferAttribute(Float32Array.from({ length: H }, (_, i) => i % TOTAL), 1);
-  const cw = 128, ch = 90, atlas = canvasTex(cw * 10, ch * 9, (g) => {
+  const cw = 128, ch = 90, atlas = canvasTex(cw * 10, ch * 18, (g) => {
     g.fillStyle = "#fbf8f1"; g.fillRect(0, 0, cw * 10, ch * 9); g.fillStyle = "#143526"; g.font = "700 84px 'Segoe UI', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    for (let i = 0; i < TOTAL; i++) g.fillText(String(i + 1).padStart(2, "0"), ((i % 10) + 0.5) * cw, (Math.floor(i / 10) + 0.54) * ch);
+    const cell = (i, dy) => g.fillText(String(i + 1).padStart(2, "0"), ((i % 10) + 0.5) * cw, (Math.floor(i / 10) + dy) * ch);
+    for (let i = 0; i < TOTAL; i++) cell(i, 0.54);
+    g.fillStyle = "#143526"; g.fillRect(0, ch * 9, cw * 10, ch * 9); g.fillStyle = "#fbf8f1"; g.font = "700 58px 'Segoe UI', system-ui, sans-serif";
+    for (let i = 0; i < TOTAL; i++) cell(i, 9.36);
+    g.font = "700 27px 'Segoe UI', system-ui, sans-serif";
+    for (let i = 0; i < TOTAL; i++) g.fillText("KOSONG", ((i % 10) + 0.5) * cw, (Math.floor(i / 10) + 9.8) * ch);
   });
   const noMat = new T3.MeshLambertMaterial({ map: atlas });
   noMat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aNo; attribute vec3 aPlate; varying vec3 vPlate;")
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv = vec2(mod(aNo, 10.0) + uv.x, 8.0 - floor(aNo / 10.0 + 0.001) + uv.y) / vec2(10.0, 9.0); vPlate = aPlate;");
+      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv = vec2(mod(aNo, 10.0) + uv.x, 17.0 - floor(aNo / 10.0 + 0.001) + uv.y) / vec2(10.0, 18.0); vPlate = aPlate;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPlate;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= vPlate;");
   };
   const plates = (list) => { const g = quads(list); g.setAttribute("aNo", aNo); g.setAttribute("aPlate", aPlate); return add(new T3.InstancedMesh(g, noMat, H)); };
@@ -5229,30 +5321,42 @@ async function buildPabrik(host, layout, get) {
       const id = slot.get(no), c = condOf(state, no), base = !id ? "O" : id[0] === "F" ? "F" : "in", pl = PLATE[shotLevel(shots[no] ?? 0)];
       tint.set(TINT[c.cope === "NG" ? "ng" : base], (no - 1) * 3); tint.set(TINT[c.drag === "NG" ? "ng" : base], (no - 1 + TOTAL) * 3);
       plate.set(pl, (no - 1) * 3); plate.set(pl, (no - 1 + TOTAL) * 3);
+      aNo.array[no - 1] = aNo.array[no - 1 + TOTAL] = no - 1 + (empty.has(no) ? 90 : 0);
     }
     for (const m of [copeM, dragM]) m.geometry.attributes.aTint.needsUpdate = true;
-    aPlate.needsUpdate = true;
+    aPlate.needsUpdate = aNo.needsUpdate = true;
   }
 
   // ---------- keadaan dashboard → scene. Selalu ada satu takt F yang tampil, dari keadaan sebelumnya ke keadaan dashboard;
   // u mengikuti hitung mundur dashboard, jadi pabrik berjalan sepanjang takt dan membeku saat jeda. Lompat, tukar, atau buka menu di tengah takt: takt itu dihitung mundur dari keadaan sekarang.
   const still = matchMedia("(prefers-reduced-motion: reduce)"), sameSlots = (a, b) => a.active === b.active && a.count === b.count && String(a.outline) === String(b.outline) && Object.keys(b.slots).every((id) => a.slots[id] === b.slots[id]);
-  let shown = null, flow = null, held = null; // held: u ditahan (gambar kritik)
+  let shown = null, flow = null, rest = null, hop = null, held = null; // hop: flask yang sedang ditukar; held: u ditahan (gambar kritik)
   function sync() {
     const g = get(), prev = shown;
     if (!running) { shown = null; return; }
     shown = g.state; paint(g);
     if (!prev || !sameSlots(prev, g.state)) {
-      const F = (prev && flowOf(D, prev, g.state)) ?? flowOf(D, unstep(g.state), g.state);
-      flow = { ...F, u: g.run && !still.matches ? 0 : 1 };
+      const next = prev && flowOf(D, prev, g.state), same = !next && prev && prev.active === g.state.active && prev.count === g.state.count; // same: bukan langkah line, tetapi flask ditukar atau dipindah lewat Pengaturan
+      hop = null;
+      if (same && !still.matches) {
+        const a = spotOf(prev), b = spotOf(g.state), moved = [...b].filter(([no, id]) => a.get(no) !== id);
+        if (moved.length <= 4) hop = { t0: performance.now(), list: moved.map(([no, id]) => ({ no, from: pos.get(no), at: id[0] === "O" ? [0, 0.55] : [0.45, 1] })) }; // yang keluar dulu, lalu penggantinya
+      }
+      flow = { ...(next ?? flowOf(D, unstep(g.state), g.state)), u: same ? flow.u : g.run && !still.matches ? 0 : 1 };
       live.position.z = D.rows[g.state.active];
     }
     const slot = new Map(Object.entries(g.state.slots).map(([id, no]) => [no, id]));
-    for (const [no, p] of restPoses(D, g.state)) setFlask(no, p, hasSand(D, slot.get(no)) ? FULL : NONE); // yang tidak ikut takt ini: line yang menunggu, Full out, Out line
+    rest = new Map([...restPoses(D, g.state)].map(([no, p]) => [no, [p, hasSand(D, slot.get(no)) ? FULL : NONE]]));
+    for (const [no, [p, sand]] of rest) setFlask(no, p, sand); // yang tidak ikut takt ini: line yang menunggu, Full out, Out line
     drawFlow(held ?? flow.u); kick();
   }
   function drawFlow(u) {
     for (const m of flow.moves) setFlask(m.no, moveAt(m, u), sandAt(D, m, u));
+    if (hop) {
+      const k = (performance.now() - hop.t0) / HOP.ms;
+      for (const { no, from, at: [a, b] } of hop.list) { const m = flow.moves.find((x) => x.no === no); setFlask(no, hopPose(from, m ? moveAt(m, u) : rest.get(no)[0], Math.min(1, Math.max(0, (k - a) / (b - a)))), m ? sandAt(D, m, u) : rest.get(no)[1]); }
+      if (k >= 1) hop = null;
+    }
     setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }); setMachines(machinePose(D, flow, u)); upload();
   }
   // jam takt; tidak pernah mundur (sesudah jeda hitung mundur dashboard mulai lagi dari penuh: pabrik menunggu sampai tersusul)
@@ -5275,13 +5379,104 @@ async function buildPabrik(host, layout, get) {
   }
   function cam(name, animate = true) {
     camName = name in CAM ? name : "all";
-    const to = viewOf(CAM[camName]);
+    flyTo(viewOf(CAM[camName]), animate);
+  }
+  function flyTo(to, animate = true) {
     if (animate && !still.matches) fly = { t0: performance.now(), a: { target: controls.target.clone(), position: camera.position.clone() }, b: to };
     else { fly = null; controls.target.copy(to.target); camera.position.copy(to.position); controls.update(); }
     kick();
   }
-  controls.addEventListener("start", () => { fly = null; camName = null; });
-  controls.addEventListener("change", () => kick());
+  const free = () => { camName = null; document.querySelectorAll("button[data-cam]").forEach((b) => b.setAttribute("aria-pressed", "false")); }; // kamera tidak lagi di salah satu tombol
+  controls.addEventListener("start", () => { fly = null; free(); tour.play = false; hud(); });
+  controls.addEventListener("change", () => { tagsOld = true; kick(); });
+
+  // ---------- label stasiun: tombol HTML di atas mesin, digeser hanya saat kamera bergerak. Yang bertumpuk naik satu baris dan diberi garis.
+  const $$ = (q) => host.querySelector(q), ST = stations(D), tagBox = $$(".pb-tags"), size = { w: 1, h: 1 };
+  let tagsOld = true;
+  const tags = ST.flatMap((s) => s.tags.map(([name, x, y, z, below]) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.textContent = name; el.setAttribute("aria-label", `${name}: buka animasi proses 3D`); el.onclick = () => act.machine(s.key);
+    tagBox.append(el);
+    return { el, x, y, z, below, w: 0 };
+  }));
+  const toScreen = (x, y, z) => { V.set(x, y, z).project(camera); return [((V.x + 1) / 2) * size.w, ((1 - V.y) / 2) * size.h, V.z]; };
+  function layTags() {
+    tagsOld = false;
+    const h = 26, done = [];
+    for (const t of tags) { t.w ||= t.el.offsetWidth; t.p = toScreen(t.x, t.y, t.z); }
+    for (const t of [...tags].sort((a, b) => a.p[0] - b.p[0])) {
+      const [x, y, z] = t.p, off = z > 1 || x < 0 || x > size.w || y < 0 || y > size.h;
+      t.el.style.visibility = off ? "hidden" : "";
+      if (off) continue;
+      let top = t.below ? y : y - h - 8;
+      while (done.some(([a, b, c]) => Math.abs(a - x) < (b + t.w) / 2 + 4 && Math.abs(c - top) < h + 4)) top -= h + 4;
+      done.push([x, t.w, top]);
+      t.el.style.transform = `translate(${(x - t.w / 2).toFixed(1)}px, ${top.toFixed(1)}px)`; t.el.style.setProperty("--stem", `${Math.max(0, y - top - h).toFixed(1)}px`);
+    }
+  }
+
+  // ---------- klik dan arahkan: flask → popup flask, mesin → popup animasi proses
+  function pick(px, py) {
+    const o = camera.position.toArray(), far = V.set((px / size.w) * 2 - 1, 1 - (py / size.h) * 2, 0.5).unproject(camera).toArray(), d = far.map((v, k) => v - o[k]);
+    let [best, i] = rayTris(fixedM.geometry.attributes.position.array, fixedM.geometry.index.array, o, d), hit = i < 0 ? null : { machine: fixedOf.find(([end]) => i < end)[1] };
+    for (const [m, p] of mov.values()) if (m.visible) { // sinar dibawa ke ruang lokal node, t tetap sama
+      M4.copy(m.matrixWorld).invert();
+      const a = V.fromArray(o).applyMatrix4(M4).toArray(), b = V.fromArray(far).applyMatrix4(M4).toArray(), [t] = rayTris(m.geometry.attributes.position.array, m.geometry.index.array, a, b.map((v, k) => v - a[k]));
+      if (t < best) { best = t; hit = { machine: p.of }; }
+    }
+    for (const [no, p] of pos) for (const h of ["cope", "drag"]) { const t = rayFlask(p[h], o, d); if (t < best) { best = t; hit = { no }; } }
+    return hit;
+  }
+  const tip = $$(".pb-tip");
+  let down = null, mouse = null;
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * size.w, ((e.clientY - r.top) / r.height) * size.h]; };
+  function hover() {
+    const h = mouse && pick(...mouse), text = h?.no ? act.label(h.no) : h?.machine ? `${ST.find((s) => s.key === h.machine).name}: klik untuk animasi proses` : "";
+    canvas.style.cursor = text ? "pointer" : ""; tip.hidden = !text;
+    if (!text) return;
+    if (tip.textContent !== text) tip.textContent = text;
+    tip.style.transform = `translate(${Math.min(mouse[0] + 14, size.w - tip.offsetWidth - 8).toFixed(0)}px, ${(mouse[1] + 18).toFixed(0)}px)`;
+  }
+  canvas.addEventListener("pointerdown", (e) => { down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; mouse = null; hover(); });
+  canvas.addEventListener("pointerup", (e) => {
+    const click = down && e.isPrimary && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6; // lebih jauh dari itu = memutar kamera
+    down = null;
+    const h = click && pick(...at(e));
+    if (h?.no) act.flask(h.no); else if (h?.machine) act.machine(h.machine);
+  });
+  canvas.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" || e.buttons) return; const first = !mouse; mouse = at(e); if (first) requestAnimationFrame(hover); else hoverOld = true; kick(); });
+  canvas.addEventListener("pointerleave", () => { mouse = null; hover(); });
+  let hoverOld = false;
+
+  // ---------- tur antar stasiun dan penunjuk takt (diperbarui 4× per detik, bukan tiap frame)
+  const STOP_MS = 9000, tour = { i: -1, play: false, next: 0 };
+  function visit(i, play) {
+    tour.i = (i + ST.length) % ST.length; tour.play = play; tour.next = performance.now() + STOP_MS;
+    const s = ST[tour.i], [x, z, az, el, dist] = s.view, a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, k = dist * Math.max(1, 1.5 / camera.aspect), target = new T3.Vector3(x, 1.1, z);
+    const intro = document.querySelector(`#dlg-anim-${s.key} .an-intro`); // teks yang sama dengan popup
+    $$("[data-pb-no]").textContent = `${tour.i + 1}/${ST.length}`; $$("[data-pb-name]").textContent = s.name;
+    $$("[data-pb-text]").textContent = intro.querySelector("p").textContent.split(/(?<=\.)\s/).slice(0, 2).join(" ");
+    free(); flyTo({ target, position: target.clone().add(V.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(k)) }); hud();
+  }
+  function endTour() { tour.i = -1; tour.play = false; hud(); }
+  $$(".pb-tour").addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.tour;
+    if (k === "prev") visit(tour.i < 0 ? -1 : tour.i - 1, false); else if (k === "next") visit(tour.i + 1, false);
+    else if (k === "play") tour.play ? ((tour.play = false), hud()) : visit(Math.max(0, tour.i), true);
+    else if (k === "detail") act.machine(ST[tour.i].key); else if (k === "end") { endTour(); document.querySelector('button[data-cam="all"]').click(); }
+  });
+  const busy = () => document.body.classList.contains("anim-open"); // popup animasi punya scene sendiri: pabrik di belakangnya berhenti digambar
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  function hud() {
+    const g = get(), now = performance.now(), u = g.left == null ? 0 : Math.min(1, Math.max(0, 1 - g.left / g.takt)), play = $$('[data-tour="play"]');
+    $$(".pb-panel").dataset.run = g.run;
+    setText($$("[data-pb-line]"), `Line ${g.state.active} · ${g.state.count}/${g.state.quota ?? PER_LINE}`);
+    setText($$("[data-pb-left]"), g.run && g.left != null ? `${Math.ceil(g.left)} dtk lagi` : g.run ? "" : g.status);
+    $$("[data-pb-bar]").style.transform = `scaleX(${u.toFixed(3)})`;
+    $$(".pb-stop").hidden = tour.i < 0; play.setAttribute("aria-pressed", String(tour.play)); setText(play.querySelector("span"), tour.play ? "Jeda tur" : tour.i < 0 ? "Tur pabrik" : "Putar tur");
+    if (document.querySelector("dialog[open]")) tour.next = now + STOP_MS; // popup dibuka: tur menunggu
+    else if (tour.play && now > tour.next) visit(tour.i + 1, true);
+  }
 
   // ---------- menggambar hanya bila ada yang berubah: flask mengalir, kamera bergerak, atau data baru
   let raf = 0, poll = 0, running = false, ratio = Math.min(devicePixelRatio, 1.5), last = 0, slow = 0;
@@ -5295,31 +5490,33 @@ async function buildPabrik(host, layout, get) {
   const kick = () => { if (!raf && running) raf = requestAnimationFrame(frame); };
   function frame(now) {
     raf = 0;
-    if (!running) return;
+    if (!running || busy()) return;
     pace(now);
     const go = held == null && ticking();
     if (go) tickFlow();
-    if (go || held != null) drawFlow(held ?? flow.u);
+    if (go || held != null || hop) drawFlow(held ?? flow.u);
     if (fly) { const u = Math.min(1, Math.max(0, (now - fly.t0) / 700)), e = ease(u); controls.target.lerpVectors(fly.a.target, fly.b.target, e); camera.position.lerpVectors(fly.a.position, fly.b.position, e); if (u === 1) fly = null; }
     controls.update();
     renderer.render(scene, camera);
-    if (go || fly) kick();
+    if (tagsOld) layTags();
+    if (hoverOld) { hoverOld = false; hover(); }
+    if (go || fly || hop) kick();
   }
   function resize(w, h) {
     if (!w || !h) return;
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.updateProjectionMatrix(); size.w = w; size.h = h; tagsOld = true;
     if (camName) cam(camName, false);
     kick();
   }
   new ResizeObserver(([e]) => resize(e.contentRect.width, e.contentRect.height)).observe(host);
   // dipakai tools/pabrik.mjs untuk gambar dan ukuran beban
-  host.pabrik = { D, pos, cam, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio }), flowing: () => ticking(), hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); renderer.render(scene, camera); },
+  host.pabrik = { D, pos, cam, camera, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio }), flowing: () => ticking(), pick, toScreen, hopping: () => !!hop, hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); renderer.render(scene, camera); },
     orbit: (az, el, dist, x = 0, z = 0) => { fly = null; camName = null; const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; controls.target.set(x, 0.6, z); camera.position.set(x + dist * Math.sin(a) * Math.cos(e), 0.6 + dist * Math.sin(e), z + dist * Math.cos(a) * Math.cos(e)); controls.update(); } };
   return {
-    start() { running = true; resize(host.clientWidth, host.clientHeight); sync(); clearInterval(poll); poll = setInterval(() => { if (ticking()) kick(); }, 500); }, // line jalan lagi sesudah berhenti
+    start() { running = true; resize(host.clientWidth, host.clientHeight); sync(); clearInterval(poll); hud(); poll = setInterval(() => { hud(); if (mouse && !busy()) hoverOld = true; if (ticking() || hoverOld) kick(); }, 250); }, // line jalan lagi sesudah berhenti
     stop() { running = false; shown = null; cancelAnimationFrame(raf); raf = 0; clearInterval(poll); },
-    sync, cam,
+    sync, cam(name) { endTour(); cam(name); },
   };
 }
 
@@ -5449,7 +5646,7 @@ function setView(v) {
   placeStage();
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
-  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving() })); else PABRIK.closePabrik($(".pabrik"));
+  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving(), status: status().text }), { flask: openFlask, machine: showAnim, label: (no) => flaskEls.get(no).getAttribute("aria-label") }); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
   render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
   setCam(cam, false); // kotak kamera dihitung ulang di mode baru
@@ -6031,7 +6228,8 @@ layer.addEventListener("pointercancel", endDrag);
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
 // label stasiun yang punya animasi proses 3D (Mould M/C) membuka popup animasi
-const openAnim = (e) => { const k = e.target.closest("[data-anim]")?.dataset.anim; if (k) ANIM3D.openAnim3d($(`#dlg-anim-${k}`), ANIM3D.MESIN[k]); return !!k; };
+const showAnim = (k) => ANIM3D.openAnim3d($(`#dlg-anim-${k}`), ANIM3D.MESIN[k]);
+const openAnim = (e) => { const k = e.target.closest("[data-anim]")?.dataset.anim; if (k) showAnim(k); return !!k; };
 svgMap.addEventListener("click", openAnim);
 svgMap.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-anim]")) { e.preventDefault(); openAnim(e); } });
 function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) { fillNow(); fillShots(); } }

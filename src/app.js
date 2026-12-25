@@ -122,7 +122,7 @@ function setView(v) {
   placeStage();
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
-  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving() })); else PABRIK.closePabrik($(".pabrik"));
+  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving(), status: status().text }), { flask: openFlask, machine: showAnim, label: (no) => flaskEls.get(no).getAttribute("aria-label") }); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
   render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
   setCam(cam, false); // kotak kamera dihitung ulang di mode baru
@@ -704,7 +704,8 @@ layer.addEventListener("pointercancel", endDrag);
 layer.addEventListener("keydown", (e) => { const g = e.target.closest(".fl"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFlask(+g.dataset.no); } });
 $("[data-edit]").addEventListener("click", () => { dlgFlask.close(); openSettings(flaskNo); });
 // label stasiun yang punya animasi proses 3D (Mould M/C) membuka popup animasi
-const openAnim = (e) => { const k = e.target.closest("[data-anim]")?.dataset.anim; if (k) ANIM3D.openAnim3d($(`#dlg-anim-${k}`), ANIM3D.MESIN[k]); return !!k; };
+const showAnim = (k) => ANIM3D.openAnim3d($(`#dlg-anim-${k}`), ANIM3D.MESIN[k]);
+const openAnim = (e) => { const k = e.target.closest("[data-anim]")?.dataset.anim; if (k) showAnim(k); return !!k; };
 svgMap.addEventListener("click", openAnim);
 svgMap.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-anim]")) { e.preventDefault(); openAnim(e); } });
 function refreshDialogs() { if (dlgList.open) fillList(); if (dlgFlask.open) fillFlask(); if (dlgSet.open) { fillNow(); fillShots(); } }

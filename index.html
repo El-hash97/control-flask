@@ -2212,8 +2212,8 @@ const ease = (u) => u * u * (3 - 2 * u);
 function keyAt(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++) {
-    const [t1, v1] = keys[i];
-    if (t <= t1) { const [t0, v0] = keys[i - 1]; return v0 + (v1 - v0) * ease((t - t0) / (t1 - t0)); }
+    const b = keys[i]; // tanpa destructuring: dipanggil ratusan kali per frame
+    if (t <= b[0]) { const a = keys[i - 1]; return a[1] + (b[1] - a[1]) * ease((t - a[0]) / (b[0] - a[0])); }
   }
   return keys[keys.length - 1][1];
 }
@@ -4903,7 +4903,12 @@ function trackItems(t) {
 // ---------- tahap 4: gerak flask dalam satu takt (murni). u = 0..1 selama flask mengalir di awal takt, sesudahnya diam.
 // Setengah flask = { x, y, z, f }: y = dasar, f = 0 tegak (bush di atas) .. 1 terbalik 180° pada sumbu x.
 const HALF_H = 0.3, FLOOR_FLASK = 0.12; // Out line berdiri di lantai, di atas roda drag
-const byStation = (D, key) => { const s = D.stations.find((q) => q.key === key); return ids("T", 10).find((id) => Math.abs((D.slots[id].x + D.slots[id].x2) / 2 - s.x) < 0.01); };
+const slotOfStation = new WeakMap(); // dipanggil untuk tiap flask di tiap frame, dan denah tidak pernah berubah: cukup dicari sekali per D
+function byStation(D, key) {
+  let m = slotOfStation.get(D);
+  if (!m) slotOfStation.set(D, (m = {}));
+  return (m[key] ??= ids("T", 10).find((id) => Math.abs((D.slots[id].x + D.slots[id].x2) / 2 - D.stations.find((q) => q.key === key).x) < 0.01));
+}
 const tNo = (id) => +id.slice(1);
 // cope dibalik di Drill dan dibalik lagi di C/S Jig (pengguna 2026-12-12), jadi datang terbalik di stasiun di antaranya
 // sampai C/S Jig; di F/Closing sudah tegak lagi

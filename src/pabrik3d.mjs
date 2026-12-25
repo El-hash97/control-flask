@@ -160,7 +160,12 @@ export function trackItems(t) {
 // ---------- tahap 4: gerak flask dalam satu takt (murni). u = 0..1 selama flask mengalir di awal takt, sesudahnya diam.
 // Setengah flask = { x, y, z, f }: y = dasar, f = 0 tegak (bush di atas) .. 1 terbalik 180° pada sumbu x.
 export const HALF_H = 0.3, FLOOR_FLASK = 0.12; // Out line berdiri di lantai, di atas roda drag
-const byStation = (D, key) => { const s = D.stations.find((q) => q.key === key); return ids("T", 10).find((id) => Math.abs((D.slots[id].x + D.slots[id].x2) / 2 - s.x) < 0.01); };
+const slotOfStation = new WeakMap(); // dipanggil untuk tiap flask di tiap frame, dan denah tidak pernah berubah: cukup dicari sekali per D
+function byStation(D, key) {
+  let m = slotOfStation.get(D);
+  if (!m) slotOfStation.set(D, (m = {}));
+  return (m[key] ??= ids("T", 10).find((id) => Math.abs((D.slots[id].x + D.slots[id].x2) / 2 - D.stations.find((q) => q.key === key).x) < 0.01));
+}
 const tNo = (id) => +id.slice(1);
 // cope dibalik di Drill dan dibalik lagi di C/S Jig (pengguna 2026-12-12), jadi datang terbalik di stasiun di antaranya
 // sampai C/S Jig; di F/Closing sudah tegak lagi

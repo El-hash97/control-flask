@@ -253,14 +253,15 @@ export async function openAnim3d(dlg, M) {
   anims.get(dlg).start();
 }
 
-const inlined = (id) => {
+export const loadThree = () => (three ??= inlined("src-three").text().then((src) => import(URL.createObjectURL(new Blob([src], { type: "text/javascript" })))));
+export const inlined = (id) => {
   const bin = Uint8Array.from(atob(document.getElementById(id).textContent.trim()), (c) => c.charCodeAt(0));
   return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip")));
 };
 
 async function buildAnim(dlg, M) {
   const A = M.A, $ = (s) => dlg.querySelector(`[data-anim-${s}]`);
-  const T3 = await (three ??= inlined("src-three").text().then((src) => import(URL.createObjectURL(new Blob([src], { type: "text/javascript" })))));
+  const T3 = await loadThree();
   const gltf = await new T3.GLTFLoader().parseAsync(await inlined(M.glb).arrayBuffer(), "");
   const N = (n) => { const o = gltf.scene.getObjectByName(n); if (!o) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
   const data = JSON.parse(N(M.data).userData.data);

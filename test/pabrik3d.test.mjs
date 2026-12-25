@@ -1,8 +1,9 @@
-// node test/pabrik3d.test.mjs — aturan Pabrik 3D (docs/plan-pabrik-3d.md): denah (tahap 1), flask (2), jalur dan kereta (3)
+// node test/pabrik3d.test.mjs — aturan Pabrik 3D (docs/plan-pabrik-3d.md): denah (tahap 1), flask (2), jalur dan kereta (3), gerak satu takt (4)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
-import { TOTAL, loopOrder } from "../src/engine.mjs";
+import { keyAt } from "../src/anim3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
 const D = denahMeter(layout);
@@ -118,5 +119,45 @@ for (const t of TR.line) { const it = trackItems(t); rolls += it.rolls.length; l
 const trackT = (rolls * part("trk_roll").tris + legs * part("trk_leg").tris + TR.line.length * (part("trk_rail").tris + part("trk_frame").tris)
   + 2 * (part("car_deck").tris + part("car_body").tris + part("car_wheel").tris)) / 1000;
 assert.ok(trackT <= 35, `jalur ${trackT} ribu segitiga`);
+
+// ---------- tahap 4: 88 flask mengalir satu takt mengikuti step()
+const POSE = (p) => [p.x, p.y, p.z, p.f].map((v) => +v.toFixed(4)).join();
+const samePose = (a, b, msg) => { for (const h of ["cope", "drag"]) assert.equal(POSE(a[h]), POSE(b[h]), `${msg} ${h}`); };
+// kotak setengah flask; saat berputar di sumbu x tinggi dan lebarnya melebar
+const box = (p) => { const a = p.f * Math.PI, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hz = (FLASK_M.z / 2) * c + (HALF_H / 2) * s, hy = (HALF_H / 2) * c + (FLASK_M.z / 2) * s, y = p.y + HALF_H / 2;
+  return [p.x - FLASK_M.x / 2, p.x + FLASK_M.x / 2, y - hy, y + hy, p.z - hz, p.z + hz]; };
+const hit = (a, b, e = 0.004) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e && a[4] < b[5] - e && b[4] < a[5] - e;
+
+assert.deepEqual(["T06", "T05", "T04", "T03", "T02", "T01"].map((id) => flipped(D, id)), [false, false, true, true, true, false], "cope terbalik sesudah Drill sampai C/S Jig");
+let st4 = startShift(initialState(layout), "A"), takts = 0;
+const byNo = (F) => new Map(F.moves.map((m) => [m.no, m]));
+for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
+  const next = step(st4).state, F = flowOf(D, st4, next), a = restPoses(D, st4), b = restPoses(D, next);
+  assert.equal(a.size, TOTAL, "88 flask di scene");
+  assert.ok(F, "satu langkah = aliran");
+  const moved = new Set(F.moves.map((m) => m.no));
+  for (const m of F.moves) { samePose(moveAt(m, 0), a.get(m.no), `flask ${m.no} mulai ${m.from}`); samePose(moveAt(m, 1), b.get(m.no), `flask ${m.no} selesai ${m.to}`); }
+  for (const [no, p] of a) if (!moved.has(no)) samePose(p, b.get(no), `flask ${no} diam`);
+  if (n < 3 || st4.active !== next.active || n === 45) { // tabrakan dan penopang kereta sepanjang gerak
+    takts++;
+    const mv = byNo(F);
+    for (let u = 0; u <= 1; u += 0.01) {
+      const all = [];
+      for (const [no, p] of a) { const q = mv.has(no) ? moveAt(mv.get(no), u) : p; all.push([no + " cope", q.cope], [no + " drag", q.drag]); }
+      const bx = all.map(([k, p]) => [k, box(p)]).sort((a, b) => a[1][0] - b[1][0]); // urut x: pasangan yang berjauhan dilewati
+      for (let i = 0; i < bx.length; i++) {
+        assert.ok(bx[i][1][2] > 0.1, `${bx[i][0]} menembus lantai/rol`);
+        for (let j = i + 1; j < bx.length && bx[j][1][0] < bx[i][1][1]; j++) assert.ok(!hit(bx[i][1], bx[j][1]), `u=${u.toFixed(2)}: ${bx[i][0]} menabrak ${bx[j][0]}`);
+      }
+      for (const c of ["left", "mid"]) for (const [k, p] of all) if (k.endsWith("drag") && Math.abs(p.x - D.cars[c].x) < 0.4 && p.z >= D.cars[c].z0 && p.z <= D.cars[c].z1)
+        assert.ok(Math.abs(keyAt(F.cars[c], u) - p.z) < 0.02, `u=${u.toFixed(2)}: ${k} di atas kolong, kereta ${c} tidak di bawahnya`);
+    }
+  }
+  st4 = next;
+}
+assert.ok(takts >= 5, "pergantian line ikut diuji");
+const sw = { ...st4, outline: [...st4.outline].reverse() };
+assert.equal(flowOf(D, st4, sw), null, "edit/tukar bukan aliran");
+assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt bukan aliran");
 
 console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki),`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

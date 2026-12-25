@@ -310,6 +310,7 @@ const ICON = {
   sound: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>').replace('class="icon"', 'class="icon an-on"'),
   mute: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>').replace('class="icon"', 'class="icon an-off"'),
   top: svgIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>'),
+  pabrik: svgIcon('<path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
 };
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
@@ -359,6 +360,7 @@ ${read("./src/style.css")}</style></head>
       </div>
     </section>
   </div>
+  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p></div>
   <p class="cam3d-hint" aria-hidden="true">Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">
   <nav class="kpis" aria-label="Ringkasan status flask">
@@ -374,6 +376,7 @@ ${read("./src/style.css")}</style></head>
     <div class="seg" role="group" aria-label="Mode tampilan">
       <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
       <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
+      <button type="button" data-view="pabrik" aria-pressed="false">${ICON.pabrik}Pabrik 3D</button>
     </div>
     <div class="seg cam" role="group" aria-label="Kamera">
       ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
@@ -466,6 +469,7 @@ ${ANIM_DLG().barashi}
 <script type="text/plain" id="glb-pouring">${packed("./asset/3d/pouring.glb")}</script>
 <script type="text/plain" id="glb-tcar">${packed("./asset/3d/transfer-car.glb")}</script>
 <script type="text/plain" id="glb-barashi">${packed("./asset/3d/barashi.glb")}</script>
+<script type="text/plain" id="glb-pabrik">${packed("./asset/3d/pabrik.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>
@@ -494,7 +498,12 @@ ${strip(read("./src/anim-csjig.mjs"))}
 ${strip(read("./src/anim-pouring.mjs"))}
 ${strip(read("./src/anim-tcar.mjs"))}
 ${strip(read("./src/anim-barashi.mjs"))}
-return { openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR, barashi: BARASHI } };
+return { openAnim3d, keyAt, ease, loadThree, inlined, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR, barashi: BARASHI } };
+})();
+const PABRIK = (() => {
+const { keyAt, ease, loadThree, inlined } = ANIM3D;
+${strip(read("./src/pabrik3d.mjs"))}
+return { openPabrik, closePabrik, syncPabrik, camPabrik };
 })();
 ${read("./src/app.js")}
 </script>

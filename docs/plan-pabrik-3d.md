@@ -132,8 +132,38 @@ Kritik dan perbaikan:
 
 Belum: lantai dengan lubang kolong dan susunan modul di three.js dibuat di tahap 4 (scene pertama). Rol adalah bagian terberat (26 ribu segitiga, sebagian besar tertutup flask); bila fps kurang di tahap 8, turunkan jadi segi-4 atau hanya di celah antar flask.
 
+## Hasil tahap 4: 88 flask hidup, menu Pabrik 3D (2026-12-25)
+
+Kode: gerak murni `restPoses`, `flowOf`, `moveAt` dan scene `openPabrik` di [src/pabrik3d.mjs](../src/pabrik3d.mjs); menu di `build.mjs` dan `setView` di `app.js`; gerbang kritik [tools/pabrik.mjs](../tools/pabrik.mjs) (`node tools/pabrik.mjs cek/` dan `node tools/pabrik.mjs fps`).
+
+- **Menu "Pabrik 3D"** di sebelah 3D isometrik. Membaca `state`, `shots`, dan takt dashboard; tombol kamera yang sama (Semua, Pouring, Line atas, Cooling, St. Full out) dipakai untuk kamera 3D.
+- **88 flask = 176 setengah flask.** Slot semua 88 nomor (bukan hanya 10) dibandingkan otomatis dengan gambar 2D: keadaan awal, sesudah 1 takt, sesudah lompat 37 takt, sesudah buka-tutup menu; semuanya sama.
+- **Aliran satu takt** mengikuti `step()`: maksimal 16 detik (atau 60% takt) di awal takt, lalu diam. Urutannya mengosongkan tempat dulu: F/Closing menutup dan kereta tengah menarik mould, line atas maju, Barashi naik, kolom Barashi maju, lalu pouring line dan Cooling didorong keretanya. Tukar, edit, atau lompat beberapa takt langsung di tempat (tanpa gerak). Jeda = diam.
+- **Tes** (60 takt, termasuk pergantian line): mulai dan berakhir tepat di slot; di 5 takt lebih, 101 titik per takt, tidak ada dua setengah flask yang bertabrakan, dan kereta selalu di bawah flask yang berada di atas relnya.
+- Cope terbalik di S/Cutter, V/Check, C/S Jig; berputar di Drill dan C/S Jig. Pasir ada dari Mould M/C sampai Barashi; flask KOSONG, Full out, dan Out line tanpa pasir.
+- Warna = 2D: NG tomat per setengah flask (tanpa kedip), Full out hijau, Out line oker, plat nomor kuning ≥ 900 dan merah ≥ 1000 shoot, sorotan hijau di line aktif.
+
+| fps (1440 × 810) | pixelRatio 1 | pixelRatio 1,5 | CPU per frame |
+|---|---|---|---|
+| Intel UHD, semua / dekat | 219 / 275 | 189 / 193 | ≤ 0,7 ms |
+| Tanpa GPU sama sekali (SwiftShader), semua | 21 | 7 | — |
+
+17 draw call, 113 ribu segitiga (batas 120 dan 200 ribu; sisa ±87 ribu untuk mesin). Angka fps tanpa batas layar. Resolusi bawaan 1,5 dan turun sendiri ke 1 lalu 0,75 bila frame > 22 ms selama 2 detik (dimajukan dari tahap 8). Scene hanya digambar bila ada yang bergerak: 0 frame saat jeda dan saat menu lain dibuka. Mulai tahap 6 mesin bergerak terus, jadi ukur lagi.
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| K04 → K05 miring menyerempet flask di K03 (tertangkap tes) | Jalur siku: ke samping, lalu maju |
+| Nomor drag tembus lewat lubang flask tanpa pasir (12, 31, 34 dobel) | Plat atas drag disembunyikan selama tertutup cope |
+| Sudut "Semua" dari depan menyisakan separuh layar kosong; terlalu miring membuat ujung jauh tak terbaca | Kamera diputar 13° dari sisi operator |
+| Sudut "St. Full out" menaruh kolom Barashi di balik panel KPI | Kotak kamera sampai line atas |
+| Tepi kolong bergerigi (dua bidang sama tinggi) | Dinding kolong turun 20 mm |
+
+Belum: K05 tampak melayang sampai mesin Barashi dibuat (tahap 5), begitu juga pengangkatnya; cope yang berputar belum dipegang pembalik; kereta kiri masih kereta rel biasa, bukan scissor lift di kolong; label KOSONG dan lot belum ada di 3D (tahap 7).
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
+- Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,75 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
 - Letak mesin di dalam stasiun line atas: di tengah pasangan cope/drag.
 

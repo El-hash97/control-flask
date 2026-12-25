@@ -114,7 +114,7 @@ function sortDepth() {
   if (order.some((g, i) => g !== drawn[i])) { layer.append(...order); drawn = order; }
 }
 function setView(v) {
-  view = v === "iso" ? "iso" : "top";
+  view = v === "iso" || v === "pabrik" ? v : "top";
   prefs.view = view; savePrefs();
   document.body.dataset.view = view;
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
@@ -122,6 +122,7 @@ function setView(v) {
   placeStage();
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
+  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec() })); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
   render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
   setCam(cam, false); // kotak kamera dihitung ulang di mode baru
@@ -166,6 +167,7 @@ function render() {
   renderTools();
   refreshDialogs();
   drawConsole();
+  if (view === "pabrik") PABRIK.syncPabrik();
 }
 function place(no, pose, st) {
   const g = flaskEls.get(no);
@@ -249,7 +251,7 @@ function canRun() { return !$("#dlg-settings").open && !dragging; }
 const status = () => (doc.manual ? { kind: doc.manual.running ? "run" : "pause", text: `Disconnect · ${doc.manual.running ? "Live" : "Jeda"}` }
   : board ? lineStatus(board, now()) : { kind: "offline", text: remote ? "Shikake offline" : "Tanpa Shikake (mode lokal)" });
 const moving = () => canRun() && status().kind === "run";
-const canAnimate = () => !document.hidden && !reduce.matches;
+const canAnimate = () => !document.hidden && !reduce.matches && view !== "pabrik"; // Pabrik 3D mengalirkan flask sendiri (pabrik3d.mjs)
 function renderTools() {
   const run = moving(), st = status(), badge = $("[data-line]");
   badge.dataset.kind = st.kind; badge.textContent = st.text;
@@ -997,6 +999,7 @@ function setCam(name, animate = true) {
   cam = name in CAMS ? name : "all";
   $("main").dataset.cam = cam;
   document.querySelectorAll("[data-cam]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cam === cam)));
+  if (view === "pabrik") return PABRIK.camPabrik(cam);
   const svg = $(".map"), to = camBox(cam), from = (svg.getAttribute("viewBox") || "").split(" ").map(Number);
   cancelAnimationFrame(camAnim);
   if (!animate || reduce.matches || from.length !== 4) { svg.setAttribute("viewBox", to.map((v) => v.toFixed(1)).join(" ")); return; }

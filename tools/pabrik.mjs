@@ -157,6 +157,7 @@ try {
     await manual("{ epoch: now(), cycle: 6, running: true }"); await js(`document.querySelector('[data-view="top"]').click()`); await wait(500);
     const f2 = await frames(); await wait(8000); const f3 = await frames(); await shot("kembali-2d");
     await js(`document.querySelector('[data-view="pabrik"]').click(); ${P}.hold(1)`); await wait(300);
+    await manual("{ epoch: now(), cycle: 6, running: false }"); await wait(1500); // jeda dulu: di laptop yang sibuk takt baru bisa mulai dan flask 2D sedang bergeser di antara dua slot
     console.log(`jalan sendiri: maju ${maju}, mengalir ${jalan}; saat jeda ${f1 - f0} frame, saat menu lain ${f3 - f2} frame; kembali: ${await cocok()}; skala ${await js(`${P}.info().ratio`)}`);
     }
   }

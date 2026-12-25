@@ -285,6 +285,17 @@ Kritik dan perbaikan:
 | `failIfMajorPerformanceCaveat` tidak mengenali SwiftShader | Dikenali dari nama penggambarnya |
 | Fps tanpa batas layar memberi 38, di layar 60 Hz hanya 17 | Mode ukur `nyata` memakai layar 60 Hz |
 
+## Uji Rust dengan fast-anything (2026-12-25)
+
+Beban uji tetap: `node tools/beban.mjs 12000` (pose 68 flask bergerak dan semua mesin). Ulangi dengan `fast-anything scan --quick --no-infer -- node tools/beban.mjs 12000`.
+
+- **Dipasang, JavaScript:** `byStation` dicari sekali per denah (sebelumnya untuk tiap flask di tiap frame) dan `keyAt` tanpa destructuring. Terverifikasi 1,691 → 0,815 detik, 2,08× (95%: 1,88–2,38×). `pabrik3d.test` 8,9 → 3,3 detik.
+- **Diuji, tidak dipasang, Rust/WebAssembly:** hitungan matriks flask dan pemilahan yang terlihat (`put` + `render()`). Hasil identik, di Chrome 0,21–0,39 ms → 0,05–0,09 ms per frame. Hematnya 0,15–0,3 ms dari jatah 16,7 ms, fps tidak berubah, sedangkan build jadi butuh toolchain Rust.
+- **Bukan sasaran Rust:** tanpa GPU sebagian besar waktu ada di penggambar CPU milik Chrome; `build.mjs` 75% gzip (sudah kode C); `pick()` 0,3 ms.
+- Fps tanpa GPU ikut beban laptop: halaman yang sama terukur 33–61 fps, versi lama maupun baru.
+
+Pertimbangkan Rust lagi bila `drawFlow` + `cull` melewati ±3 ms per frame, misalnya kalau jumlah flask berlipat.
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Tukar manual (tahap 7): flask digambar melayang 2,4 m di atas line tanpa alat angkat; alat sebenarnya (hoist atau forklift) belum diketahui.

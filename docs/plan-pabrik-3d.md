@@ -249,6 +249,42 @@ Kritik dan perbaikan:
 | Tombol "Semua" tetap menyala padahal kamera sudah pindah | Tombol kamera padam saat tur atau putar tangan |
 | Sesudah tukar, mesin melompat ke akhir takt | Titik takt dipertahankan saat hanya flask yang berpindah |
 
+## Hasil tahap 8: optimasi (2026-12-25)
+
+Tanpa GPU, yang mahal ternyata mengolah titik segitiga, bukan piksel: di resolusi 10% pun satu frame masih 50 ms.
+
+- **Versi jauh (LOD).** Flask yang di layar lebih kecil dari 32 piksel per meter memakai model ringkas dari Sculta ([pabrik-jauh.sculta](../asset/3d/pabrik-jauh.sculta)): ukuran luar dan warna sama, tanpa boss, roda, lubang pin, bush. Rol jauh hanya muka atasnya.
+- **Hanya yang terlihat.** Flask, plat nomor, rol, dan kaki jalur di luar layar tidak dikirim ke GPU (`batch`, `render`).
+- **Cahaya per titik**, bukan per piksel; muka datar hasilnya sama.
+- **Tanpa GPU** (WARP, SwiftShader): tanpa antialias, mulai dari resolusi 1.
+- **Ditinggal 5 detik tanpa disentuh: 30 fps**, disentuh kembali 60. Beban layar yang menyala terus jadi separuhnya.
+- Penyaringan tekstur bayangan 8× dibuang (10 ms per frame di SwiftShader, gambarnya memang buram).
+
+Fps nyata di layar 60 Hz, line jalan, sudut Semua (`node tools/pabrik.mjs nyata 1`), disentuh / ditinggal:
+| Laptop ini (12 thread) | Tahap 7 | Tahap 8 |
+|---|---|---|
+| Intel UHD, skala 1,5 | tidak diukur dengan cara ini | 60 / 30 |
+| GPU dimatikan, Chrome 159 memakai WARP | 55 / 54 | 60 / 30 |
+| SwiftShader (dipaksa) | 10 / 10 | 17 / 17 |
+
+| Beban per frame, sudut Semua, skala 1 | Tahap 7 | Tahap 8 |
+|---|---|---|
+| Segitiga / draw call | 124 ribu / 72 | 39 ribu / 72 |
+| WARP | 19,3 ms | 6,6 ms |
+| SwiftShader | 76 ms | 26 ms |
+| Intel UHD | 4,9–6,2 ms | 6,2–6,7 ms (tidak lebih cepat; sudah jauh di bawah 16 ms) |
+
+Target tahap ini tercapai di WARP: ≥ 45 fps, `cpu` 0,6 ms (batas 4), draw call 72 (batas 120). SwiftShader tetap di bawah 30 fps. Laptop dengan CPU lebih lemah belum diuji.
+
+`index.html` 4,2 MB. Hampir semuanya model popup yang sudah ada, dibaca hanya saat dibuka, jadi tidak diperkecil. Tanpa GPU, pembukaan WebGL pertama di SwiftShader bisa 7–10 detik; itu waktu Chrome, menyusun pabriknya sendiri ±0,1 detik.
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| Flask NG tidak merah dari sudut Semua: baja versi jauh tidak ikut diwarnai | Diperbaiki; alat kritik sekarang membaca warna piksel tiap flask Cooling, dari jauh dan dekat |
+| `failIfMajorPerformanceCaveat` tidak mengenali SwiftShader | Dikenali dari nama penggambarnya |
+| Fps tanpa batas layar memberi 38, di layar 60 Hz hanya 17 | Mode ukur `nyata` memakai layar 60 Hz |
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Tukar manual (tahap 7): flask digambar melayang 2,4 m di atas line tanpa alat angkat; alat sebenarnya (hoist atau forklift) belum diketahui.

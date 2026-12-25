@@ -1,0 +1,7 @@
+# Pabrik 3D tahap 8: setengah flask versi jauh, untuk flask yang di layar terlalu kecil untuk detailnya (batas FAR_PX di
+# src/pabrik3d.mjs). Garis luar, lubang, dan warna = pabrik.sculta; tanpa boss, roda, lubang pin, bush, dan bibir bawah.
+# Jalankan lewat sculta eval (scene=true), ekspor ke asset/3d/pabrik-jauh.glb.
+units("m")
+_o = box(1.0, 0.8, 0.5, z0=-0.1)
+far_steel = union([box(1.56, 1.0, 0.045, z0=0.252), box(1.08, 0.88, 0.253, z0=0)]) | cut(_o) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
+far_plate = union([box(1.17, 0.016, 0.226, at=(0, 0.46, 0), z0=0.026), box(1.17, 0.016, 0.226, at=(0, -0.46, 0), z0=0.026)]) | mat("white", color=(0.925, 0.925, 0.906), roughness=0.5)

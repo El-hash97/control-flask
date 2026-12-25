@@ -248,4 +248,11 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
   samePose(hopPose(a, b, 0), a, "tukar mulai"); samePose(hopPose(a, b, 1), b, "tukar selesai");
   for (let k = 0; k < 1; k += 0.01) { const p = hopPose(a, b, k), q = hopPose(a, b, k + 0.01); if (Math.abs(p.drag.x - q.drag.x) > 1e-6) assert.ok(p.drag.y > LINE_Y + 2 * HALF_H + 1, "flask melayang di atas flask lain saat bergeser"); }
 }
+// ---------- tahap 8: flask versi jauh = ukuran luar dan warna yang sama, paling banyak 100 segitiga
+{ const b = readFileSync(new URL("../asset/3d/pabrik-jauh.glb", import.meta.url)), J = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  const info = (g, name) => { const n = g.nodes.find((x) => x.name === name), p = g.meshes[n.mesh].primitives[0], a = g.accessors[p.attributes.POSITION]; assert.ok(!n.translation && !n.rotation && !n.scale, name); return { a, tris: g.accessors[p.indices].count / 3, color: g.materials[p.material].pbrMetallicRoughness.baseColorFactor }; };
+  let tris = 0;
+  for (const n of ["steel", "plate"]) { const f = info(J, "far_" + n), o = info(G, "flask_" + n); tris += f.tris; for (const k of [0, 1, 2]) { near(f.a.min[k], o.a.min[k], 0.002); near(f.a.max[k], o.a.max[k], 0.002); near(f.color[k], o.color[k]); } }
+  assert.ok(tris <= 100, `flask jauh ${tris} segitiga`);
+}
 console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki), mesin ${(meshT / 1000).toFixed(1)} ribu,`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

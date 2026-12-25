@@ -1,8 +1,10 @@
 // Gerbang kritik Pabrik 3D (docs/plan-pabrik-3d.md): buka index.html di Chrome, pilih menu Pabrik 3D.
 //   node build.mjs && node tools/pabrik.mjs cek/            -> cocokkan 88 nomor dengan peta 2D, lalu gambar tiap sudut dan tahap gerak (cek/p-*.png)
 //   node tools/pabrik.mjs fps [skala layar, bawaan 1.5]      -> fps dan beban CPU/GPU, 1440x810
+//   node tools/pabrik.mjs nyata [skala]                      -> fps nyata di layar 60 Hz saat line jalan, disentuh dan ditinggal
 //   node tools/pabrik.mjs klik                               -> uji klik flask/mesin/label, tur, putar tangan, tukar, buka-tutup menu (gambar cek/k-*.png)
-// CHROME=... bila Chrome tidak di lokasi standar. ARG="--use-angle=swiftshader" untuk meniru laptop tanpa GPU sama sekali (pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
+// BAGIAN=gambar | jalan membagi pemeriksaan pertama menjadi dua yang bisa dijalankan bersamaan.
+// CHROME=... bila Chrome tidak di lokasi standar. ARG="--disable-gpu" untuk meniru laptop tanpa GPU (Chrome di Windows lalu memakai WARP; pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
@@ -10,10 +12,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
-const [out = "cek/", scale = "1.5"] = process.argv.slice(2), fps = out === "fps", [W, H] = fps ? [1440, 810] : [1600, 900];
+const [out = "cek/", scale = "1.5"] = process.argv.slice(2), fps = out === "fps" || out === "nyata", [W, H] = fps ? [1440, 810] : [1600, 900];
 const profile = mkdtempSync(join(tmpdir(), "pabrik-"));
 const chrome = spawn(process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", ...(fps ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...(process.env.ARG?.split(" ") ?? []), "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+  ["--headless=new", ...(out === "fps" ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...(process.env.ARG?.split(" ") ?? []), "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 try {
   const portFile = join(profile, "DevToolsActivePort");
   for (let i = 0; !existsSync(portFile); i++) { if (i > 100) throw new Error("Chrome tidak mau jalan"); await wait(100); }
@@ -96,13 +98,17 @@ try {
   } else if (fps) {
     const gpu = await js(`(() => { const g = ${P}.renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })()`);
     console.log("GPU:", gpu);
-    for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))
+    // fps nyata: line jalan, sudut Semua, dihitung dari frame yang benar-benar digambar halaman
+    if (out === "nyata") console.log(await js(`(async () => { const p = ${P}, w = (ms) => new Promise((k) => setTimeout(k, ms)), out = []; commit(step(state).state, { manual: { running: true, cycle: 60, epoch: now() - 1000 } }); render(); schedule(); p.cam("all", false);
+      const run = async (name, ms, poke) => { const t = poke && setInterval(() => document.querySelector(".pabrik").dispatchEvent(new PointerEvent("pointermove")), 200); await w(poke ? 3500 : 5600); const f = p.info().frame, a = performance.now(); await w(ms); out.push(name + " " + ((p.info().frame - f) / (performance.now() - a) * 1000).toFixed(0) + " fps (skala " + p.info().ratio + ")"); clearInterval(t); };
+      await run("disentuh", 4000, true); await run("ditinggal", 4000, false); p.hold(null); return "line jalan: " + out.join(", "); })()`));
+    else for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))
       console.log(await js(`(async () => { const p = ${P}, r = p.renderer, g = r.getContext(), b = new Uint8Array(4), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b);
         r.setPixelRatio(${px}); ${view}; p.hold(null); ${STEP}
         let n = 0; const a = performance.now(); await new Promise((ok) => (function f() { p.draw(); n++; performance.now() - a < 2000 ? requestAnimationFrame(f) : ok(); })());
         sync(); const f = n / (performance.now() - a) * 1000;
-        let k = 0, cpu = 0; const c0 = performance.now(); while (k < 40 && performance.now() - c0 < 2500) { const c = performance.now(); p.draw(); cpu += performance.now() - c; sync(); k++; } const c2 = performance.now(), i = p.info();
-        return "${name.padEnd(6)} pixelRatio ${px}: fps " + f.toFixed(0).padStart(4) + "  cpu " + (cpu / k).toFixed(1) + " ms  total " + ((c2 - c0) / k).toFixed(1) + " ms  " + i.calls + " draw call  " + (i.tris / 1000).toFixed(0) + " ribu segitiga"; })()`));
+        const cpu = [], all = [], mid = (a) => a.sort((x, y) => x - y)[a.length >> 1].toFixed(1), c0 = performance.now(); while (all.length < 60 && performance.now() - c0 < 2500) { const c = performance.now(); p.draw(); cpu.push(performance.now() - c); sync(); all.push(performance.now() - c); } const i = p.info();
+        return "${name.padEnd(6)} pixelRatio ${px}: fps " + f.toFixed(0).padStart(4) + "  cpu " + mid(cpu) + " ms  total " + mid(all) + " ms  " + i.calls + " draw call  " + (i.tris / 1000).toFixed(0) + " ribu segitiga"; })()`));
   } else {
     mkdirSync(out, { recursive: true });
     const shot = async (name) => { await wait(120); writeFileSync(join(out, `p-${name}.png`), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64")); };
@@ -114,8 +120,15 @@ try {
         if (s2 !== s3) bad.push(no + ": 2D " + s2 + ", 3D " + s3); }
       return n + " flask" + (bad.length ? " BEDA " + bad.join("; ") : ", semua sama dengan peta 2D"); })()`);
     console.log("awal:", await cocok());
+    if (process.env.BAGIAN !== "jalan") {
     await js(`state = { ...state, cond: { ...state.cond, [state.slots.A08]: { cope: "NG" }, [state.slots.C12]: "NG", [state.slots.T04]: { drag: "NG" } }, kosong: [state.slots.B05, state.slots.B06] }; render(); ${P}.cam("all", false)`);
-    await shot("semua");
+    // warna status dari piksel: flens tiap flask Cooling merah bila dan hanya bila cope-nya NG, juga pada geometri jauh (C01 tertutup tunnel)
+    const warna = () => js(`(() => { const p = ${P}, g = p.renderer.getContext(), b = new Uint8Array(4), k = g.drawingBufferWidth / g.canvas.clientWidth, bad = []; let n = 0, ng = 0; p.draw();
+      for (let i = 2; i <= 31; i++) { const no = state.slots["C" + String(i).padStart(2, "0")], q = p.pos.get(no).cope, [x, y] = p.toScreen(q.x - 0.65, q.y + 0.297, q.z + 0.3); if (x < 0 || y < 0 || x > g.canvas.clientWidth || y > g.canvas.clientHeight) continue;
+        g.readPixels(Math.round(x * k), g.drawingBufferHeight - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); n++; const merah = b[0] > 1.8 * b[1], harus = condOf(state, no).cope === "NG"; ng += harus; if (merah !== harus) bad.push(no + " " + [...b]); }
+      return n + " flask, " + ng + " NG" + (bad.length ? " SALAH WARNA " + bad.join("; ") : ", warna benar"); })()`);
+    console.log("warna dari jauh:", await warna()); await shot("semua");
+    await js(`${P}.orbit(0, 45, 14, ${P}.D.slots.C12.x, 2)`); console.log("warna dari dekat:", await warna());
     for (const c of ["pour", "top", "cool", "st70"]) { await js(`${P}.cam("${c}", false)`); await shot(c); }
     await js(`${P}.orbit(-25, 28, 13, 8, -4)`); await shot("dekat");
     await js(`${STEP} ${P}.orbit(-40, 35, 26, -4, -2)`);
@@ -128,7 +141,9 @@ try {
       await js(`${P}.orbit(${n === "ladle" ? "-62, 16, 6.5" : "-25, 24, 9.5"}, ${x}, ${z})`);
       for (const u of us) { await js(`${P}.hold(${u})`); await shot(n + "-" + u); }
     }
-    await js(`${P}.hold(1)`); await wait(150); await js(`${P}.hold(null)`);
+    }
+    if (process.env.BAGIAN !== "gambar") {
+    await js(`${STEP} ${P}.hold(1)`); await wait(150); await js(`${P}.hold(null)`);
     console.log("sesudah 1 takt:", await cocok());
     await js(`for (let i = 0; i < 37; i++) state = step(state).state; render();`); await wait(150);
     console.log("sesudah lompat 37 takt:", await cocok());
@@ -143,6 +158,7 @@ try {
     const f2 = await frames(); await wait(8000); const f3 = await frames(); await shot("kembali-2d");
     await js(`document.querySelector('[data-view="pabrik"]').click(); ${P}.hold(1)`); await wait(300);
     console.log(`jalan sendiri: maju ${maju}, mengalir ${jalan}; saat jeda ${f1 - f0} frame, saat menu lain ${f3 - f2} frame; kembali: ${await cocok()}; skala ${await js(`${P}.info().ratio`)}`);
+    }
   }
   if (logs.length) console.log("KONSOL:\n" + [...new Set(logs)].join("\n"));
   ws.close();

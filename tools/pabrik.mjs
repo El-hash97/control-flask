@@ -67,11 +67,15 @@ try {
     for (const c of ["pour", "top", "cool", "st70"]) { await js(`${P}.cam("${c}", false)`); await shot(c); }
     await js(`${P}.orbit(-25, 28, 13, 8, -4)`); await shot("dekat");
     await js(`${STEP} ${P}.orbit(-40, 35, 26, -4, -2)`);
-    for (const u of [0.06, 0.2, 0.42, 0.62]) { await js(`${P}.hold(${u})`); await shot("mengalir-" + u); }
+    for (const u of [0.06, 0.2, 0.4, 0.46]) { await js(`${P}.hold(${u})`); await shot("mengalir-" + u); }
     await js(`${P}.orbit(35, 32, 20, 29, -1)`);
-    for (const u of [0.34, 0.41, 0.56, 0.68]) { await js(`${P}.hold(${u})`); await shot("barashi-" + u); }
+    for (const u of [0.2, 0.48, 0.58, 0.83]) { await js(`${P}.hold(${u})`); await shot("barashi-" + u); }
     await js(`${P}.orbit(-35, 32, 17, -32, 0.5)`);
-    for (const u of [0.18, 0.4, 0.66, 0.8]) { await js(`${P}.hold(${u})`); await shot("kereta-" + u); }
+    for (const u of [0.05, 0.3, 0.6, 0.82]) { await js(`${P}.hold(${u})`); await shot("kereta-" + u); }
+    for (const [n, x, z, us] of [["mould", 21, -4, [0.3, 0.38, 0.75]], ["drill", 10, -4, [0.09, 0.33, 0.7]], ["csjig", 0.5, -4, [0.09, 0.28, 0.58]], ["fclosing", -3.5, -4, [0.05, 0.1, 0.24]], ["ladle", -31, -1.6, [0.3, 0.5, 0.85]]]) {
+      await js(`${P}.orbit(${n === "ladle" ? "-62, 16, 6.5" : "-25, 24, 9.5"}, ${x}, ${z})`);
+      for (const u of us) { await js(`${P}.hold(${u})`); await shot(n + "-" + u); }
+    }
     await js(`${P}.hold(1)`); await wait(150); await js(`${P}.hold(null)`);
     console.log("sesudah 1 takt:", await cocok());
     await js(`for (let i = 0; i < 37; i++) state = step(state).state; render();`); await wait(150);
@@ -85,7 +89,7 @@ try {
     const f0 = await frames(); await wait(1500); const f1 = await frames();
     await manual("{ epoch: now(), cycle: 6, running: true }"); await js(`document.querySelector('[data-view="top"]').click()`); await wait(500);
     const f2 = await frames(); await wait(8000); const f3 = await frames(); await shot("kembali-2d");
-    await js(`document.querySelector('[data-view="pabrik"]').click()`); await wait(300);
+    await js(`document.querySelector('[data-view="pabrik"]').click(); ${P}.hold(1)`); await wait(300);
     console.log(`jalan sendiri: maju ${maju}, mengalir ${jalan}; saat jeda ${f1 - f0} frame, saat menu lain ${f3 - f2} frame; kembali: ${await cocok()}; skala ${await js(`${P}.info().ratio`)}`);
   }
   if (logs.length) console.log("KONSOL:\n" + [...new Set(logs)].join("\n"));

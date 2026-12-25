@@ -204,6 +204,7 @@ const ISO3 = makeIso(k, W, H, 66, 38);
 G.iso = { m: ISO3.m, zk: ISO3.zk, v: ISO3.v, h: ISO3.h, az: ISO3.az, el: ISO3.el };
 
 const strip = (src) => src.replace(/^export /gm, "").replace(/^import .*$/gm, ""); // import antar modul: semua sudah satu skrip
+const NEED = [...read("./src/pabrik3d.mjs").matchAll(/^import \{ (.*) \} from "\.\/anim/gm)].map((m) => m[1]).join(", "); // yang dipakai pabrik dari modul animasi mesin
 
 // popup animasi proses 3D per mesin (src/anim3d.mjs, src/anim-fclosing.mjs, src/anim-pouringcup.mjs, src/anim-drill.mjs, src/anim-scutter.mjs, src/anim-vcheck.mjs, src/anim-csjig.mjs, src/anim-pouring.mjs); isinya sama, teksnya per mesin
 const animDlg = (key, { title, legend, ask, intro, aria, note }) => `<dialog id="dlg-anim-${key}" class="dlg-anim" aria-labelledby="anim-title-${key}"><form method="dialog">
@@ -499,10 +500,10 @@ ${strip(read("./src/anim-csjig.mjs"))}
 ${strip(read("./src/anim-pouring.mjs"))}
 ${strip(read("./src/anim-tcar.mjs"))}
 ${strip(read("./src/anim-barashi.mjs"))}
-return { openAnim3d, keyAt, ease, loadThree, inlined, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR, barashi: BARASHI } };
+return { ${NEED}, openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouringcup: POURINGCUP, drill: DRILL, scutter: SCUTTER, vcheck: VCHECK, csjig: CSJIG, pouring: POURING, tcar: TCAR, barashi: BARASHI } };
 })();
 const PABRIK = (() => {
-const { keyAt, ease, loadThree, inlined } = ANIM3D;
+const { ${NEED} } = ANIM3D;
 ${strip(read("./src/pabrik3d.mjs"))}
 return { openPabrik, closePabrik, syncPabrik, camPabrik };
 })();

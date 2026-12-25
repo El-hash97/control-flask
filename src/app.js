@@ -122,7 +122,7 @@ function setView(v) {
   placeStage();
   document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
-  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec() })); else PABRIK.closePabrik($(".pabrik"));
+  if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving() })); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
   render(); // juga saat animasi berjalan: flask yang diam dan lencana Live ikut berpindah mode
   setCam(cam, false); // kotak kamera dihitung ulang di mode baru
@@ -314,13 +314,16 @@ function renderLive(run) {
 ${run ? `<rect class="live-cd-bg" x="186" y="4" width="72" height="20" rx="10"/><text class="live-cd" x="222" y="14" data-cd></text>` : ""}</g>`;
   tickCountdown();
 }
+// detik sampai langkah berikutnya; null = tidak ada
+function secLeft() {
+  const m = doc.manual, c = !m && board && shiftClock(board, now());
+  return m ? (m.epoch + (applied + 1) * m.cycle * 1000 - now()) / 1000 : c?.matches ? nextStepIn(board, c.t) : null;
+}
 // hitung mundur ke langkah berikutnya (cycle time), diperbarui 4× per detik
 function tickCountdown() {
   const t = $("#live-badge [data-cd]");
   if (!t) return;
-  const m = doc.manual, c = !m && board && shiftClock(board, now());
-  const left = m ? (m.epoch + (applied + 1) * m.cycle * 1000 - now()) / 1000 : c?.matches ? nextStepIn(board, c.t) : null;
-  const text = anim ? "jalan" : left == null ? "—" : `${Math.ceil(left)} dtk`;
+  const left = secLeft(), text = anim ? "jalan" : left == null ? "—" : `${Math.ceil(left)} dtk`;
   if (t.textContent !== text) t.textContent = text;
 }
 setInterval(tickCountdown, 250);

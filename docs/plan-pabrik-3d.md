@@ -163,7 +163,7 @@ Belum: K05 tampak melayang sampai mesin Barashi dibuat (tahap 5), begitu juga pe
 
 ## Hasil tahap 5: 10 mesin low-poly terpasang (2026-12-25)
 
-Sumber: [asset/3d/pabrik-mesin.sculta](../asset/3d/pabrik-mesin.sculta) → `pabrik-mesin.glb` (371 KB, 68 KB sesudah gzip). Letak mesin: `machines(D)`, posisi diam node bergerak: `homeOf(D)`, scissor lift: `scissor(lift)` di [src/pabrik3d.mjs](../src/pabrik3d.mjs).
+Sumber: [asset/3d/pabrik-mesin.sculta](../asset/3d/pabrik-mesin.sculta) → `pabrik-mesin.glb` (371 KB, 68 KB sesudah gzip). Letak mesin: `machines(D)`, pose node bergerak: `machinePose(D, F, u)` (tahap 6), scissor lift: `scissor(lift)` di [src/pabrik3d.mjs](../src/pabrik3d.mjs).
 
 - **16 modul, 6,8 ribu segitiga; 10,2 ribu sesudah dipasang di denah** (modul berulang: 10 bay pouring, 2 pembalik cope, 3 pusher/puller, 7 panel dan lampu). Ukuran dari model Blender popup.
 - **Origin modul = origin popup.** Kepala Mould M/C, Pouring cup, Drill, S/Cutter, V/Check, dan C/S Jig ada di slot drag; pembalik cope satu pitch di hilirnya jatuh tepat di slot cope. F/Closing di slot cope T01.
@@ -192,7 +192,39 @@ Kritik dan perbaikan:
 
 Belum: semua mesin masih diam, termasuk pusher, pengangkat Barashi, dan ladle (tahap 6), jadi flask yang diangkat atau diputar belum tampak dipegang. Label Pouring Line A tertutup hood Line B dari sudut "Semua" (label tampilan di tahap 7).
 
+## Hasil tahap 6: mesin bergerak (2026-12-25)
+
+- **Satu jam takt.** `u` = 0..1 mengikuti hitung mundur dashboard sepanjang takt (dulu flask selesai bergeser dalam 16 detik lalu pabrik diam). Jeda = beku, 0 frame. Menu yang dibuka di tengah takt langsung berada di titik yang benar: langkah sebelumnya dihitung dengan `unstep(state)`.
+- **Satu sumber gerak.** `machinePose(D, F, u)` memakai fungsi pose popup (`mouldPose`, `drPose`, `csPose`, `fcPose`, dan lain-lain). Gantry Barashi, transfer car, dan perjalanan ladle ditulis khusus untuk pabrik.
+- **Line atas** maju dua kali 1,75 m per takt: cope dikerjakan di antara maju pertama dan kedua, drag sesudahnya. Pembalik cope (Drill, C/S Jig) dan F/Closing bekerja di awal takt, saat line diam.
+- **Pouring**: ladle bergeser satu mould per takt dari ujung Cooling ke ujung F/Closing, menuang, lalu kembali saat line berganti. Flask kosong tidak dituang.
+- **Transfer car kiri**: puller keluar, menempel, dan menarik flask ke deck; deck turun, lewat kolong, naik di Cooling; pusher mendorong.
+- **Barashi**: gantry memisahkan cope di T11, mengambil flask kosong dari K05, lalu punch mendorong pasir flask berikutnya ke grating.
+- **Pasir** muncul saat Mould M/C mengisi dan hilang saat punch turun, per setengah flask.
+- **Tes baru**: mesin tidak menyentuh flask yang sedang bergeser; ladle dan gantry tidak menyapu flask diam, tiang, atau punch; akhir takt = awal takt berikutnya untuk semua node dan pasir; `unstep` = kebalikan `step`. Dicoba dengan 5 gerak yang sengaja dirusak: 4 tertangkap. Yang lolos: pisau S/Cutter menyapu saat line maju, karena ujung pisau 1 mm di atas flask dan memang tidak bersentuhan.
+
+| Diukur bergantian, 1440 × 810 | Tahap 5 | Tahap 6 |
+|---|---|---|
+| Intel UHD, semua: pixelRatio 1 / 1,5 | 5,2 / 6,2 ms per frame | 5,3 / 6,4 ms per frame |
+| Intel UHD, dekat: pixelRatio 1 / 1,5 | 6,6 / 6,7 ms per frame | 6,6 / 6,7 ms per frame |
+| Tanpa GPU (SwiftShader), semua / dekat, pixelRatio 1 | 82 / 81 ms per frame | 84 / 84 ms per frame |
+| CPU per frame (Intel) | 0,6–0,9 ms | 0,9–1,3 ms |
+| Draw call / segitiga | 68 / 124 ribu | 71 / 124 ribu |
+
+Tabel memakai ms per frame, bukan fps: saat diukur, versi tahap 5 menggambar dua kali per frame. Tanpa GPU sama sekali hasilnya ±12 fps, di bawah batas minimum 30. Karena pabrik sekarang bergerak sepanjang takt, bebannya juga terus-menerus. Keduanya dikerjakan di tahap 8.
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| Halaman gagal dimuat (`KFC is not defined`) padahal tes Node lolos | Build mengambil daftar nama dari baris `import` pabrik3d, bukan ditulis tangan |
+| Tes tidak menangkap gantry yang diparkir terlalu rendah | Tes baru: ladle dan gantry yang bergeser tidak boleh menyapu flask diam |
+| S/Cutter dicoba kembali ke lebar asli, menembus cope di T05 | Tetap 6 cm lebih sempit per sisi |
+| Rel gantry Barashi terlalu pendek untuk memindahkan cope satu pitch | Gantry diperlebar 2 m ke arah line atas (perkiraan) |
+| Aliran logam tidak terlihat dari samping | Dua bidang bersilang |
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
+
+- Gerak (tahap 6): F/Closing dan pembalik cope bekerja di awal takt; gantry Barashi yang sama memisahkan cope di T11 dan mengangkat flask dari K05; pasir jatuh ke grating lalu hilang.
 
 - Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; atap tunnel cooling hanya setengah belakang supaya nomor C01 terbaca; tiang monorail pouring digeser ke 1,37 m dari tengah line supaya ladle bisa lewat; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
 

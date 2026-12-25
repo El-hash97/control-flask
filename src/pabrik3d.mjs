@@ -5,8 +5,16 @@
 // Peta 2D (build.mjs) direnggangkan untuk layar: Y ×2, line atas digeser ke tengah Line A–B, kolom Barashi dirapatkan.
 // Untuk skala 1:1 pabrik memakai posisi Excel asli; yang ikut dari peta 2D hanya perataan jarak dalam satu baris.
 
-import { keyAt, ease, loadThree, inlined } from "./anim3d.mjs";
-import { step, condOf, shotLevel, TOTAL } from "./engine.mjs";
+import { keyAt, ease, loadThree, inlined, mouldPose } from "./anim3d.mjs";
+import { step, condOf, shotLevel, loopOrder, other, TOTAL, PER_LINE } from "./engine.mjs";
+import { FC, KFC, fcPose } from "./anim-fclosing.mjs";
+import { PC, pcPose } from "./anim-pouringcup.mjs";
+import { DR, KDR, drPose } from "./anim-drill.mjs";
+import { SC, scPose } from "./anim-scutter.mjs";
+import { vcPose } from "./anim-vcheck.mjs";
+import { CS, csPose } from "./anim-csjig.mjs";
+import { PO, poPose } from "./anim-pouring.mjs";
+import { KBR } from "./anim-barashi.mjs";
 
 export const PITCH_M = 1.75;                 // jarak setengah flask di line atas (asset/3d/line.py PITCH)
 export const FLASK_M = { x: 1.56, z: 1.0 };  // tapak luar flask (line.py TOP_X × TOP_Y); sumbu panjang selalu searah X denah
@@ -172,9 +180,16 @@ export function restPoses(D, state) {
   return out;
 }
 
-// Urutan dalam takt (bagian dari u). Tiap tahap mengosongkan tempat untuk tahap berikutnya, jadi tidak ada flask yang bertabrakan.
-const U = { load: [0.09, 0.2], tLine: [0.2, 0.36], midGo: [0.2, 0.36], midOut: [0.36, 0.56], leftIn: [0, 0.12], down: [0.12, 0.22], leftGo: [0.22, 0.6], up: [0.6, 0.7], cool: [0.72, 0.86],
-  kUp: [0.26, 0.36], kOver: [0.36, 0.43], kSide: [0.43, 0.46], kDown: [0.46, 0.52], k5x: [0.52, 0.58], k5z: [0.58, 0.62], col: [0.62, 0.72] };
+// Urutan dalam takt: u = 0..1 sepanjang takt. Tiap tahap mengosongkan tempat untuk tahap berikutnya, jadi tidak ada flask yang bertabrakan.
+// Line atas maju dua kali 1,75 m seperti di popup: i1 = cope di bawah kepala mesin, i2 = drag di bawah kepala mesin.
+// turn = F/Closing menutup dan pembalik Drill, C/S Jig memutar (popup melakukannya sesudah i2; di sini di awal takt berikutnya).
+const U = { turn: [0, 0.16], load: [0.17, 0.21], i1: [0.18, 0.22], i2: [0.44, 0.48], end: 0.92, midGo: [0.22, 0.34], midOut: [0.36, 0.46],
+  leftOut: [0, 0.03], leftIn: [0.03, 0.1], down: [0.1, 0.18], leftGo: [0.18, 0.52], up: [0.52, 0.6], cool: [0.78, 0.86], coolBack: [0.86, 0.93],
+  split: [0.05, 0.11], setDown: [0.22, 0.28], kUp: [0.5, 0.53], kOver: [0.53, 0.6], kSide: [0.6, 0.63], kDown: [0.63, 0.67], k5x: [0.64, 0.68], k5z: [0.68, 0.71], col: [0.71, 0.77], punch: [0.75, 0.9] };
+const lin = (pts, u) => { if (u <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + ((q - p) * (u - a)) / (b - a); } return pts[pts.length - 1][1]; };
+// detik popup ↔ u selama `turn`: F/Closing (clamp menutup .. lengan turun lagi) dan pembalik (clamp menutup .. lepas)
+const FC_T = [KFC.jaw[0][0], KFC.lift[5][0]], ROT_T = [11.2, KDR.jaw[4][0]];
+const inTurn = ([a, b]) => (t) => U.turn[0] + ((t - a) / (b - a)) * (U.turn[1] - U.turn[0]), uFC = inTurn(FC_T), uROT = inTurn(ROT_T);
 // p0 + segmen [u0, u1, { sumbu: nilai akhir }] → keyframe per sumbu untuk keyAt
 function path(p0, segs) {
   const k = Object.fromEntries(Object.entries(p0).map(([a, v]) => [a, [[0, v]]]));
@@ -183,71 +198,130 @@ function path(p0, segs) {
 }
 const both = (segs, dy = HALF_H) => ({ drag: segs, cope: segs.map(([a, b, to]) => [a, b, "y" in to ? { ...to, y: to.y + dy } : to]) });
 const HOIST = 0.25; // flask diangkat gantry Barashi dari K05 ke T11: cukup melewati rel, tetap di bawah pelat punch
-const LIFT = 0.45; // cope diangkat 450 mm (F/Closing, plan-animasi-line.md); cukup juga untuk berputar di pembalik
+const LIFT = FC.liftUp; // cope diangkat 450 mm: F/Closing, dan gantry Barashi saat memisahkan cope di T11
 function route(D, from, to, line) {
-  const A = slotPose(D, from), B = slotPose(D, to), C = D.cars, y = LINE_Y, up = y + LIFT;
+  const A = slotPose(D, from), B = slotPose(D, to), C = D.cars, y = LINE_Y, seg = (k, map, a, to) => [map(k[a][0]), map(k[a + 1][0]), to];
   let r;
   if (from === "T01") { // F/Closing: cope diangkat, drag masuk di bawahnya, cope turun; lalu transfer car tengah ke pouring line
     const go = [[...U.load, { x: C.mid.x }], [...U.midGo, { z: D.rows[line] }], [...U.midOut, { x: B.drag.x }]];
-    r = { cope: [[0, 0.03, { y: up }], [0.07, 0.09, { y: y + HALF_H }], ...go], drag: [[0.02, 0.07, { x: A.cope.x }], ...go] };
-  } else if (from === line + "01") r = both([[...U.leftIn, { x: C.left.x }], [...U.down, { y: y - PIT.drop }], [...U.leftGo, { z: D.rows.C }], [...U.up, { y }], [...U.cool, { x: B.drag.x }]]); // lewat kolong, di bawah grating
+    r = { cope: [seg(KFC.lift, uFC, 0, { y: y + LIFT }), seg(KFC.lift, uFC, 2, { y: y + HALF_H }), ...go], drag: [seg(KFC.index, uFC, 2, { x: A.cope.x }), ...go] };
+  } else if (from === line + "01") r = both([[...U.leftIn, { x: C.left.x }], [...U.down, { y: y - PIT.drop }], [...U.leftGo, { z: D.rows.C }], [...U.up, { y }], [...U.cool, { x: B.drag.x }]]); // ditarik puller, lewat kolong di bawah grating, didorong pusher
   else if (from === "K05") r = both([[...U.kUp, { y: y + HOIST }], [...U.kOver, { z: B.drag.z }], [...U.kSide, { x: B.drag.x }], [...U.kDown, { y }]]); // diangkat gantry Barashi (diperkirakan): z dulu, baru x, supaya lewat di samping flask K04
   else if (from === "K04") r = both([[...U.k5x, { x: B.drag.x }], [...U.k5z, { z: B.drag.z }]]); // siku: lurus miring menyerempet flask K03
   else if (from === "R06" || from[0] === "K") r = both([[...U.col, { x: B.drag.x, z: B.drag.z }]]);
-  else if (from === "T11") r = { drag: [[...U.tLine, { x: B.drag.x }]], cope: [[0.12, 0.2, { y: up }], [...U.tLine, { x: B.cope.x }], [0.36, 0.42, { y }]] }; // pisah cope–drag
+  else if (from === "T11") r = { drag: [[...U.i2, { x: B.drag.x }]], cope: [[...U.split, { y: y + LIFT }], [...U.i1, { x: B.drag.x }], [...U.setDown, { y }], [...U.i2, { x: B.cope.x }]] }; // gantry memindahkan cope satu pitch ke depan drag
   else if (from[0] === "T") {
-    const turn = A.cope.f !== B.cope.f ? [[0.03, 0.08, { y: up }], [0.08, 0.15, { f: B.cope.f }], [0.15, 0.2, { y }]] : []; // pembalik Drill dan C/S Jig
-    r = { drag: [[...U.tLine, { x: B.drag.x }]], cope: [...turn, [...U.tLine, { x: B.cope.x }]] };
-  } else r = both([[...(from[0] === line ? U.midOut : U.cool), { x: B.drag.x }]]); // pouring line didorong kereta tengah, cooling oleh kereta kiri
+    const turn = A.cope.f !== B.cope.f ? [seg(KDR.up, uROT, 1, { y: y + DR.up }), seg(KDR.ang, uROT, 1, { f: B.cope.f }), seg(KDR.up, uROT, 3, { y })] : []; // pembalik Drill dan C/S Jig
+    const two = (h) => [[...U.i1, { x: (A[h].x + B[h].x) / 2 }], [...U.i2, { x: B[h].x }]];
+    r = { drag: two("drag"), cope: [...turn, ...two("cope")] };
+  } else r = both([[...(from[0] === line ? U.midOut : U.cool), { x: B.drag.x }]]); // pouring line didorong kereta tengah, cooling oleh pusher
   return { cope: path(A.cope, r.cope), drag: path(A.drag, r.drag) };
 }
 
+// keadaan satu langkah sebelum `s` (untuk menu yang dibuka di tengah takt, atau sesudah tukar): flask mundur satu slot
+// ponytail: saat count 0 line sebelumnya dianggap line lain; antrean "ulangi line" yang baru berganti terlihat salah line selama satu takt
+export function unstep(s) {
+  const active = s.count > 0 ? s.active : other(s.active), order = loopOrder(active), slots = { ...s.slots };
+  order.forEach((id, i) => (slots[id] = s.slots[order[(i + 1) % order.length]]));
+  return { ...s, slots, active, count: s.count > 0 ? s.count - 1 : PER_LINE - 1, quota: s.count > 0 ? s.quota : PER_LINE, hold: 0, empty: 0 };
+}
 // Aliran satu takt dari `prev` ke `next`, null bila `next` bukan satu langkah biasa sesudah `prev` (tukar, edit, lompat).
 export function flowOf(D, prev, next) {
   const r = step(prev), S = r.state.slots;
   if (Object.keys(S).some((id) => S[id] !== next.slots[id]) || String(prev.outline) !== String(next.outline)) return null;
   const line = prev.active, C = D.cars, R = D.rows;
+  const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x, full = S[pour + String(n + 1).padStart(2, "0")];
   return {
-    moves: r.moves.map((m) => ({ no: m.no, from: m.from, to: m.to, keys: route(D, m.from, m.to, line) })),
+    line, pour: { line: pour, x0: pourSlot(Math.max(0, n - 1)), x1: pourSlot(n), back: n === 0, on: n < PER_LINE && full != null && !(prev.kosong ?? []).includes(full) },
+    moves: r.moves.map((m) => ({ no: m.no, from: m.from, to: m.to, press: tNo(m.from) === tNo(byStation(D, "mould")) + 1 && m.from[0] === "T", keys: route(D, m.from, m.to, line) })),
     cars: { // z tiap kereta (lift = tinggi deck kiri); kiri menunggu di line yang akan bergerak, tengah di antara Line A dan B
-      left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.91, 0.96, { z: R[next.active] }]]).z,
-      lift: path({ y: 0 }, [[...U.down, { y: -PIT.drop }], [...U.up, { y: 0 }], [0.86, 0.91, { y: -PIT.drop }], [0.96, 1, { y: 0 }]]).y,
-      mid: path({ z: C.mid.rest }, [[0, 0.09, { z: R.T }], [...U.midGo, { z: R[line] }], [0.7, 1, { z: C.mid.rest }]]).z,
+      left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.9, 0.97, { z: R[next.active] }]]).z,
+      lift: path({ y: 0 }, [[...U.down, { y: -PIT.drop }], [...U.up, { y: 0 }], [0.86, 0.9, { y: -PIT.drop }], [0.97, 1, { y: 0 }]]).y,
+      mid: path({ z: C.mid.rest }, [[0, 0.14, { z: R.T }], [...U.midGo, { z: R[line] }], [0.5, 0.64, { z: C.mid.rest }]]).z,
     },
   };
 }
 const poseAt = (k, u) => ({ x: keyAt(k.x, u), y: keyAt(k.y, u), z: keyAt(k.z, u), f: keyAt(k.f, u) });
-export const moveAt = (m, u) => ({ cope: poseAt(m.keys.cope, u), drag: poseAt(m.keys.drag, u) });
+// Mould M/C mencetak dua kali per takt: cope sesudah i1, drag sesudah i2 (pola di squeeze head)
+const mouldAt = (u) => { const second = u > (U.i2[0] + U.i2[1]) / 2; return { second, drag: second || u < (U.i1[0] + U.i1[1]) / 2, s: mouldPose(second ? lin([[U.i2[1], 2], [U.end, 14]], u) : lin([[U.i1[1], 2], [U.i2[0], 14]], u)) }; };
+export function moveAt(m, u) {
+  const p = { cope: poseAt(m.keys.cope, u), drag: poseAt(m.keys.drag, u) };
+  if (m.press) { const { second, s } = mouldAt(u); p[second ? "drag" : "cope"].y += s.flaskY; } // press table mengangkat flask ke filling frame
+  return p;
+}
+// pasir satu flask: ada/tidak per setengah flask, dan turunnya blok pasir saat didorong punch Barashi
+const PUNCH = { home: 1.2, sink: [[0.84, 0], [0.92, 1]] }; // pelat parkir 1,2 m supaya lifter bisa lewat di bawahnya (popup 0,68 m)
+const punchAt = (u) => PUNCH.home * (1 - keyAt(KBR.ram, lin([[U.punch[0], 2], [U.punch[1], 5.8]], u)));
+export function sandAt(D, m, u) {
+  if (m.press) { const { second, s } = mouldAt(u), full = s.fillOn || s.mouldOn; return { cope: second || full, drag: second && full, dy: 0 }; }
+  if (m.to !== "K05") return { cope: hasSand(D, m.from), drag: hasSand(D, m.from), dy: 0 };
+  const sink = keyAt(PUNCH.sink, u), on = sink < 1, out = u < PUNCH.sink[0][0] ? Math.max(0, 2 * HALF_H - punchAt(u)) : 2 * HALF_H;
+  return { cope: on, drag: on, dy: -out - 0.66 * sink };
+}
 export const restCars = (D, state) => ({ left: D.rows[state.active], mid: D.cars.mid.rest, st: D.rows.C });
 
-// Pasir ada dari Mould M/C sampai Barashi; flask kosong dandori, Full out, dan Out line tanpa pasir.
-export const hasSand = (D, id) => !!id && id[0] !== "F" && !(id[0] === "T" && tNo(id) > tNo(byStation(D, "mould")));
+// Pasir ada dari Mould M/C sampai punch Barashi (K05); flask kosong dandori, Full out, dan Out line tanpa pasir.
+export const hasSand = (D, id) => !!id && id[0] !== "F" && id !== "K05" && !(id[0] === "T" && tNo(id) > tNo(byStation(D, "mould")));
 
 // ---------- tahap 5: letak mesin. Modul = awalan nama node di asset/3d/pabrik-mesin.sculta; origin modul = origin model popup.
 // Kepala mesin line atas bekerja di slot drag (x2), pembalik cope satu pitch di hilirnya = tepat di slot cope (x), sama dengan popup.
 // F/Closing menutup di slot cope T01. Semua di y = LINE_Y (origin model = dasar flask).
 export function machines(D) {
-  const at = (key) => D.slots[byStation(D, key)], R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, out = [], put = (m, x, z, y = 0) => out.push({ m, x: +x.toFixed(3), y, z: +z.toFixed(3) });
+  const at = (key) => D.slots[byStation(D, key)], R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, out = [], put = (m, x, z, y = 0, id = m) => out.push({ m, id, x: +x.toFixed(3), y, z: +z.toFixed(3) });
   // [stasiun, tengah mesin, letak lampu]
   for (const [key, x, [lx, ly, lz]] of [["mould", at("mould").x2, [0.88, 1.95, 0.8]], ["pouringcup", at("pouringcup").x2, [0.9, 1.55, 0.84]], ["drill", at("drill").x2, [0.9, 1.85, 0.84]],
     ["scutter", at("scutter").x2, [0.88, 0.96, 0.91]], ["vcheck", at("vcheck").x2, [0.55, 1.49, -0.59]], ["csjig", at("csjig").x2, [0.94, 2.03, 1.6]], ["fclosing", at("fclosing").x, [0.56, 2.19, 0.9]]]) {
     put(key, x, R.T); put("panel", x + 1.3, R.T + 1.25); put("lamp", x + lx, R.T + lz, ly);
   }
-  for (const key of ["drill", "csjig"]) put("rot", at(key).x, R.T);
+  for (const key of ["drill", "csjig"]) put("rot", at(key).x, R.T, 0, "rot-" + key);
+  for (const k of [0, 1, 2, 3]) put("core", at("csjig").x2, R.T, 0, "core" + k); // core di jig, yang dipasang takt ini, dan di drag T02, T01
   for (const r of ["A", "B"]) { // seluruh baris: hood + monorail 5 bay × 5 m antara rel kedua transfer car, ladle mulai dari ujung Cooling
     for (let i = 0; i < 5; i++) put("pbay", (L + 1.1 + M - 1.1) / 2 + (i - 2) * 5, R[r]);
-    put("pouring", D.slots[r + "01"].x - 0.4, R[r]); put("ram", L, R[r]);
+    put("pouring", D.slots[r + "01"].x - 0.4, R[r], 0, "pour" + r); put("ram", L, R[r], 0, "ram" + r);
   }
-  put("ram", L, R.C); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
+  put("ram", L, R.C, 0, "ramC"); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
   return out;
 }
-// posisi diam node bergerak terhadap origin modul (nilai pose popup saat flask boleh lewat); tcar mengikuti kereta kiri
-export function homeOf(D) {
-  const g = { x: D.slots.T11.x - D.slots.K05.x, z: D.slots.T11.z - D.slots.K05.z }; // gantry Barashi parkir di atas T11
-  return { "mould.table": { y: -0.26 }, "mould.pattern": { y: -0.26 }, "mould.head": { x: 1.75 }, "mould.foot": { x: 1.75 }, "pouringcup.spindle": { x: -0.4, y: 0.5, z: 0.26 }, "drill.spindle": { x: -0.4, y: 0.52, z: 0.26 },
-    "rot.spin": { y: 0.15 }, "rot.jaw0": { y: 0.15, z: 0.08 }, "rot.jaw1": { y: 0.15, z: -0.08 }, "scutter.carriage": { z: -0.46 }, "scutter.blade": { y: 0.451, z: -0.46 }, "vcheck.gun": { x: 0, y: 0.75, z: -0.47 }, "csjig.grip": { y: 0.35 },
-    "pouring.chain": { y: 2.96, z: 0.808, sy: 0.302 }, "pouring.bail": { y: 1.208, z: 0.808 }, "pouring.ladle": { y: 1.208, z: 0.808 }, "pouring.hwheel": { x: -0.69, y: 1.408, z: 0.808 },
-    "barashi.rod": { y: 0.92 }, "barashi.bridge": { z: g.z }, "barashi.lifter": { ...g, y: 0.9 }, "barashi.padn": { x: g.x, y: 0.9, z: g.z - 0.09 }, "barashi.padp": { x: g.x, y: 0.9, z: g.z + 0.09 } };
+// Pose semua node bergerak di titik u dari takt F, terhadap origin modulnya: "id.node" → { x, y, z, rx, rz, sy, off }. Nilainya dari fungsi pose popup.
+export function machinePose(D, F, u) {
+  const o = {}, set = (id, nodes) => { for (const n in nodes) o[id + "." + n] = nodes[n]; };
+  const clock = (j, j2) => lin([[0, 0], [U.i1[0], 0], [U.i1[1], 2], [U.i2[0], j], [U.i2[1], j2], [U.end, 16]], u); // u → detik popup; j..j2 = line maju kedua
+  { const { drag, s } = mouldAt(u), x = -s.cart * PITCH_M, up = 0.15 * (1 - s.feet);
+    set("mould", { door: {}, table: { y: s.table }, frame: { y: s.frameY }, carriage: { x }, hopper: { x }, head: { x: x + PITCH_M }, foot: { x: x + PITCH_M, y: -0.02 * s.feet },
+      pattern: drag ? { x: x + PITCH_M, y: 0.6 + up, rz: Math.PI } : { y: s.table } }); }
+  set("pouringcup", { spindle: { x: PC.cupX, y: pcPose(clock(11.6, 13.6)).tip, z: -PC.cupY } });
+  { const s = drPose(clock(9.2, 11.2)); set("drill", { spindle: { x: DR.cupX, y: s.tip, z: -DR.cupY, ry: s.turn } }); }
+  { const s = drPose(lin([[U.turn[0], ROT_T[0]], [U.turn[1], ROT_T[1]], [U.i1[1], 16]], u)), y = DR.piv + s.up, z = (1 - s.jaw) * DR.jaw;
+    for (const [id, dir] of [["rot-drill", -1], ["rot-csjig", 1]]) set(id, { slide: { y: s.up }, spin: { y, rz: dir * s.ang }, jaw0: { y, z }, jaw1: { y, z: -z } }); }
+  { const s = scPose(clock(8, 10)); set("scutter", { carriage: { z: -s.by }, blade: { y: SC.cutZ + s.lift, z: -s.by } }); }
+  { const s = vcPose(clock(8, 10)); set("vcheck", { gun: { x: s.gx, y: s.gz, z: -s.gy } }); }
+  { const s = csPose(clock(8, 10)), rx = (s.tilt * CS.tilt * Math.PI) / 180, c = Math.cos(rx), k = Math.sin(rx), hy = CS.hingeZ, hz = CS.hingeY;
+    const jig = (z0) => ({ rx, y: hy - hy * c + (hz - z0) * k, z: hz - hy * k - (hz - z0) * c }), // titik asal node di z0, berputar di engsel jig
+      line = -PITCH_M * (keyAt([[U.i1[0], 0], [U.i1[1], 1]], u) + keyAt([[U.i2[0], 0], [U.i2[1], 1]], u));
+    set("csjig", { carriage: { z: -s.sy }, grip: { y: s.sz, z: -s.sy }, jig: jig(0) });
+    o["core0.c"] = { ...jig(CS.jigY), off: s.grow < 0.5 };
+    o["core1.c"] = { y: s.set ? 0 : s.sz, z: s.set ? 0 : -s.sy, off: !s.carry && !s.set };
+    o["core2.c"] = { x: line };
+    o["core3.c"] = { x: -2 * PITCH_M - PITCH_M * keyAt([[uFC(KFC.index[2][0]), 0], [uFC(KFC.index[3][0]), 1]], u), off: u > uFC(KFC.lift[3][0]) }; }
+  { const s = fcPose(lin([[U.turn[0], FC_T[0]], [U.turn[1], FC_T[1]]], u)), z = s.jaw * FC.jaw; set("fclosing", { lift: { y: s.lift }, jaw0: { y: s.lift, z: -z }, jaw1: { y: s.lift, z } }); }
+  for (const r of ["A", "B"]) { // ladle: line yang sedang tidak diisi, satu mould per takt dari ujung Cooling ke ujung F/Closing; line yang diisi: kembali dan menunggu
+    const mine = F.pour.line === r, first = D.slots[r + "01"].x, last = D.slots[r + String(PER_LINE).padStart(2, "0")].x;
+    const x = (mine ? keyAt([[0, F.pour.x0], [0.08, F.pour.x1]], u) : F.pour.back ? keyAt([[0, last], [0.8, first]], u) : first) - first;
+    const s = poPose(mine && F.pour.on ? lin([[0.08, 2.2], [U.end, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = -PO.yt;
+    set("pour" + r, { hoist: { x }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x + PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
+    if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { line: r, x, y: y + PO.lip[2] * c - PO.lip[1] * k, z: z - PO.lip[2] * k - PO.lip[1] * c }; }
+  }
+  const L = D.cars.left.x; // puller keluar, menempel di flask ujung, menariknya ke deck; pusher mendorong flask ke cooling
+  for (const r of ["A", "B"]) o["ram" + r + ".rod"] = { x: r === F.line ? keyAt([[U.leftOut[0], 0], [U.leftOut[1], D.slots[r + "01"].x - L], [U.leftIn[1], 0]], u) : 0 };
+  o["ramC.rod"] = { x: keyAt([[U.cool[0], 0], [U.cool[1], D.slots.C01.x - L], [U.coolBack[1], 0]], u) };
+  { // Barashi: gantry memindahkan cope T11 satu pitch, lalu mengambil flask kosong di K05; sesudah K05 terisi lagi, punch turun
+    const g = { x: D.slots.T11.x - D.slots.K05.x, z: D.slots.T11.z - D.slots.K05.z }, park = 0.43;
+    const x = keyAt([[U.i1[0], g.x], [U.i1[1], g.x - PITCH_M], [0.33, g.x - PITCH_M], [0.37, 0], [U.kSide[0], 0], [U.kSide[1], g.x]], u), z = keyAt([[0.37, g.z], [0.42, 0], [U.kOver[0], 0], [U.kOver[1], g.z]], u);
+    const y = keyAt([[0, park], [0.03, 0], [U.split[0], 0], [U.split[1], LIFT - HALF_H], [U.setDown[0], LIFT - HALF_H], [U.setDown[1], 0], [0.3, 0], [0.33, park], [0.42, park], [0.45, 0], [U.kUp[0], 0], [U.kUp[1], HOIST], [U.kDown[0], HOIST], [U.kDown[1], 0], [0.69, 0], [0.72, park]], u);
+    const open = 0.09 * (1 - keyAt([[0.03, 0], [0.05, 1], [U.setDown[1], 1], [0.3, 0], [0.45, 0], [0.47, 1], [U.kDown[1], 1], [0.69, 0]], u));
+    set("barashi", { rod: { y: punchAt(u) }, bridge: { z }, lifter: { x, y, z }, padn: { x, y, z: z - open }, padp: { x, y, z: z + open }, grid: { y: u > 0.83 && u < 0.97 ? Math.sin(u * 5000) * 0.003 : 0 } }); }
+  Object.assign(o, Object.fromEntries(Object.entries(scissor(keyAt(F.cars.lift, u))).map(([n, h]) => ["tcar." + n, { ...h, z: keyAt(F.cars.left, u) }])));
+  return o;
 }
 // transfer car kiri: deck di lift (≤ 0), lengan scissor dari jarak kedua sendinya (transfer_car.py CT, DECK_B, PIN_D; lengan 1,6 m)
 export function scissor(lift) {
@@ -347,17 +421,31 @@ async function buildPabrik(host, layout, get) {
   place(["grate"], [0, 2, 4, 6].map((i) => ({ x: pit.x, y: 0, z: (edges[i] + edges[i + 1]) / 2, sx: 2 * PIT.half, sz: edges[i + 1] - edges[i] })));
   const RC = T.cars.filter((c) => !c.pit), cars = place(["car_deck", "car_body", "car_wheel"], RC.map((c) => ({ x: c.x, z: c.rest })));
 
-  // ---------- mesin: semua bagian diam jadi satu mesh; tiap node bergerak satu mesh (tahap 6 menggerakkannya)
-  const MC = machines(D), HOME = homeOf(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
+  // ---------- mesin: semua bagian diam jadi satu mesh; tiap node bergerak satu mesh, digerakkan machinePose
+  const MC = machines(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
   mesin.scene.traverse((o) => { if (o.isMesh) { const [m, n] = o.name.split("_"); ((parts[m] ??= {})[n] ??= []).push(o.name); } });
   const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z]])));
   add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
-  const pose = (o, p, h = {}) => { o.position.set(p.x + (h.x ?? 0), LINE_Y + p.y + (h.y ?? 0), p.z + (h.z ?? 0)); o.rotation.set(h.rx ?? 0, 0, h.rz ?? 0); o.scale.y = h.sy ?? 1; };
-  const geoOf = {};
-  MC.forEach((p, i) => { for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
+  const geoOf = {}, byId = new Map(MC.map((p) => [p.id, p]));
+  for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
     const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l)), body);
-    pose(o, p, HOME[k]); scene.add(o); mov.set(i + "." + n, o); if (p.m === "tcar") mov.set(k, o);
-  } });
+    scene.add(o); mov.set(p.id + "." + n, [o, p]);
+  }
+  // aliran logam dari spout ke pouring cup
+  const stream = new T3.Mesh(quads([[0, -0.5, 0, 0.045, 1, "depan"], [0, -0.5, 0, 0.045, 1, "belakang"]]), new T3.MeshBasicMaterial({ color: 0xff8a2a }));
+  const across = stream.clone(); across.rotation.y = Math.PI / 2; stream.add(across); // dua bidang bersilang: terlihat juga dari samping
+  scene.add(stream);
+  function setMachines(pose) {
+    for (const [k, [o, p]] of mov) {
+      const h = pose[k];
+      if (!h) throw new Error(`node ${k} tidak punya pose`);
+      o.visible = !h.off;
+      o.position.set(p.x + (h.x ?? 0), LINE_Y + p.y + (h.y ?? 0), p.z + (h.z ?? 0)); o.rotation.set(h.rx ?? 0, h.ry ?? 0, h.rz ?? 0); o.scale.y = h.sy ?? 1;
+    }
+    const s = pose.stream, p = s && byId.get("pour" + s.line);
+    stream.visible = !!s;
+    if (s) { stream.position.set(p.x + s.x, LINE_Y + s.y, p.z + s.z); stream.scale.y = s.y - (2 * HALF_H - PC.cupD); }
+  }
 
   // lantai dengan lubang kolong, bidang Out line, sorotan line aktif, nama di lantai
   const o = D.outline, W = D.size.w / 2 + 4, z0 = -D.size.d / 2 - 4, z1 = o.z1 + 1.6, px0 = pit.x - PIT.half, px1 = pit.x + PIT.half;
@@ -398,29 +486,29 @@ async function buildPabrik(host, layout, get) {
   const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [1, 1], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan
   MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z + (p.m === "pouring" ? 0.8 : 0), w, d); });
 
-  // matriks setengah flask: geser + putar f × 180° pada sumbu x lewat tengah badannya
-  function put(mesh, i, p, f = p.f, k = 1) {
-    const a = f * Math.PI, c = Math.cos(a), s = Math.sin(a), m = mesh.instanceMatrix.array, h = HALF_H / 2; i *= 16;
-    m[i] = k; m[i + 5] = c * k; m[i + 6] = s * k; m[i + 9] = -s * k; m[i + 10] = c * k; m[i + 12] = p.x; m[i + 13] = p.y + h - c * h; m[i + 14] = p.z - s * h;
+  // matriks setengah flask: geser + putar f × 180° pada sumbu menyeberang line (z), lewat tengah badannya: sumbu clamp pembalik
+  function put(mesh, i, p, f = p.f, k = 1, dy = 0) {
+    const a = -f * Math.PI, c = Math.cos(a), s = Math.sin(a), m = mesh.instanceMatrix.array, h = HALF_H / 2; i *= 16;
+    m[i] = m[i + 5] = c * k; m[i + 1] = s * k; m[i + 4] = -s * k; m[i + 10] = k; m[i + 12] = p.x + s * h; m[i + 13] = p.y + h - c * h + dy; m[i + 14] = p.z;
   }
-  const sandy = new Uint8Array(TOTAL + 1);
-  function setFlask(no, pose) {
-    const i = no - 1;
+  const FULL = { cope: true, drag: true, dy: 0 }, NONE = { cope: false, drag: false, dy: 0 };
+  let empty = new Set();
+  function setFlask(no, pose, sand) {
+    const i = no - 1, sd = empty.has(no) ? NONE : sand;
     put(copeM, i, pose.cope); put(dragM, i, pose.drag);
     const closed = pose.cope.y - pose.drag.y < HALF_H + 0.01 && Math.abs(pose.cope.x - pose.drag.x) < 0.01; // nomor atas drag tertutup cope; di flask tanpa pasir jangan tembus
-    [[pose.cope, i], [pose.drag, i + TOTAL]].forEach(([p, j]) => {
+    [[pose.cope, i, sd.cope], [pose.drag, i + TOTAL, sd.drag]].forEach(([p, j, on]) => {
       const f = p.f > 0.5 ? p.f - 1 : p.f; // plat nomor selalu di muka yang sedang di atas, supaya terbaca
-      put(sandM, j, p, p.f, sandy[no]);
+      put(sandM, j, p, p.f, on ? 1 : 0, sd.dy);
       put(topM, j, p, f, closed && j >= TOTAL ? 0 : 1); put(sideM, j, p, f);
       shade(j, p.x, p.z, Math.abs(p.x - pit.x) < PIT.half ? 0 : 1.9, 1.35);
     });
     pos.set(no, pose);
   }
   const pos = new Map(), ALL = [copeM, dragM, sandM, topM, sideM, shM, cars];
-  const setCars = (z, lift = 0) => {
+  const setCars = (z) => {
     RC.forEach((c, i) => cars.setMatrixAt(i, M4.makeTranslation(c.x, LINE_Y, z[c.id])));
     T.cars.forEach((c, i) => shade(H + T.line.length + i, c.x, z[c.id], c.pit ? 0 : 2.1, 1.8)); // di atas kolong tidak ada lantai untuk bayangan
-    for (const [n, h] of Object.entries(scissor(lift))) pose(mov.get("tcar." + n), { x: pit.x, y: 0, z: z.left }, h);
   };
   const upload = () => ALL.forEach((m) => (m.instanceMatrix.needsUpdate = true));
 
@@ -428,38 +516,41 @@ async function buildPabrik(host, layout, get) {
   const lin = (hex) => new T3.Color(hex).toArray(), rel = (hex) => lin(hex).map((v, k) => v / STEEL[k]);
   const TINT = { ng: rel(0xf2462e), F: rel(0xcbe0cb), O: rel(0xf4dba6), in: [1, 1, 1] }, PLATE = { warn: lin(0xfcd34d), max: lin(0xf87171), null: [1, 1, 1] };
   function paint({ state, shots }) {
-    const slot = new Map(Object.entries(state.slots).map(([id, no]) => [no, id])), empty = new Set(state.kosong ?? []);
+    const slot = new Map(Object.entries(state.slots).map(([id, no]) => [no, id]));
+    empty = new Set(state.kosong ?? []);
     for (let no = 1; no <= TOTAL; no++) {
       const id = slot.get(no), c = condOf(state, no), base = !id ? "O" : id[0] === "F" ? "F" : "in", pl = PLATE[shotLevel(shots[no] ?? 0)];
       tint.set(TINT[c.cope === "NG" ? "ng" : base], (no - 1) * 3); tint.set(TINT[c.drag === "NG" ? "ng" : base], (no - 1 + TOTAL) * 3);
       plate.set(pl, (no - 1) * 3); plate.set(pl, (no - 1 + TOTAL) * 3);
-      sandy[no] = hasSand(D, id) && !empty.has(no) ? 1 : 0;
     }
     for (const m of [copeM, dragM]) m.geometry.attributes.aTint.needsUpdate = true;
     aPlate.needsUpdate = true;
   }
 
-  // ---------- keadaan dashboard → scene. Satu langkah biasa mengalir; selain itu (tukar, edit, lompat, tab tersembunyi) langsung di tempat.
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  // ---------- keadaan dashboard → scene. Selalu ada satu takt F yang tampil, dari keadaan sebelumnya ke keadaan dashboard;
+  // u mengikuti hitung mundur dashboard, jadi pabrik berjalan sepanjang takt dan membeku saat jeda. Lompat, tukar, atau buka menu di tengah takt: takt itu dihitung mundur dari keadaan sekarang.
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), sameSlots = (a, b) => a.active === b.active && a.count === b.count && String(a.outline) === String(b.outline) && Object.keys(b.slots).every((id) => a.slots[id] === b.slots[id]);
   let shown = null, flow = null, held = null; // held: u ditahan (gambar kritik)
-  function rest(state) { flow = null; for (const [no, p] of restPoses(D, state)) setFlask(no, p); setCars(restCars(D, state)); live.position.z = D.rows[state.active]; upload(); }
   function sync() {
     const g = get(), prev = shown;
     if (!running) { shown = null; return; }
-    if (prev === g.state) { paint(g); if (!flow) rest(g.state); return kick(); }
-    const F = prev && !document.hidden && !still.matches ? flowOf(D, prev, g.state) : null;
-    shown = g.state;
-    if (prev && F) { // pasir: ikut slot asal selama jalan, dan jatuh di Barashi begitu flask diangkat dari K05
-      rest(prev); paint(g);
-      for (const m of F.moves) if (!hasSand(D, m.from)) sandy[m.no] = 0;
-      flow = { ...F, t0: performance.now(), dur: Math.min(16000, g.takt * 600) };
-    } else { paint(g); rest(g.state); }
-    kick();
+    shown = g.state; paint(g);
+    if (!prev || !sameSlots(prev, g.state)) {
+      const F = (prev && flowOf(D, prev, g.state)) ?? flowOf(D, unstep(g.state), g.state);
+      flow = { ...F, u: g.run && !still.matches ? 0 : 1 };
+      live.position.z = D.rows[g.state.active];
+    }
+    const slot = new Map(Object.entries(g.state.slots).map(([id, no]) => [no, id]));
+    for (const [no, p] of restPoses(D, g.state)) setFlask(no, p, hasSand(D, slot.get(no)) ? FULL : NONE); // yang tidak ikut takt ini: line yang menunggu, Full out, Out line
+    drawFlow(held ?? flow.u); kick();
   }
   function drawFlow(u) {
-    for (const m of flow.moves) setFlask(m.no, moveAt(m, u));
-    setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }, keyAt(flow.cars.lift, u)); upload();
+    for (const m of flow.moves) setFlask(m.no, moveAt(m, u), sandAt(D, m, u));
+    setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }); setMachines(machinePose(D, flow, u)); upload();
   }
+  // jam takt; tidak pernah mundur (sesudah jeda hitung mundur dashboard mulai lagi dari penuh: pabrik menunggu sampai tersusul)
+  const ticking = () => { const g = get(); return !!flow && g.run && !still.matches && flow.u < 1; };
+  function tickFlow() { const g = get(); if (g.left != null) flow.u = Math.max(flow.u, Math.min(1, 1 - g.left / g.takt)); }
 
   // ---------- kamera: tombol yang sama dengan peta 2D; jarak dihitung supaya kotaknya pas di layar
   const controls = new T3.OrbitControls(camera, canvas);
@@ -486,7 +577,7 @@ async function buildPabrik(host, layout, get) {
   controls.addEventListener("change", () => kick());
 
   // ---------- menggambar hanya bila ada yang berubah: flask mengalir, kamera bergerak, atau data baru
-  let raf = 0, running = false, ratio = Math.min(devicePixelRatio, 1.5), last = 0, slow = 0;
+  let raf = 0, poll = 0, running = false, ratio = Math.min(devicePixelRatio, 1.5), last = 0, slow = 0;
   // skala dinamis: 2 detik lebih banyak frame > 22 ms daripada tidak → resolusi turun satu tingkat (1,5 → 1 → 0,75)
   function pace(now) {
     const dt = now - last; last = now;
@@ -499,11 +590,13 @@ async function buildPabrik(host, layout, get) {
     raf = 0;
     if (!running) return;
     pace(now);
-    if (flow) { const u = held ?? Math.min(1, Math.max(0, (now - flow.t0) / flow.dur)); if (u < 1) drawFlow(u); else { paint(get()); rest(shown); } }
+    const go = held == null && ticking();
+    if (go) tickFlow();
+    if (go || held != null) drawFlow(held ?? flow.u);
     if (fly) { const u = Math.min(1, Math.max(0, (now - fly.t0) / 700)), e = ease(u); controls.target.lerpVectors(fly.a.target, fly.b.target, e); camera.position.lerpVectors(fly.a.position, fly.b.position, e); if (u === 1) fly = null; }
     controls.update();
     renderer.render(scene, camera);
-    if (flow || fly) kick();
+    if (go || fly) kick();
   }
   function resize(w, h) {
     if (!w || !h) return;
@@ -514,11 +607,11 @@ async function buildPabrik(host, layout, get) {
   }
   new ResizeObserver(([e]) => resize(e.contentRect.width, e.contentRect.height)).observe(host);
   // dipakai tools/pabrik.mjs untuk gambar dan ukuran beban
-  host.pabrik = { D, pos, cam, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio }), flowing: () => !!flow, hold: (u) => { held = u; kick(); }, draw: () => { if (flow) drawFlow(held ?? 0.4); renderer.render(scene, camera); },
+  host.pabrik = { D, pos, cam, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio }), flowing: () => ticking(), hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); renderer.render(scene, camera); },
     orbit: (az, el, dist, x = 0, z = 0) => { fly = null; camName = null; const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; controls.target.set(x, 0.6, z); camera.position.set(x + dist * Math.sin(a) * Math.cos(e), 0.6 + dist * Math.sin(e), z + dist * Math.cos(a) * Math.cos(e)); controls.update(); } };
   return {
-    start() { running = true; resize(host.clientWidth, host.clientHeight); sync(); },
-    stop() { running = false; shown = flow = null; cancelAnimationFrame(raf); raf = 0; },
+    start() { running = true; resize(host.clientWidth, host.clientHeight); sync(); clearInterval(poll); poll = setInterval(() => { if (ticking()) kick(); }, 500); }, // line jalan lagi sesudah berhenti
+    stop() { running = false; shown = null; cancelAnimationFrame(raf); raf = 0; clearInterval(poll); },
     sync, cam,
   };
 }

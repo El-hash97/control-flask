@@ -298,6 +298,18 @@ Beban uji tetap: `node tools/beban.mjs 12000` (pose 68 flask bergerak dan semua 
 
 Pindahkan juga pose (`moveAt`, `machinePose`) ke Rust hanya bila `drawFlow` + `cull` melewati ±3 ms per frame, misalnya kalau jumlah flask berlipat.
 
+## Realisme dan simulasi (2026-12-25)
+
+Permintaan: seperti pabrik asli (material, tiang, debu, pasir, asap, dinding, pagar), dan semua mesin serta flask berjalan.
+
+- **Gedung**: [asset/3d/pabrik-gedung.sculta](../asset/3d/pabrik-gedung.sculta) → `pabrik-gedung.glb`: tiang H, rangka atap, lampu high-bay, pagar expanded metal, railing pipa, partisi, panel listrik, pipa dan cable tray, ducting hood, kipas dinding, APAR, gundukan pasir, bin, silo, operator. Letaknya di `gedung(D)`. Dinding dan atap hanya terlihat dari dalam; rangka atap, tiang depan, dan ducting tampil hanya saat kamera ada di dalam gedung, jadi sudut Semua tetap terbuka.
+- **Material**: semua tekstur dilukis ke canvas saat menu dibuka ([src/pabrik-suasana.mjs](../src/pabrik-suasana.mjs)): kotoran dan karat, lantai beton dengan sambungan cor, tumpahan pasir, checker plate, garis kuning, dinding seng, jaring pagar, muka pasir cetakan. Bagian dekat lantai lebih gelap. Pantulan lampu di logam dan butiran lantai hanya bila ada GPU.
+- **Partikel**: satu `Points` tanpa keadaan (`butir(t, …)`), paling banyak 420 butir: asap dan percikan ladle, uap dan pijar di pouring cup yang masih panas, debu Mould M/C dan Barashi, pasir jatuh di mesin yang memotong. Separuhnya bila tanpa GPU. Logam cair menerangi benda di dekatnya.
+- **Plat nomor** di atas flask mengecil di pojok saat kamera dekat, supaya cetakan pasirnya terlihat.
+- **Simulasi**: tanpa Shikake pabrik berjalan sendiri dari posisi dashboard, satu slot per takt, HUD menulis "Simulasi". Data dashboard tidak disentuh. Bila Shikake tersambung atau mode Disconnect aktif, pabrik mengikuti itu, jadi berhenti saat line berhenti. Diam bila sistem meminta gerak dikurangi.
+- **Tes** menangkap dua kesalahan letak: railing menembus tiang hood, dan operator ladle menembus tiang serta masuk ke jalur transfer car. Cek halaman menangkap satu: pabrik tertinggal di tengah gerakan saat simulasi berhenti.
+- **Fps** halaman nyata: 60 disentuh, 30 ditinggal, dengan Intel UHD (skala 1,5) maupun tanpa GPU (skala 1). Tanpa GPU skala 1: 12,4 ms per frame di sudut Semua, 16,7 ms dari dekat; paling banyak 88 draw call dan 62 ribu segitiga. `index.html` 4,32 → 4,42 MB.
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Tukar manual (tahap 7): flask digambar melayang 2,4 m di atas line tanpa alat angkat; alat sebenarnya (hoist atau forklift) belum diketahui.
@@ -313,7 +325,7 @@ Pindahkan juga pose (`moveAt`, `machinePose`) ke Rust hanya bila `drawFlow` + `c
 - Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
 - Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
-- Dinding, atap, dan tiang gedung: tidak ada di denah, jadi hanya lantai dan garis jalur (tanpa gedung) kecuali ada foto/ukuran.
+- Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik, gundukan pasir, dan operator. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
 
 ## Pertanyaan terbuka
 

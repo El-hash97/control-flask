@@ -42,6 +42,7 @@ try {
   await js(`document.querySelector('button[data-view="pabrik"]').click()`);
   await until(`!!document.querySelector(".pabrik").pabrik && document.querySelector(".pabrik").pabrik.info().calls > 0`, "pabrik tidak dimuat");
   console.log(`dimuat ${Date.now() - t0} ms`);
+  await js(`document.querySelector(".pabrik").pabrik.simulate(false)`); // simulasi tanpa Shikake diuji sendiri di bagian jalan; selain itu pabrik harus sama dengan peta 2D
   const P = `document.querySelector(".pabrik").pabrik`, STEP = `state = step(state).state; render();`;
 
   if (out === "klik") {
@@ -143,6 +144,13 @@ try {
     }
     }
     if (process.env.BAGIAN !== "gambar") {
+    // tanpa Shikake: pabrik berjalan sendiri, satu slot per takt, tanpa mengubah data dashboard; dimatikan lagi = sama dengan 2D
+    { const data = () => js(`JSON.stringify(state)`), letak = () => js(`(() => { const p = ${P}; return JSON.stringify([...p.pos].map(([no, q]) => [no, +q.drag.x.toFixed(2), +q.drag.z.toFixed(2)])); })()`), d0 = await data();
+      await js(`${P}.simulate(true)`); await wait(700); const a = await letak(), hud = await js(`document.querySelector("[data-pb-left]").textContent`), hidup = await js(`${P}.flowing()`);
+      const cope = () => js(`JSON.stringify([...${P}.pos.values()].map((q) => [q.cope.x, q.cope.y, q.cope.z]))`), g0 = await cope(); await wait(700); const gerak = (await cope()) !== g0;
+      await js(`{ const n = performance.now.bind(performance); window.__n = n; performance.now = () => n() + 47000; }`); await wait(3500); const b = await letak(), d1 = await data();
+      await js(`performance.now = window.__n; ${P}.simulate(false)`); await wait(300);
+      console.log(`simulasi: ${hidup ? "jalan" : "GAGAL diam"}, ${gerak ? "flask bergerak" : "GAGAL flask diam"}, HUD "${hud}"${/^Simulasi, \d+ dtk lagi$/.test(hud) ? "" : " GAGAL"}, sesudah satu takt ${a !== b ? "maju" : "GAGAL tidak maju"}, data dashboard ${d0 === d1 ? "tetap" : "GAGAL berubah"}; dimatikan: ${await cocok()}`); }
     await js(`${STEP} ${P}.hold(1)`); await wait(150); await js(`${P}.hold(null)`);
     console.log("sesudah 1 takt:", await cocok());
     await js(`for (let i = 0; i < 37; i++) state = step(state).state; render();`); await wait(150);

@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sources, operatorAt, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
@@ -254,6 +255,38 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
   let tris = 0;
   for (const n of ["steel", "plate"]) { const f = info(J, "far_" + n), o = info(G, "flask_" + n); tris += f.tris; for (const k of [0, 1, 2]) { near(f.a.min[k], o.a.min[k], 0.002); near(f.a.max[k], o.a.max[k], 0.002); near(f.color[k], o.color[k]); } }
   assert.ok(tris <= 100, `flask jauh ${tris} segitiga`);
+}
+// ---------- realisme: gedung, panas mould, partikel (src/pabrik-suasana.mjs)
+{ const b = readFileSync(new URL("../asset/3d/pabrik-gedung.glb", import.meta.url)), jl = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + jl)), bin = b.subarray(28 + jl), GD = gedung(D), mods = {};
+  for (const n of J.nodes) if (n.mesh != null) { const p = J.meshes[n.mesh].primitives[0], [pa, ia] = [p.attributes.POSITION, p.indices].map((i) => J.accessors[i]), off = (a) => (J.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0);
+    const P = Array.from({ length: pa.count }, (_, i) => quat([0, 1, 2].map((k) => bin.readFloatLE(off(pa) + i * (J.bufferViews[pa.bufferView].byteStride ?? 12) + k * 4) * (n.scale?.[k] ?? 1)), n.rotation).map((v, k) => v + (n.translation?.[k] ?? 0))), I = Array.from({ length: ia.count }, (_, i) => (ia.componentType === 5125 ? bin.readUInt32LE(off(ia) + i * 4) : bin.readUInt16LE(off(ia) + i * 2)));
+    (mods[n.name.split("_")[0]] ??= []).push([P, I, n.name]); }
+  const all = [...GD.items, ...GD.bays.flatMap((x) => [{ m: "tiang", x, z: GD.z0 + 0.36 }, { m: "tiang", x, z: GD.z1 - 0.36 }])]; // letak yang sama dengan yang dipasang di scene
+  const boxes = (p) => mods[p.m].flatMap(([P, I]) => { const c = Math.cos(p.a ?? 0), s = Math.sin(p.a ?? 0), k = p.sx ?? 1, W = P.map(([x, y, z]) => [p.x + x * k * c + z * s, y + (p.y ?? 0), p.z - x * k * s + z * c]), out = []; for (let i = 0; i < I.length; i += 3) out.push(triBox(W, I, i)); return out; });
+  const tris = all.reduce((n, p) => n + mods[p.m].reduce((m, [, I]) => m + I.length / 3, 0), 0); assert.ok(tris <= 40000, `gedung ${tris} segitiga`);
+  // tidak ada perlengkapan yang menghalangi flask, transfer car, mesin (diam dan bergerak), atau menembus dinding
+  const top = LINE_Y + 2 * HALF_H, jalan = [...TR.line.map((t) => [t.id, t.axis === "x" ? [t.a0, t.a1, 0.02, top, t.at - FLASK_M.z / 2, t.at + FLASK_M.z / 2] : [t.at - FLASK_M.x / 2, t.at + FLASK_M.x / 2, 0.02, top, t.a0, t.a1]]), ...TR.cars.map((c) => ["car:" + c.id, [c.x - CAR_HALF, c.x + CAR_HALF, 0.02, top, c.z0, c.z1]]),
+    ...footprints(D, 20).map((f) => [f.id, [f.x - FLASK_M.x / 2, f.x + FLASK_M.x / 2, 0.02, top, f.z - FLASK_M.z / 2, f.z + FLASK_M.z / 2]])];
+  const s0 = startShift(initialState(layout), "A"), F = flowOf(D, s0, step(s0).state), gerak = [], bad = new Set();
+  for (let u = 0; u <= 1; u += 0.04) { const pose = machinePose(D, F, u); for (const n of nodes) if (pose[n.k]) { const W = nodeAt(n, pose[n.k]); gerak.push([n.k, [0, 1, 2].flatMap((k) => [Math.min(...W.map((v) => v[k])), Math.max(...W.map((v) => v[k]))])]); }
+    for (const r of ["A", "B"]) { const [x, , z] = operatorAt(D, PLACES.find((q) => q.id === "pour" + r), pose, r); all.push({ m: "orang", x: +x.toFixed(3), z, jalan: true }); } }
+  for (const p of all) { const B = boxes(p), W = [0, 1, 2].flatMap((k) => [Math.min(...B.map((q) => q[2 * k])), Math.max(...B.map((q) => q[2 * k + 1]))]), nm = `${p.m} ${p.x},${p.z.toFixed(1)}`;
+    if (W[0] < GD.x0 || W[1] > GD.x1 || W[4] < GD.z0 - 0.01 || W[5] > GD.z1 + 0.01) bad.add(nm + " di luar gedung");
+    for (const [k, w] of jalan) if (near2(w, W, 0.004) && B.some((q) => near2(q, w, 0.004))) bad.add(`${nm} × jalur ${k}`);
+    if (p.m === "gunduk") continue; // gundukan pasir memang menumpuk di kaki mesin
+    for (const q of B) for (const k of solidHits(q)) bad.add(`${nm} × ${k}`);
+    if (!p.jalan) for (const [k, w] of gerak) if (near2(w, W, 0.004) && B.some((q) => near2(q, w, 0.004))) bad.add(`${nm} × ${k}`); }
+  assert.deepEqual([...bad], [], "gedung menabrak line");
+  // panas: hanya mould yang sudah dituang, dan memudar sepanjang Cooling Area
+  const s = { active: "A", count: 4 }, B4 = "B04", other = s.active === "A" ? "B" : "A";
+  assert.equal(heatOf(s, B4), 1); assert.equal(heatOf(s, other + "05"), 0); assert.ok(heatOf(s, "B01") < 1 && heatOf(s, "B01") > 0.5); assert.ok(heatOf(s, "A11") > 0); assert.equal(heatOf(s, "A12"), 0);
+  assert.ok(heatOf(s, "C01") > heatOf(s, "C06") && heatOf(s, "C06") > 0); for (const id of ["C12", "C20", "T04", "K02", "F01", null]) assert.equal(heatOf(s, id), 0, id);
+  // partikel: hanya fungsi waktu, tidak melewati larik, tidak di bawah lantai, alpha dan warna 0..1
+  const mk = () => ({ pos: new Float32Array(MAX_ASAP * 3), col: new Float32Array(MAX_ASAP * 4), size: new Float32Array(MAX_ASAP) }), a = mk(), c = mk(), seen = new Set();
+  for (let u = 0; u < 1; u += 0.02) { const L = sources(D, F, u, machinePose(D, F, u)); L.forEach((e) => seen.add(e.kind)); const n = butir(u * 48, L, a), m = butir(u * 48, L, c); assert.equal(n, m); assert.deepEqual(a, c); assert.ok(n > 0 && n <= MAX_ASAP - 27 * 6, `${n} butir: tidak tersisa tempat untuk uap 27 mould`);
+    for (let i = 0; i < n; i++) assert.ok(a.pos[i * 3 + 1] >= 0.02 - 1e-6 && a.size[i] > 0 && [0, 1, 2, 3].every((k) => a.col[i * 4 + k] >= 0 && a.col[i * 4 + k] <= 1)); }
+  assert.deepEqual([...seen].sort(), ["asap", "debu", "pasir", "percik", "pijar"]);
+  assert.equal(butir(1, Array(99).fill({ kind: "asap", x: 0, y: 1, z: 0, k: 1 }), a), MAX_ASAP);
 }
 // ---------- modul Rust (src/pabrik.rs → asset/pabrik.wasm): matriks dan pemilahan sama dengan rumus acuan di sini
 { const X = (await WebAssembly.instantiate(readFileSync(new URL("../asset/pabrik.wasm", import.meta.url)))).instance.exports; // tanpa impor

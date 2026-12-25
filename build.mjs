@@ -486,6 +486,7 @@ ${ANIM_DLG().barashi}
 <script type="text/plain" id="glb-pabrik">${packed("./asset/3d/pabrik.glb")}</script>
 <script type="text/plain" id="glb-mesin">${packed("./asset/3d/pabrik-mesin.glb")}</script>
 <script type="text/plain" id="glb-jauh">${packed("./asset/3d/pabrik-jauh.glb")}</script>
+<script type="text/plain" id="glb-gedung">${packed("./asset/3d/pabrik-gedung.glb")}</script>
 <script type="text/plain" id="wasm-pabrik">${packed("./asset/pabrik.wasm")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
@@ -519,6 +520,7 @@ return { ${NEED}, openAnim3d, MESIN: { mould: MOULD, fclosing: FCLOSING, pouring
 })();
 const PABRIK = (() => {
 const { ${NEED} } = ANIM3D;
+${strip(read("./src/pabrik-suasana.mjs"))}
 ${strip(read("./src/pabrik3d.mjs"))}
 return { openPabrik, closePabrik, syncPabrik, camPabrik };
 })();

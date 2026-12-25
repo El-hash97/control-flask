@@ -255,4 +255,24 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
   for (const n of ["steel", "plate"]) { const f = info(J, "far_" + n), o = info(G, "flask_" + n); tris += f.tris; for (const k of [0, 1, 2]) { near(f.a.min[k], o.a.min[k], 0.002); near(f.a.max[k], o.a.max[k], 0.002); near(f.color[k], o.color[k]); } }
   assert.ok(tris <= 100, `flask jauh ${tris} segitiga`);
 }
+// ---------- modul Rust (src/pabrik.rs → asset/pabrik.wasm): matriks dan pemilahan sama dengan rumus acuan di sini
+{ const X = (await WebAssembly.instantiate(readFileSync(new URL("../asset/pabrik.wasm", import.meta.url)))).instance.exports; // tanpa impor
+  let top = X.memory.buffer.byteLength; X.memory.grow(8);
+  const take = (n, T = Float32Array) => { const a = new T(X.memory.buffer, top, n); top += Math.ceil(a.byteLength / 16) * 16; return a; }, at = (a) => a.byteOffset, same = (a, b, msg) => { for (let i = 0; i < b.length; i++) assert.ok(Math.abs(a[i] - b[i]) < 1e-5, `${msg}[${i}]: ${a[i]} ≠ ${b[i]}`); };
+  const n = 60, pose = take(n * 8, Float64Array), [half, sand, topM, side, shadow] = Array.from({ length: 5 }, () => take(n * 16)), h = HALF_H / 2;
+  for (let i = 0; i < n; i++) pose.set([i - 30, 0.7 + (i % 5) / 10, (i % 7) - 3, [0, 0.25, 0.5, 0.8, 1][i % 5], i % 2, -0.1 * (i % 3), i % 3 ? 1 : 0, i % 4 ? 1.9 : 0], i * 8);
+  X.lay(at(pose), n, at(half), at(sand), at(topM), at(side), at(shadow));
+  const put = (x, y, z, f, k, dy) => { const a = -f * Math.PI, c = Math.cos(a), s = Math.sin(a); return [c * k, s * k, 0, 0, -s * k, c * k, 0, 0, 0, 0, k, 0, x + s * h, y + h - c * h + dy, z, 1]; };
+  for (let i = 0; i < n; i++) { const [x, y, z, f, on, dy, lid, w] = pose.subarray(i * 8, i * 8 + 8), g = f > 0.5 ? f - 1 : f, m = (a) => a.subarray(i * 16, i * 16 + 16);
+    same(m(half), put(x, y, z, f, 1, 0), "setengah"); same(m(sand), put(x, y, z, f, on, dy), "pasir"); same(m(topM), put(x, y, z, g, lid, 0), "plat atas"); same(m(side), put(x, y, z, g, 1, 0), "plat sisi");
+    same(m(shadow), [w, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1.35, 0, x, 0, z, 1], "bayangan"); }
+  // kamera di (0, 0, 20) menghadap -z, bukaan 45°: yang tersembunyi dan di luar layar dibuang, yang jauh ke larik kedua, atribut ikut pindah
+  const V = take(16, Float64Array), f = 1 / Math.tan(Math.PI / 8), near = take(n * 16), far = take(n * 16), tag = take(n * 2).map((_, i) => i), src = take(n * 2), tn = take(n * 2), tf = take(n * 2), desc = take(4, Uint32Array); src.set(tag);
+  V.set([f, 0, 0, 0, 0, f, 0, 0, 0, 0, -1, -1, 0, 0, 18, 20]); desc.set([at(src), 2, at(tn), at(tf)]);
+  const r = 1.1, mx = Math.hypot(f, 1), run = (dst2, limit) => { const c = X.cull(at(sand), n, at(near), dst2, at(desc), 1, at(V), r, mx, mx, limit); return [c & 0xffff, c >>> 16]; };
+  const want = [[], []], pick = (limit) => { want[0] = []; want[1] = []; for (let i = 0; i < n; i++) { const [x, y, z] = sand.subarray(i * 16 + 12, i * 16 + 15), w = 20 - z; if (i % 2 && w >= -r && Math.abs(f * x) <= w + r * mx && Math.abs(f * y) <= w + r * mx) want[w > limit ? 1 : 0].push(i); } };
+  const check = (got) => { assert.deepEqual(got, want.map((l) => l.length)); want.forEach((l, k) => l.forEach((i, c) => { same([near, far][k].subarray(c * 16, c * 16 + 16), sand.subarray(i * 16, i * 16 + 16), "terlihat"); assert.deepEqual([...[tn, tf][k].subarray(c * 2, c * 2 + 2)], [i * 2, i * 2 + 1], "atribut"); })); };
+  pick(20); check(run(at(far), 20)); assert.ok(want[0].length && want[1].length && want[0].length + want[1].length < n / 2, "ketiga nasib teruji");
+  pick(Infinity); check(run(0, 20)); // tanpa geometri jauh: semua ke larik pertama
+}
 console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki), mesin ${(meshT / 1000).toFixed(1)} ribu,`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

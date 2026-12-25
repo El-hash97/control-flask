@@ -403,6 +403,11 @@ async function buildPabrik(host, layout, get, act) {
   const T3 = await loadThree();
   const [gltf, mesin, jauh] = await Promise.all(["glb-pabrik", "glb-mesin", "glb-jauh"].map(async (id) => new T3.GLTFLoader().parseAsync(await inlined(id).arrayBuffer(), "")));
   const D = denahMeter(layout), T = tracks(D), canvas = host.querySelector("canvas");
+  // matriks flask dan pemilahan yang terlihat dihitung modul Rust (src/pabrik.rs); lariknya tinggal di memori modul, dibaca langsung oleh WebGL
+  const rust = (await WebAssembly.instantiate(await inlined("wasm-pabrik").arrayBuffer())).instance.exports;
+  let top = rust.memory.buffer.byteLength; // di atas stack dan data milik modul
+  rust.memory.grow(32); // 2 MB, sekali saja: menambah lagi memutus semua larik. Kalau kurang, take() gagal dengan RangeError
+  const take = (n, T = Float32Array) => { const a = new T(rust.memory.buffer, top, n); top += Math.ceil(a.byteLength / 16) * 16; return a; };
   // tanpa GPU (Chrome menggambar dengan CPU): tanpa antialias, mulai dari resolusi 1
   const probe = document.createElement("canvas").getContext("webgl2"), dbg = probe?.getExtension("WEBGL_debug_renderer_info"), soft = !!dbg && /swiftshader|basic render|llvmpipe|software/i.test(probe.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
   probe?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -470,30 +475,25 @@ async function buildPabrik(host, layout, get, act) {
   });
 
   // ---------- tumpukan instance: tiap frame hanya yang terlihat dikirim ke GPU, yang kecil di layar memakai geometri jauh (LOD)
-  const batches = [], seen = new Float32Array(16);
-  function batch(near, far, mat, n, attrs = {}, r = 1.1) { // attrs: nama → [larik per instance, jumlah angka]; r: jari-jari bola pembungkus
-    const kinds = [near, far ?? near].slice(0, far ? 2 : 1).map((g) => { for (const [k, [, w]] of Object.entries(attrs)) g.setAttribute(k, new T3.InstancedBufferAttribute(new Float32Array(n * w), w)); return add(new T3.InstancedMesh(g, mat, n)); });
-    const b = { src: new Float32Array(n * 16), attrs: Object.entries(attrs), kinds, n, r, old: true };
+  const batches = [], seen = new Float32Array(16), view = take(16, Float64Array);
+  const instanced = (geo, mat, n) => { const m = new T3.InstancedMesh(geo, mat, 0); m.instanceMatrix = new T3.InstancedBufferAttribute(take(n * 16), 16); m.count = n; return add(m); };
+  function batch(near, far, mat, n, attrs = {}, r = 1.1) { // attrs: nama → [larik per instance (dari take), jumlah angka]; r: jari-jari bola pembungkus
+    const names = Object.keys(attrs), kinds = (far ? [near, far] : [near]).map((g) => { for (const k of names) g.setAttribute(k, new T3.InstancedBufferAttribute(take(n * attrs[k][1]), attrs[k][1])); return instanced(g, mat, n); });
+    const out = names.map((k) => kinds.map((m) => m.geometry.attributes[k])), desc = take(names.length * 4, Uint32Array);
+    names.forEach((k, i) => desc.set([attrs[k][0].byteOffset, attrs[k][1], out[i][0].array.byteOffset, out[i].at(-1).array.byteOffset], i * 4));
+    const b = { src: take(n * 16), desc, out, kinds, n, r, old: true };
     batches.push(b);
     return b;
   }
   function render() {
     camera.updateMatrixWorld();
     const P = M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, moved = P.some((v, i) => Math.fround(v) !== seen[i]);
-    seen.set(P);
+    seen.set(P); view.set(P);
     const f = camera.projectionMatrix.elements, mx = Math.hypot(f[0], 1), my = Math.hypot(f[5], 1), far = (canvas.height * f[5]) / 2 / FAR_PX; // jarak (m) saat 1 m = FAR_PX piksel
     for (const b of batches) if (moved || b.old) {
       b.old = false;
-      const s = b.src, count = [0, 0];
-      for (let i = 0, j = 0; i < b.n; i++, j += 16) {
-        if (!s[j + 5] && !s[j + 10]) continue; // disembunyikan (skala 0)
-        const x = s[j + 12], y = s[j + 13], z = s[j + 14], w = P[3] * x + P[7] * y + P[11] * z + P[15];
-        if (w < -b.r || Math.abs(P[0] * x + P[4] * y + P[8] * z + P[12]) > w + b.r * mx || Math.abs(P[1] * x + P[5] * y + P[9] * z + P[13]) > w + b.r * my) continue;
-        const k = b.kinds.length > 1 && w > far ? 1 : 0, m = b.kinds[k], c = count[k]++;
-        m.instanceMatrix.array.set(s.subarray(j, j + 16), c * 16);
-        for (const [name, [a, n]] of b.attrs) for (let q = 0; q < n; q++) m.geometry.attributes[name].array[c * n + q] = a[i * n + q];
-      }
-      b.kinds.forEach((m, k) => { m.count = count[k]; m.visible = count[k] > 0; m.instanceMatrix.needsUpdate = true; for (const [name] of b.attrs) m.geometry.attributes[name].needsUpdate = true; });
+      const [m, m2] = b.kinds, c = rust.cull(b.src.byteOffset, b.n, m.instanceMatrix.array.byteOffset, m2?.instanceMatrix.array.byteOffset ?? 0, b.desc.byteOffset, b.out.length, view.byteOffset, b.r, mx, my, far);
+      b.kinds.forEach((m, k) => { m.count = k ? c >>> 16 : c & 0xffff; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; for (const o of b.out) o[k].needsUpdate = true; });
     }
     renderer.render(scene, camera);
   }
@@ -565,12 +565,12 @@ async function buildPabrik(host, layout, get, act) {
   add(new T3.Mesh(quads(names.map(([, x, z], i) => [x + 3.2, 0.012, z, 6.4, 0.8, "atas", [0, 1 - (i + 1) / names.length, 1, 1 - i / names.length]])), flat(0xffffff, { map: tex })), 2);
 
   // ---------- 176 setengah flask: indeks 0..87 cope, 88..175 drag (nomor − 1)
-  const H = TOTAL * 2, tint = new Float32Array(H * 3).fill(1);
+  const H = TOTAL * 2, tint = take(H * 3).fill(1);
   const half = (names, a0) => batch(merge(names), merge(["far_steel", "far_plate"]), tinted, TOTAL, { aTint: [tint.subarray(a0 * 3, (a0 + TOTAL) * 3), 3] });
   const copeM = half(["flask_steel", "flask_plate", "flask_boss", "flask_hole", "flask_bush"], 0), dragM = half(["flask_steel", "flask_plate", "flask_boss", "flask_hole", "flask_gear"], TOTAL);
   const sandM = batch(merge(["sand"]), null, body, H);
   // plat nomor: di atas pasir dan di dinding depan/belakang; satu atlas 10 × 18 (baris 9 ke bawah: nomor dengan tulisan KOSONG), warna plat = tingkat shoot (sama dengan 2D)
-  const plate = new Float32Array(H * 3).fill(1), noOf = Float32Array.from({ length: H }, (_, i) => i % TOTAL);
+  const plate = take(H * 3).fill(1), noOf = take(H); // noOf diisi paint()
   const cw = 128, ch = 90, atlas = canvasTex(cw * 10, ch * 18, (g) => {
     g.fillStyle = "#fbf8f1"; g.fillRect(0, 0, cw * 10, ch * 9); g.fillStyle = "#143526"; g.font = "700 84px 'Segoe UI', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const cell = (i, dy) => g.fillText(String(i + 1).padStart(2, "0"), ((i % 10) + 0.5) * cw, (Math.floor(i / 10) + dy) * ch);
@@ -589,29 +589,21 @@ async function buildPabrik(host, layout, get, act) {
   const topM = plates([[0, HALF_H + 0.006, 0, 0.8, 0.56, "atas"]]), sideM = plates([[-0.33, 0.139, 0.4695, 0.4, 0.2, "depan"], [0.33, 0.139, -0.4695, 0.4, 0.2, "belakang"]]);
   // bayangan blob di lantai: setengah flask, jalur, kereta (tanpa shadow map)
   const blob = canvasTex(64, 64, (g) => { const im = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const f = (v) => Math.min(1, (32 - Math.abs(v - 31.5)) / 14), a = ease(Math.max(0, f(i % 64))) * ease(Math.max(0, f(i >> 6))); im.data[i * 4 + 3] = 255 * a; } g.putImageData(im, 0, 0); }, 1);
-  const shM = add(new T3.InstancedMesh(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x2a2416, { map: blob, opacity: 0.36 }), H + T.line.length + T.cars.length + MC.length), 3);
+  const shM = instanced(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x2a2416, { map: blob, opacity: 0.36 }), H + T.line.length + T.cars.length + MC.length);
+  shM.renderOrder = 3;
   const shade = (i, x, z, w, d) => shM.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(x, 0, z));
   T.line.forEach((t, i) => { const c = (t.a0 + t.a1) / 2, l = t.a1 - t.a0 + 0.6; t.axis === "x" ? shade(H + i, c, t.at, l, 1.7) : shade(H + i, t.at, c, 1.7, l); });
   const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [1, 1], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan
   MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z + (p.m === "pouring" ? 0.8 : 0), w, d); });
 
-  // matriks setengah flask: geser + putar f × 180° pada sumbu menyeberang line (z), lewat tengah badannya: sumbu clamp pembalik
-  function put(b, i, p, f = p.f, k = 1, dy = 0) {
-    const a = -f * Math.PI, c = Math.cos(a), s = Math.sin(a), m = b.src, h = HALF_H / 2; i *= 16;
-    m[i] = m[i + 5] = c * k; m[i + 1] = s * k; m[i + 4] = -s * k; m[i + 10] = k; m[i + 15] = 1; m[i + 12] = p.x + s * h; m[i + 13] = p.y + h - c * h + dy; m[i + 14] = p.z;
-  }
+  const pose8 = take(H * 8, Float64Array); // per setengah flask, isinya dijelaskan di lay() (src/pabrik.rs)
   const FULL = { cope: true, drag: true, dy: 0 }, NONE = { cope: false, drag: false, dy: 0 };
   let empty = new Set();
   function setFlask(no, pose, sand) {
     const i = no - 1, sd = empty.has(no) ? NONE : sand;
-    put(copeM, i, pose.cope); put(dragM, i, pose.drag);
     const closed = pose.cope.y - pose.drag.y < HALF_H + 0.01 && Math.abs(pose.cope.x - pose.drag.x) < 0.01; // nomor atas drag tertutup cope; di flask tanpa pasir jangan tembus
-    [[pose.cope, i, sd.cope], [pose.drag, i + TOTAL, sd.drag]].forEach(([p, j, on]) => {
-      const f = p.f > 0.5 ? p.f - 1 : p.f; // plat nomor selalu di muka yang sedang di atas, supaya terbaca
-      put(sandM, j, p, p.f, on ? 1 : 0, sd.dy);
-      put(topM, j, p, f, closed && j >= TOTAL ? 0 : 1); put(sideM, j, p, f);
-      shade(j, p.x, p.z, Math.abs(p.x - pit.x) < PIT.half ? 0 : 1.9, 1.35);
-    });
+    for (const [p, j, on] of [[pose.cope, i, sd.cope], [pose.drag, i + TOTAL, sd.drag]])
+      pose8.set([p.x, p.y, p.z, p.f, on ? 1 : 0, sd.dy, closed && j >= TOTAL ? 0 : 1, Math.abs(p.x - pit.x) < PIT.half ? 0 : 1.9], j * 8);
     pos.set(no, pose);
   }
   const pos = new Map(), HALVES = [copeM, dragM, sandM, topM, sideM];
@@ -619,7 +611,10 @@ async function buildPabrik(host, layout, get, act) {
     RC.forEach((c, i) => cars.setMatrixAt(i, M4.makeTranslation(c.x, LINE_Y, z[c.id])));
     T.cars.forEach((c, i) => shade(H + T.line.length + i, c.x, z[c.id], c.pit ? 0 : 2.1, 1.8)); // di atas kolong tidak ada lantai untuk bayangan
   };
-  const upload = () => { for (const b of HALVES) b.old = true; shM.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = true; };
+  const upload = () => {
+    [copeM, dragM].forEach((b, k) => rust.lay(pose8.byteOffset + k * TOTAL * 64, TOTAL, b.src.byteOffset, ...[sandM.src, topM.src, sideM.src, shM.instanceMatrix.array].map((a) => a.byteOffset + k * TOTAL * 64)));
+    for (const b of HALVES) b.old = true; shM.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = true;
+  };
 
   // ---------- warna status = 2D: NG tomat per setengah, Full out hijau, Out line oker; plat kuning ≥ 900, merah ≥ 1000 shoot
   const lin = (hex) => new T3.Color(hex).toArray(), rel = (hex) => lin(hex).map((v, k) => v / STEEL[k]);

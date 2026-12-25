@@ -290,11 +290,13 @@ Kritik dan perbaikan:
 Beban uji tetap: `node tools/beban.mjs 12000` (pose 68 flask bergerak dan semua mesin). Ulangi dengan `fast-anything scan --quick --no-infer -- node tools/beban.mjs 12000`.
 
 - **Dipasang, JavaScript:** `byStation` dicari sekali per denah (sebelumnya untuk tiap flask di tiap frame) dan `keyAt` tanpa destructuring. Terverifikasi 1,691 → 0,815 detik, 2,08× (95%: 1,88–2,38×). `pabrik3d.test` 8,9 → 3,3 detik.
-- **Diuji, tidak dipasang, Rust/WebAssembly:** hitungan matriks flask dan pemilahan yang terlihat (`put` + `render()`). Hasil identik, di Chrome 0,21–0,39 ms → 0,05–0,09 ms per frame. Hematnya 0,15–0,3 ms dari jatah 16,7 ms, fps tidak berubah, sedangkan build jadi butuh toolchain Rust.
+- **Dipasang atas permintaan, Rust/WebAssembly:** `lay` (matriks 176 setengah flask, pasir, plat nomor, bayangan) dan `cull` (pemilahan yang terlihat dan LOD) di `src/pabrik.rs`; versi JavaScript-nya dihapus. Hasil kompilasi `asset/pabrik.wasm` ikut di repo, jadi `node build.mjs` tidak butuh Rust; perintah kompilasinya di kepala `src/pabrik.rs`.
+  - Di halaman: pemilahan 0,14–0,15 → 0,05–0,06 ms (Intel), 0,09–0,13 → 0,03–0,04 ms (tanpa GPU). `drawFlow` tidak berbeda jelas (0,2–0,6 ms, sebagian besar masih pose di JavaScript). Fps sama, 61–62.
+  - 33 gambar kritik dibandingkan dengan versi JavaScript: selisih piksel paling besar 5 dari 255. `index.html` +6 KB. `test/pabrik3d.test.mjs` membandingkan modulnya dengan rumus acuan.
 - **Bukan sasaran Rust:** tanpa GPU sebagian besar waktu ada di penggambar CPU milik Chrome; `build.mjs` 75% gzip (sudah kode C); `pick()` 0,3 ms.
 - Fps tanpa GPU ikut beban laptop: halaman yang sama terukur 33–61 fps, versi lama maupun baru.
 
-Pertimbangkan Rust lagi bila `drawFlow` + `cull` melewati ±3 ms per frame, misalnya kalau jumlah flask berlipat.
+Pindahkan juga pose (`moveAt`, `machinePose`) ke Rust hanya bila `drawFlow` + `cull` melewati ±3 ms per frame, misalnya kalau jumlah flask berlipat.
 
 ## Yang diperkirakan (perlu dicek orang lapangan)
 

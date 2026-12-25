@@ -276,7 +276,7 @@ Fps nyata di layar 60 Hz, line jalan, sudut Semua (`node tools/pabrik.mjs nyata 
 
 Target tahap ini tercapai di WARP: ≥ 45 fps, `cpu` 0,6 ms (batas 4), draw call 72 (batas 120). SwiftShader tetap di bawah 30 fps. Laptop dengan CPU lebih lemah belum diuji.
 
-`index.html` 4,2 MB. Hampir semuanya model popup yang sudah ada, dibaca hanya saat dibuka, jadi tidak diperkecil. Tanpa GPU, pembukaan WebGL pertama di SwiftShader bisa 7–10 detik; itu waktu Chrome, menyusun pabriknya sendiri ±0,1 detik.
+`index.html` 4,2 MB. Sekitar tiga perempatnya (3,3 MB) model popup yang sudah ada, dibaca hanya saat dibuka, jadi tidak diperkecil; model pabrik sendiri ±0,1 MB. Tanpa GPU, pembukaan WebGL pertama di SwiftShader bisa 7–10 detik; itu waktu Chrome, menyusun pabriknya sendiri ±0,1 detik.
 
 Kritik dan perbaikan:
 | Temuan | Perbaikan |

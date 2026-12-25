@@ -161,9 +161,42 @@ Kritik dan perbaikan:
 
 Belum: K05 tampak melayang sampai mesin Barashi dibuat (tahap 5), begitu juga pengangkatnya; cope yang berputar belum dipegang pembalik; kereta kiri masih kereta rel biasa, bukan scissor lift di kolong; label KOSONG dan lot belum ada di 3D (tahap 7).
 
+## Hasil tahap 5: 10 mesin low-poly terpasang (2026-12-25)
+
+Sumber: [asset/3d/pabrik-mesin.sculta](../asset/3d/pabrik-mesin.sculta) → `pabrik-mesin.glb` (371 KB, 68 KB sesudah gzip). Letak mesin: `machines(D)`, posisi diam node bergerak: `homeOf(D)`, scissor lift: `scissor(lift)` di [src/pabrik3d.mjs](../src/pabrik3d.mjs).
+
+- **16 modul, 6,8 ribu segitiga; 10,2 ribu sesudah dipasang di denah** (modul berulang: 10 bay pouring, 2 pembalik cope, 3 pusher/puller, 7 panel dan lampu). Ukuran dari model Blender popup.
+- **Origin modul = origin popup.** Kepala Mould M/C, Pouring cup, Drill, S/Cutter, V/Check, dan C/S Jig ada di slot drag; pembalik cope satu pitch di hilirnya jatuh tepat di slot cope. F/Closing di slot cope T01.
+- **Node bergerak terpisah** dengan nama sama seperti popup, siap digerakkan `pose(t)` di tahap 6. Semua bagian diam menjadi satu mesh.
+- **Transfer car kiri = scissor lift di kolong**: deck naik setinggi line di baris aktif, turun 1,45 m, lewat di bawah grating, naik di Cooling, lalu didorong pusher. Grating terbuka ±0,7 m di Line A, B, dan Cooling.
+- **Barashi** di K05, relnya menopang flask; gantry mengangkat flask 0,25 m ke T11.
+- **Tes baru**: tiap segitiga mesin (bagian diam dan node di posisi diam) terhadap 176 setengah flask sepanjang 2 takt (transfer car kiri hanya sebelum ia bergerak); antar mesin tidak saling menembus; mesin tidak menembus lantai; flask di kolong tidak menabrak grating; deck kiri selalu tepat di bawah flask.
+
+| Diukur bergantian, 1440 × 810 | Tahap 4 | Tahap 5 |
+|---|---|---|
+| Intel UHD, semua: pixelRatio 1 / 1,5 | 193 / 114 fps | 197 / 121 fps |
+| Intel UHD, dekat: pixelRatio 1 / 1,5 | 178 / 140 fps | 188 / 95 fps |
+| Tanpa GPU (SwiftShader), semua, pixelRatio 1 | 74–79 ms per frame | 84–90 ms per frame |
+| Draw call / segitiga | 17 / 113 ribu | 68 / 124 ribu |
+
+CPU ≤ 0,8 ms per frame. Alat ukur sekarang menunggu GPU selesai sebelum menghitung fps, jadi angka SwiftShader tahap 4 yang lama (21 fps) terlalu tinggi: antreannya belum selesai digambar. Beban laptop juga banyak memengaruhi angka, jadi bandingkan versi hanya bergantian di waktu yang sama.
+
+Kritik dan perbaikan:
+| Temuan | Perbaikan |
+|---|---|
+| Lembaran gelap melayang di atas line, balok pouring salah letak | Sculta memakai ulang geometri dengan geser dan skala di node; penggabung mesh sekarang menerapkannya |
+| Flask yang diangkat Barashi menabrak kolom Barashi (tertangkap tes) | Urutan takt disusun ulang; gantry ke samping kolom dulu, baru ke T11 |
+| Cope yang berputar di Drill menyerempet tiang S/Cutter (tertangkap tes) | S/Cutter 6 cm lebih sempit per sisi (lebih sempit dari model popup) |
+| Sisi mesin yang membelakangi cahaya terlalu gelap | Cahaya dari bawah dinaikkan |
+| Label Pouring Line B tertutup flask Cooling Area | Label digeser ke dekat line |
+
+Belum: semua mesin masih diam, termasuk pusher, pengangkat Barashi, dan ladle (tahap 6), jadi flask yang diangkat atau diputar belum tampak dipegang. Label Pouring Line A tertutup hood Line B dari sudut "Semua" (label tampilan di tahap 7).
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
-- Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,75 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
+- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; atap tunnel cooling hanya setengah belakang supaya nomor C01 terbaca; tiang monorail pouring digeser ke 1,37 m dari tengah line supaya ladle bisa lewat; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
+
+- Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,25 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
 - Letak mesin di dalam stasiun line atas: di tengah pasangan cope/drag.
 

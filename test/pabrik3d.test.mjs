@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, homeOf, scissor, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
@@ -129,6 +129,46 @@ const box = (p) => { const a = p.f * Math.PI, c = Math.abs(Math.cos(a)), s = Mat
 const hit = (a, b, e = 0.004) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e && a[4] < b[5] - e && b[4] < a[5] - e;
 
 assert.deepEqual(["T06", "T05", "T04", "T03", "T02", "T01"].map((id) => flipped(D, id)), [false, false, true, true, true, false], "cope terbalik sesudah Drill sampai C/S Jig");
+// ---------- tahap 5: segitiga semua mesin di denah (bagian diam + node bergerak di posisi diamnya), kotak batas per segitiga.
+// Bentuknya balok sejajar sumbu, jadi kotak batas segitiga hampir sama dengan segitiganya; bidang miring dinilai lebih besar (aman).
+const buf = readFileSync(new URL("../asset/3d/pabrik-mesin.glb", import.meta.url)), jl = buf.readUInt32LE(12), MG = JSON.parse(buf.subarray(20, 20 + jl)), bin = buf.subarray(28 + jl);
+const HOME = homeOf(D), PLACES = machines(D), solid = []; // [stasiun ke-, "modul.node", kotak]
+let meshT = 0;
+const rot2 = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+for (const n of MG.nodes) if (n.mesh != null) {
+  const [mod, node] = n.name.split("_"), p = MG.meshes[n.mesh].primitives[0], [pa, ia] = [p.attributes.POSITION, p.indices].map((i) => MG.accessors[i]), off = (a) => (MG.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0);
+  assert.ok(PLACES.some((q) => q.m === mod), `modul ${mod} tidak dipasang di denah`);
+  const P = Array.from({ length: pa.count }, (_, i) => [0, 1, 2].map((k) => bin.readFloatLE(off(pa) + i * (MG.bufferViews[pa.bufferView].byteStride ?? 12) + k * 4) * (n.scale?.[k] ?? 1) + (n.translation?.[k] ?? 0)));
+  const I = Array.from({ length: ia.count }, (_, i) => (ia.componentType === 5125 ? bin.readUInt32LE(off(ia) + i * 4) : bin.readUInt16LE(off(ia) + i * 2)));
+  PLACES.forEach((q, qi) => {
+    if (q.m !== mod) return;
+    const isS = /^s\d?$/.test(node), h = isS ? {} : (mod === "tcar" ? scissor(0)[node] : HOME[mod + "." + node]) ?? {}, z = mod === "tcar" ? D.rows.A : q.z;
+    const W = P.map(([x, y, zz]) => { [x, y] = rot2(x, y * (h.sy ?? 1), h.rz ?? 0); return [x + q.x + (h.x ?? 0), y + LINE_Y + q.y + (h.y ?? 0), zz + z + (h.z ?? 0)]; });
+    for (let i = 0; i < I.length; i += 3) { const t = [W[I[i]], W[I[i + 1]], W[I[i + 2]]]; solid.push([qi, `${mod}.${node}`, [0, 1, 2].flatMap((k) => [Math.min(...t.map((v) => v[k])), Math.max(...t.map((v) => v[k]))])]); }
+    meshT += I.length / 3;
+  });
+}
+assert.ok(meshT / 1000 <= 60, `mesin ${meshT} segitiga`);
+for (const [, k, b] of solid) assert.ok(k.startsWith("tcar") || b[2] >= -0.03, `${k} menembus lantai (${b[2].toFixed(2)})`);
+assert.equal(new Set(PLACES.map((q) => q.m)).size, new Set(MG.nodes.filter((n) => n.mesh != null).map((n) => n.name.split("_")[0])).size);
+// mesin stasiun berbeda tidak saling menembus (bagian satu stasiun, mis. drill + rot + panel, boleh bersentuhan)
+const near2 = (a, b, e) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e && a[4] < b[5] - e && b[4] < a[5] - e;
+const groupOf = (() => { let g = 0; return PLACES.map((q) => (["panel", "lamp"].includes(q.m) ? g : q.m === "rot" ? "rot" + q.x : q.m === "pbay" || q.m === "pouring" ? "pour" + q.z : q.m === "tunnel" || q.m === "tcar" ? "tcar" : ++g)); })();
+const clash = new Set();
+const ord = [...solid].sort((a, b) => a[2][0] - b[2][0]);
+for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length && ord[j][2][0] < ord[i][2][1]; j++) if (groupOf[ord[i][0]] !== groupOf[ord[j][0]]) {
+  // segitiga pipih: beri tebal nol, jadi dua bidang yang bersilangan tetap terdeteksi lewat toleransi negatif
+  if (near2(ord[i][2], ord[j][2], -0.001)) clash.add(`${ord[i][1]} × ${ord[j][1]}`);
+}
+assert.deepEqual([...clash], [], "mesin saling menembus");
+// yang boleh bersentuhan dengan flask: tidak ada. Jalur flask satu takt diperiksa bersama tabrakan flask di bawah.
+const cells = new Map(); // petak 1 m di sumbu x, supaya tiap flask hanya dibandingkan dengan mesin di sekitarnya
+for (const q of solid) for (let c = Math.floor(q[2][0]); c <= q[2][1]; c++) cells.has(c) ? cells.get(c).push(q) : cells.set(c, [q]);
+const machineHits = (bx) => { const out = new Set(); for (let c = Math.floor(bx[0]); c <= bx[1]; c++) for (const [, k, b] of cells.get(c) ?? []) if (near2(b, bx, 0.004)) out.add(k); return [...out]; };
+assert.equal(support(D, TR, D.slots.K05.x, D.slots.K05.z), null);
+const railB = solid.filter(([, k, b]) => k === "barashi.s" && Math.abs(b[3] - (LINE_Y - 0.12)) < 1e-3 && b[2] === b[3]);
+assert.ok(Math.min(...railB.map((q) => q[2][0])) <= D.slots.K05.x - 0.54 && Math.max(...railB.map((q) => q[2][1])) >= D.slots.K05.x + 0.54, "K05 berdiri di rel Barashi");
+
 let st4 = startShift(initialState(layout), "A"), takts = 0;
 const byNo = (F) => new Map(F.moves.map((m) => [m.no, m]));
 for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
@@ -140,18 +180,22 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
   for (const [no, p] of a) if (!moved.has(no)) samePose(p, b.get(no), `flask ${no} diam`);
   if (n < 3 || st4.active !== next.active || n === 45) { // tabrakan dan penopang kereta sepanjang gerak
     takts++;
-    const mv = byNo(F);
+    const mv = byNo(F), bad = new Set(), slotOf = new Map(Object.entries(st4.slots).map(([id, no]) => [no, id]));
     for (let u = 0; u <= 1; u += 0.01) {
       const all = [];
       for (const [no, p] of a) { const q = mv.has(no) ? moveAt(mv.get(no), u) : p; all.push([no + " cope", q.cope], [no + " drag", q.drag]); }
       const bx = all.map(([k, p]) => [k, box(p)]).sort((a, b) => a[1][0] - b[1][0]); // urut x: pasangan yang berjauhan dilewati
       for (let i = 0; i < bx.length; i++) {
-        assert.ok(bx[i][1][2] > 0.1, `${bx[i][0]} menembus lantai/rol`);
+        const [x0, x1, y0, y1, z0, z1] = bx[i][1], inPit = Math.abs((x0 + x1) / 2 - D.cars.left.x) < 0.01;
+        assert.ok(y0 > (inPit ? -PIT.depth + 0.5 : 0.1), `${bx[i][0]} menembus lantai/rol`);
+        if (inPit && y0 < 0.1) assert.ok(y1 <= -0.04 || ["A", "B", "C"].some((r) => z0 >= D.rows[r] - PIT.hole && z1 <= D.rows[r] + PIT.hole), `u=${u.toFixed(2)}: ${bx[i][0]} menabrak grating`);
+        if (n < 2) for (const k of machineHits(bx[i][1])) if (!k.startsWith("tcar") || u <= 0.12) bad.add(`${k} × ${slotOf.get(+bx[i][0].split(" ")[0])} ${bx[i][0].split(" ")[1]}`);
         for (let j = i + 1; j < bx.length && bx[j][1][0] < bx[i][1][1]; j++) assert.ok(!hit(bx[i][1], bx[j][1]), `u=${u.toFixed(2)}: ${bx[i][0]} menabrak ${bx[j][0]}`);
       }
       for (const c of ["left", "mid"]) for (const [k, p] of all) if (k.endsWith("drag") && Math.abs(p.x - D.cars[c].x) < 0.4 && p.z >= D.cars[c].z0 && p.z <= D.cars[c].z1)
-        assert.ok(Math.abs(keyAt(F.cars[c], u) - p.z) < 0.02, `u=${u.toFixed(2)}: ${k} di atas kolong, kereta ${c} tidak di bawahnya`);
+        assert.ok(Math.abs(keyAt(F.cars[c], u) - p.z) < 0.02 && (c === "mid" || Math.abs(LINE_Y + keyAt(F.cars.lift, u) - p.y) < 0.02), `u=${u.toFixed(2)}: ${k} di atas kolong, kereta ${c} tidak di bawahnya`);
     }
+    assert.deepEqual([...bad], [], "mesin × flask");
   }
   st4 = next;
 }
@@ -160,4 +204,4 @@ const sw = { ...st4, outline: [...st4.outline].reverse() };
 assert.equal(flowOf(D, st4, sw), null, "edit/tukar bukan aliran");
 assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt bukan aliran");
 
-console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki),`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);
+console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki), mesin ${(meshT / 1000).toFixed(1)} ribu,`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

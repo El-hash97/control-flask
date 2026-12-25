@@ -1,7 +1,7 @@
 // Gerbang kritik Pabrik 3D (docs/plan-pabrik-3d.md): buka index.html di Chrome, pilih menu Pabrik 3D.
 //   node build.mjs && node tools/pabrik.mjs cek/            -> cocokkan 88 nomor dengan peta 2D, lalu gambar tiap sudut dan tahap gerak (cek/p-*.png)
 //   node tools/pabrik.mjs fps [skala layar, bawaan 1.5]      -> fps dan beban CPU/GPU, 1440x810
-// CHROME=... bila Chrome tidak di lokasi standar. ARG="--use-angle=swiftshader" untuk meniru laptop tanpa GPU sama sekali.
+// CHROME=... bila Chrome tidak di lokasi standar. ARG="--use-angle=swiftshader" untuk meniru laptop tanpa GPU sama sekali (pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
@@ -33,7 +33,7 @@ try {
 
   await cdp("Runtime.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: fps ? +scale : 1, mobile: false });
-  await cdp("Page.navigate", { url: new URL("../index.html", import.meta.url).href });
+  await cdp("Page.navigate", { url: new URL(process.env.HALAMAN ?? "../index.html", import.meta.url).href });
   await until(`document.readyState === "complete" && !!document.querySelector('[data-view="pabrik"]')`, "halaman tidak selesai dimuat");
   const t0 = Date.now();
   await js(`document.querySelector('button[data-view="pabrik"]').click()`);
@@ -44,11 +44,11 @@ try {
   if (fps) {
     const gpu = await js(`(() => { const g = ${P}.renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })()`);
     console.log("GPU:", gpu);
-    for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of [1, +scale])
+    for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))
       console.log(await js(`(async () => { const p = ${P}, r = p.renderer, g = r.getContext(), b = new Uint8Array(4), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b);
         r.setPixelRatio(${px}); ${view}; p.hold(null); ${STEP}
-        let n = 0; const a = performance.now(); await new Promise((ok) => (function f() { p.draw(); n++; performance.now() - a < 3000 ? requestAnimationFrame(f) : ok(); })());
-        const f = n / (performance.now() - a) * 1000; sync();
+        let n = 0; const a = performance.now(); await new Promise((ok) => (function f() { p.draw(); n++; performance.now() - a < 2000 ? requestAnimationFrame(f) : ok(); })());
+        sync(); const f = n / (performance.now() - a) * 1000;
         let k = 0, cpu = 0; const c0 = performance.now(); while (k < 40 && performance.now() - c0 < 2500) { const c = performance.now(); p.draw(); cpu += performance.now() - c; sync(); k++; } const c2 = performance.now(), i = p.info();
         return "${name.padEnd(6)} pixelRatio ${px}: fps " + f.toFixed(0).padStart(4) + "  cpu " + (cpu / k).toFixed(1) + " ms  total " + ((c2 - c0) / k).toFixed(1) + " ms  " + i.calls + " draw call  " + (i.tris / 1000).toFixed(0) + " ribu segitiga"; })()`));
   } else {
@@ -69,7 +69,9 @@ try {
     await js(`${STEP} ${P}.orbit(-40, 35, 26, -4, -2)`);
     for (const u of [0.06, 0.2, 0.42, 0.62]) { await js(`${P}.hold(${u})`); await shot("mengalir-" + u); }
     await js(`${P}.orbit(35, 32, 20, 29, -1)`);
-    for (const u of [0.1, 0.22, 0.4, 0.6]) { await js(`${P}.hold(${u})`); await shot("barashi-" + u); }
+    for (const u of [0.34, 0.41, 0.56, 0.68]) { await js(`${P}.hold(${u})`); await shot("barashi-" + u); }
+    await js(`${P}.orbit(-35, 32, 17, -32, 0.5)`);
+    for (const u of [0.18, 0.4, 0.66, 0.8]) { await js(`${P}.hold(${u})`); await shot("kereta-" + u); }
     await js(`${P}.hold(1)`); await wait(150); await js(`${P}.hold(null)`);
     console.log("sesudah 1 takt:", await cocok());
     await js(`for (let i = 0; i < 37; i++) state = step(state).state; render();`); await wait(150);

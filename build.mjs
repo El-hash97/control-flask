@@ -470,6 +470,7 @@ ${ANIM_DLG().barashi}
 <script type="text/plain" id="glb-tcar">${packed("./asset/3d/transfer-car.glb")}</script>
 <script type="text/plain" id="glb-barashi">${packed("./asset/3d/barashi.glb")}</script>
 <script type="text/plain" id="glb-pabrik">${packed("./asset/3d/pabrik.glb")}</script>
+<script type="text/plain" id="glb-mesin">${packed("./asset/3d/pabrik-mesin.glb")}</script>
 <!-- arsir dan butir pasir skema penampang, dipakai semua popup animasi (tidak di dalam dialog yang tertutup) -->
 <svg class="an-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="an-h" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="26" height="26" class="h0"/><path d="M0 0V26" class="h1"/></pattern>
 <pattern id="an-g" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" class="g0"/><circle cx="9" cy="11" r="4"/><circle cx="29" cy="27" r="5"/><circle cx="31" cy="6" r="3"/><circle cx="13" cy="33" r="3"/></pattern></defs></svg>

@@ -103,7 +103,7 @@ export const LINE_Y = 0.7;      // dasar flask di atas lantai (FLOOR -700 di pou
 export const WHEEL = { x: 0.48, r: 0.06 };  // roda drag (line.py WHEEL_X, WHEEL_R): tapak roda ±0,54 m dari tengah flask
 export const CAR_HALF = 0.8;    // setengah panjang deck transfer car; ponytail: 0,8 bukan 0,88 (transfer_car.py) karena R04–R05
                                 // hanya berjarak 1,62 m, deck 1,76 m menabrak flask R05. Ukuran asli belum diketahui.
-export const PIT = { half: 0.95, depth: 1.75 };  // kolong transfer car kiri (transfer_car.py PIT_X, kedalaman kira-kira DROP + deck)
+export const PIT = { half: 0.95, depth: 1.44, drop: 1.45, hole: 0.7 };  // kolong transfer car kiri (transfer_car.py PIT_X, PIT_Z, DROP; bukaan ±WALK di tiap baris)
 
 // Jalur Full out di Y slot F (garis fullOutTrack Excel 0,09 m di atasnya, digambar terpisah dari kotak slot).
 // Jalur flask: { id, axis: "x"|"z", at (z atau x tetap), a0, a1 (rentang sepanjang sumbu) }. Baris berhenti di tepi deck
@@ -128,7 +128,7 @@ export function tracks(D) {
 }
 
 // Penopang tiap slot: id jalur atau kereta yang menahan kedua pasang roda drag, null bila melayang.
-// K05 ditopang mesin Barashi (tahap 5), Out line berdiri di lantai.
+// K05 ditopang rel mesin Barashi, Out line berdiri di lantai.
 export function support(D, T, x, z) {
   for (const t of T.line) {
     const [u, v] = t.axis === "x" ? [x, z] : [z, x], half = t.axis === "x" ? WHEEL.x + WHEEL.r : FLASK_M.z / 2;
@@ -173,7 +173,8 @@ export function restPoses(D, state) {
 }
 
 // Urutan dalam takt (bagian dari u). Tiap tahap mengosongkan tempat untuk tahap berikutnya, jadi tidak ada flask yang bertabrakan.
-const U = { load: [0.12, 0.3], tLine: [0.3, 0.5], midGo: [0.3, 0.5], midOut: [0.5, 0.7], leftIn: [0, 0.12], leftGo: [0.12, 0.4], cool: [0.4, 0.6], kUp: [0, 0.12], col: [0.25, 0.4] };
+const U = { load: [0.09, 0.2], tLine: [0.2, 0.36], midGo: [0.2, 0.36], midOut: [0.36, 0.56], leftIn: [0, 0.12], down: [0.12, 0.22], leftGo: [0.22, 0.6], up: [0.6, 0.7], cool: [0.72, 0.86],
+  kUp: [0.26, 0.36], kOver: [0.36, 0.43], kSide: [0.43, 0.46], kDown: [0.46, 0.52], k5x: [0.52, 0.58], k5z: [0.58, 0.62], col: [0.62, 0.72] };
 // p0 + segmen [u0, u1, { sumbu: nilai akhir }] → keyframe per sumbu untuk keyAt
 function path(p0, segs) {
   const k = Object.fromEntries(Object.entries(p0).map(([a, v]) => [a, [[0, v]]]));
@@ -181,20 +182,21 @@ function path(p0, segs) {
   return k;
 }
 const both = (segs, dy = HALF_H) => ({ drag: segs, cope: segs.map(([a, b, to]) => [a, b, "y" in to ? { ...to, y: to.y + dy } : to]) });
+const HOIST = 0.25; // flask diangkat gantry Barashi dari K05 ke T11: cukup melewati rel, tetap di bawah pelat punch
 const LIFT = 0.45; // cope diangkat 450 mm (F/Closing, plan-animasi-line.md); cukup juga untuk berputar di pembalik
 function route(D, from, to, line) {
   const A = slotPose(D, from), B = slotPose(D, to), C = D.cars, y = LINE_Y, up = y + LIFT;
   let r;
   if (from === "T01") { // F/Closing: cope diangkat, drag masuk di bawahnya, cope turun; lalu transfer car tengah ke pouring line
     const go = [[...U.load, { x: C.mid.x }], [...U.midGo, { z: D.rows[line] }], [...U.midOut, { x: B.drag.x }]];
-    r = { cope: [[0, 0.04, { y: up }], [0.09, 0.12, { y: y + HALF_H }], ...go], drag: [[0.03, 0.1, { x: A.cope.x }], ...go] };
-  } else if (from === line + "01") r = both([[...U.leftIn, { x: C.left.x }], [...U.leftGo, { z: D.rows.C }], [...U.cool, { x: B.drag.x }]]);
-  else if (from === "K05") r = both([[...U.kUp, { y: y + 0.75 }], [0.5, 0.62, { x: B.drag.x, z: B.drag.z }], [0.62, 0.72, { y }]]); // diangkat di Barashi (diperkirakan)
-  else if (from === "K04") r = both([[0.12, 0.19, { x: B.drag.x }], [0.19, 0.25, { z: B.drag.z }]]); // siku: lurus miring menyerempet flask K03
+    r = { cope: [[0, 0.03, { y: up }], [0.07, 0.09, { y: y + HALF_H }], ...go], drag: [[0.02, 0.07, { x: A.cope.x }], ...go] };
+  } else if (from === line + "01") r = both([[...U.leftIn, { x: C.left.x }], [...U.down, { y: y - PIT.drop }], [...U.leftGo, { z: D.rows.C }], [...U.up, { y }], [...U.cool, { x: B.drag.x }]]); // lewat kolong, di bawah grating
+  else if (from === "K05") r = both([[...U.kUp, { y: y + HOIST }], [...U.kOver, { z: B.drag.z }], [...U.kSide, { x: B.drag.x }], [...U.kDown, { y }]]); // diangkat gantry Barashi (diperkirakan): z dulu, baru x, supaya lewat di samping flask K04
+  else if (from === "K04") r = both([[...U.k5x, { x: B.drag.x }], [...U.k5z, { z: B.drag.z }]]); // siku: lurus miring menyerempet flask K03
   else if (from === "R06" || from[0] === "K") r = both([[...U.col, { x: B.drag.x, z: B.drag.z }]]);
-  else if (from === "T11") r = { drag: [[...U.tLine, { x: B.drag.x }]], cope: [[0.2, 0.3, { y: up }], [...U.tLine, { x: B.cope.x }], [0.5, 0.58, { y }]] }; // pisah cope–drag
+  else if (from === "T11") r = { drag: [[...U.tLine, { x: B.drag.x }]], cope: [[0.12, 0.2, { y: up }], [...U.tLine, { x: B.cope.x }], [0.36, 0.42, { y }]] }; // pisah cope–drag
   else if (from[0] === "T") {
-    const turn = A.cope.f !== B.cope.f ? [[0.1, 0.16, { y: up }], [0.16, 0.24, { f: B.cope.f }], [0.24, 0.3, { y }]] : []; // pembalik Drill dan C/S Jig
+    const turn = A.cope.f !== B.cope.f ? [[0.03, 0.08, { y: up }], [0.08, 0.15, { f: B.cope.f }], [0.15, 0.2, { y }]] : []; // pembalik Drill dan C/S Jig
     r = { drag: [[...U.tLine, { x: B.drag.x }]], cope: [...turn, [...U.tLine, { x: B.cope.x }]] };
   } else r = both([[...(from[0] === line ? U.midOut : U.cool), { x: B.drag.x }]]); // pouring line didorong kereta tengah, cooling oleh kereta kiri
   return { cope: path(A.cope, r.cope), drag: path(A.drag, r.drag) };
@@ -207,9 +209,10 @@ export function flowOf(D, prev, next) {
   const line = prev.active, C = D.cars, R = D.rows;
   return {
     moves: r.moves.map((m) => ({ no: m.no, from: m.from, to: m.to, keys: route(D, m.from, m.to, line) })),
-    cars: { // z tiap kereta; kiri menunggu di line yang akan bergerak, tengah di antara Line A dan B
-      left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.6, 1, { z: R[next.active] }]]).z,
-      mid: path({ z: C.mid.rest }, [[0, 0.12, { z: R.T }], [...U.midGo, { z: R[line] }], [0.7, 1, { z: C.mid.rest }]]).z,
+    cars: { // z tiap kereta (lift = tinggi deck kiri); kiri menunggu di line yang akan bergerak, tengah di antara Line A dan B
+      left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.91, 0.96, { z: R[next.active] }]]).z,
+      lift: path({ y: 0 }, [[...U.down, { y: -PIT.drop }], [...U.up, { y: 0 }], [0.86, 0.91, { y: -PIT.drop }], [0.96, 1, { y: 0 }]]).y,
+      mid: path({ z: C.mid.rest }, [[0, 0.09, { z: R.T }], [...U.midGo, { z: R[line] }], [0.7, 1, { z: C.mid.rest }]]).z,
     },
   };
 }
@@ -219,6 +222,38 @@ export const restCars = (D, state) => ({ left: D.rows[state.active], mid: D.cars
 
 // Pasir ada dari Mould M/C sampai Barashi; flask kosong dandori, Full out, dan Out line tanpa pasir.
 export const hasSand = (D, id) => !!id && id[0] !== "F" && !(id[0] === "T" && tNo(id) > tNo(byStation(D, "mould")));
+
+// ---------- tahap 5: letak mesin. Modul = awalan nama node di asset/3d/pabrik-mesin.sculta; origin modul = origin model popup.
+// Kepala mesin line atas bekerja di slot drag (x2), pembalik cope satu pitch di hilirnya = tepat di slot cope (x), sama dengan popup.
+// F/Closing menutup di slot cope T01. Semua di y = LINE_Y (origin model = dasar flask).
+export function machines(D) {
+  const at = (key) => D.slots[byStation(D, key)], R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, out = [], put = (m, x, z, y = 0) => out.push({ m, x: +x.toFixed(3), y, z: +z.toFixed(3) });
+  // [stasiun, tengah mesin, letak lampu]
+  for (const [key, x, [lx, ly, lz]] of [["mould", at("mould").x2, [0.88, 1.95, 0.8]], ["pouringcup", at("pouringcup").x2, [0.9, 1.55, 0.84]], ["drill", at("drill").x2, [0.9, 1.85, 0.84]],
+    ["scutter", at("scutter").x2, [0.88, 0.96, 0.91]], ["vcheck", at("vcheck").x2, [0.55, 1.49, -0.59]], ["csjig", at("csjig").x2, [0.94, 2.03, 1.6]], ["fclosing", at("fclosing").x, [0.56, 2.19, 0.9]]]) {
+    put(key, x, R.T); put("panel", x + 1.3, R.T + 1.25); put("lamp", x + lx, R.T + lz, ly);
+  }
+  for (const key of ["drill", "csjig"]) put("rot", at(key).x, R.T);
+  for (const r of ["A", "B"]) { // seluruh baris: hood + monorail 5 bay × 5 m antara rel kedua transfer car, ladle mulai dari ujung Cooling
+    for (let i = 0; i < 5; i++) put("pbay", (L + 1.1 + M - 1.1) / 2 + (i - 2) * 5, R[r]);
+    put("pouring", D.slots[r + "01"].x - 0.4, R[r]); put("ram", L, R[r]);
+  }
+  put("ram", L, R.C); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
+  return out;
+}
+// posisi diam node bergerak terhadap origin modul (nilai pose popup saat flask boleh lewat); tcar mengikuti kereta kiri
+export function homeOf(D) {
+  const g = { x: D.slots.T11.x - D.slots.K05.x, z: D.slots.T11.z - D.slots.K05.z }; // gantry Barashi parkir di atas T11
+  return { "mould.table": { y: -0.26 }, "mould.pattern": { y: -0.26 }, "mould.head": { x: 1.75 }, "mould.foot": { x: 1.75 }, "pouringcup.spindle": { x: -0.4, y: 0.5, z: 0.26 }, "drill.spindle": { x: -0.4, y: 0.52, z: 0.26 },
+    "rot.spin": { y: 0.15 }, "rot.jaw0": { y: 0.15, z: 0.08 }, "rot.jaw1": { y: 0.15, z: -0.08 }, "scutter.carriage": { z: -0.46 }, "scutter.blade": { y: 0.451, z: -0.46 }, "vcheck.gun": { x: 0, y: 0.75, z: -0.47 }, "csjig.grip": { y: 0.35 },
+    "pouring.chain": { y: 2.96, z: 0.808, sy: 0.302 }, "pouring.bail": { y: 1.208, z: 0.808 }, "pouring.ladle": { y: 1.208, z: 0.808 }, "pouring.hwheel": { x: -0.69, y: 1.408, z: 0.808 },
+    "barashi.rod": { y: 0.92 }, "barashi.bridge": { z: g.z }, "barashi.lifter": { ...g, y: 0.9 }, "barashi.padn": { x: g.x, y: 0.9, z: g.z - 0.09 }, "barashi.padp": { x: g.x, y: 0.9, z: g.z + 0.09 } };
+}
+// transfer car kiri: deck di lift (≤ 0), lengan scissor dari jarak kedua sendinya (transfer_car.py CT, DECK_B, PIN_D; lengan 1,6 m)
+export function scissor(lift) {
+  const lo = -1.86 + 0.045, hi = lift - 0.26 - 0.045, a = Math.asin(Math.min(1, (hi - lo) / 1.6));
+  return { deck: { y: lift }, arma: { x: -0.8, y: lo, rz: a }, armb: { x: -0.8, y: hi, rz: -a }, carriage: { y: -1.86 } };
+}
 
 // ---------- browser: satu scene, dibuat saat menu pertama dibuka. get() = { state, shots, takt } dashboard; pabrik tidak punya data sendiri.
 let scene3 = null, building = null;
@@ -239,30 +274,32 @@ export const camPabrik = (name) => scene3?.cam(name);
 const STEEL = [0.4, 0.42, 0.44];
 async function buildPabrik(host, layout, get) {
   const T3 = await loadThree();
-  const gltf = await new T3.GLTFLoader().parseAsync(await inlined("glb-pabrik").arrayBuffer(), "");
+  const [gltf, mesin] = await Promise.all(["glb-pabrik", "glb-mesin"].map(async (id) => new T3.GLTFLoader().parseAsync(await inlined(id).arrayBuffer(), "")));
   const D = denahMeter(layout), T = tracks(D), canvas = host.querySelector("canvas");
   const renderer = new T3.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new T3.Scene(), camera = new T3.PerspectiveCamera(30, 1, 1, 260);
   const sun = new T3.DirectionalLight(0xfff8ec, 2.3);
   sun.position.set(-14, 30, 22);
-  scene.add(new T3.HemisphereLight(0xffffff, 0xb9ab8f, 1.7), sun);
+  scene.add(new T3.HemisphereLight(0xffffff, 0xd9d0bf, 1.9), sun);
 
   // ---------- geometri: node glb digabung, warna per vertex; aT = 1 untuk baja flask yang boleh diwarnai status
-  const N = (n) => { const o = gltf.scene.getObjectByName(n); if (!o?.isMesh) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
-  function merge(names) {
+  const N = (n) => { const o = gltf.scene.getObjectByName(n) ?? mesin.scene.getObjectByName(n); if (!o?.isMesh) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
+  function merge(names, at = null) { // at: geser tiap node [x, y, z] (bagian diam semua mesin jadi satu geometri)
     const ms = names.map(N), nv = ms.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), aT = new Float32Array(nv), idx = [];
     let v = 0;
-    for (const m of ms) {
-      const g = m.geometry, n = g.attributes.position.count;
-      pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3);
+    for (const [i, m] of ms.entries()) {
+      m.updateMatrix(); // Sculta memakai ulang geometri yang sama dengan geser/skala di node
+      const g = m.geometry.clone().applyMatrix4(m.matrix), n = g.attributes.position.count;
+      pos.set(g.attributes.position.array, v * 3);
+      if (at) for (let k = v * 3; k < (v + n) * 3; k++) pos[k] += at[i][k % 3]; nor.set(g.attributes.normal.array, v * 3);
       for (let k = v; k < v + n; k++) { m.material.color.toArray(col, k * 3); aT[k] = m.name === "flask_steel" ? 1 : 0; }
       for (const k of g.index.array) idx.push(k + v);
       v += n;
     }
     const geo = new T3.BufferGeometry();
     for (const [n, a, k] of [["position", pos, 3], ["normal", nor, 3], ["color", col, 3], ["aT", aT, 1]]) geo.setAttribute(n, new T3.BufferAttribute(a, k));
-    geo.setIndex(new T3.BufferAttribute(new Uint16Array(idx), 1));
+    geo.setIndex(new T3.BufferAttribute(new (nv > 65535 ? Uint32Array : Uint16Array)(idx), 1));
     return geo;
   }
   // quad datar: [x, y, z tengah, lebar, tinggi, arah "atas" | "depan" | "belakang", uv]
@@ -303,21 +340,34 @@ async function buildPabrik(host, layout, get) {
   place(["trk_rail", "trk_frame"], T.line.map((t) => ({ ...on(t, (t.a0 + t.a1) / 2), sx: t.a1 - t.a0 })));
   place(["trk_roll"], T.line.flatMap((t) => trackItems(t).rolls.map((a) => on(t, a))));
   place(["trk_leg"], T.line.flatMap((t) => trackItems(t).legs.map((a) => on(t, a))));
-  place(["car_rail"], T.cars.map((c) => ({ x: c.x, z: (c.z0 + c.z1) / 2, sz: c.z1 - c.z0 })));
+  place(["car_rail"], T.cars.map((c) => ({ x: c.x, y: c.pit ? LINE_Y - PIT.depth : LINE_Y, z: (c.z0 + c.z1) / 2, sz: c.z1 - c.z0 }))); // kereta kiri: rel di dasar kolong
   const pit = T.cars.find((c) => c.pit), pz = (pit.z0 + pit.z1) / 2, pl = pit.z1 - pit.z0;
   place(["pit"], [{ x: pit.x, y: -0.02, z: pz, sx: 2 * PIT.half, sy: PIT.depth, sz: pl }]);
-  place(["grate"], [{ x: pit.x, y: 0, z: pz, sx: 2 * PIT.half, sz: pl }]);
-  const cars = place(["car_deck", "car_body", "car_wheel"], T.cars.map((c) => ({ x: c.x, z: c.rest })));
+  const holes = [D.rows.A, D.rows.B, D.rows.C], edges = [pit.z0, ...holes.flatMap((z) => [z - PIT.hole, z + PIT.hole]), pit.z1]; // grating di antara bukaan deck
+  place(["grate"], [0, 2, 4, 6].map((i) => ({ x: pit.x, y: 0, z: (edges[i] + edges[i + 1]) / 2, sx: 2 * PIT.half, sz: edges[i + 1] - edges[i] })));
+  const RC = T.cars.filter((c) => !c.pit), cars = place(["car_deck", "car_body", "car_wheel"], RC.map((c) => ({ x: c.x, z: c.rest })));
+
+  // ---------- mesin: semua bagian diam jadi satu mesh; tiap node bergerak satu mesh (tahap 6 menggerakkannya)
+  const MC = machines(D), HOME = homeOf(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
+  mesin.scene.traverse((o) => { if (o.isMesh) { const [m, n] = o.name.split("_"); ((parts[m] ??= {})[n] ??= []).push(o.name); } });
+  const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z]])));
+  add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
+  const pose = (o, p, h = {}) => { o.position.set(p.x + (h.x ?? 0), LINE_Y + p.y + (h.y ?? 0), p.z + (h.z ?? 0)); o.rotation.set(h.rx ?? 0, 0, h.rz ?? 0); o.scale.y = h.sy ?? 1; };
+  const geoOf = {};
+  MC.forEach((p, i) => { for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
+    const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l)), body);
+    pose(o, p, HOME[k]); scene.add(o); mov.set(i + "." + n, o); if (p.m === "tcar") mov.set(k, o);
+  } });
 
   // lantai dengan lubang kolong, bidang Out line, sorotan line aktif, nama di lantai
   const o = D.outline, W = D.size.w / 2 + 4, z0 = -D.size.d / 2 - 4, z1 = o.z1 + 1.6, px0 = pit.x - PIT.half, px1 = pit.x + PIT.half;
   const rect = (a, b, c, d, y = 0) => [(a + b) / 2, y, (c + d) / 2, b - a, d - c, "atas"];
   const flat = (color, extra) => new T3.MeshBasicMaterial({ color, depthWrite: false, transparent: true, ...extra });
-  add(new T3.Mesh(quads([rect(-W, px0, z0, z1), rect(px1, W, z0, z1), rect(px0, px1, z0, pit.z0), rect(px0, px1, pit.z1, z1)]), new T3.MeshLambertMaterial({ color: 0xcfc6b2 })));
+  add(new T3.Mesh(quads([rect(-W - 1.2, px0, z0, z1), rect(px1, W, z0, z1), rect(px0, px1, z0, pit.z0), rect(px0, px1, pit.z1, z1)]), new T3.MeshLambertMaterial({ color: 0xcfc6b2 })));
   add(new T3.Mesh(quads([rect(o.x0, o.x1, o.z0, o.z1, 0.006)]), flat(0xf4dba6)), 1);
   const live = add(new T3.Mesh(quads([rect(D.cars.left.x + CAR_HALF, D.cars.mid.x - CAR_HALF, -0.95, 0.95, 0.008)]), flat(0x2f7a52, { opacity: 0.35 })), 1);
-  const L = D.cars.left.x + 1.2, names = [["Pouring Line A", L, D.rows.A + 1.45], ["Pouring Line B", L, D.rows.B + 1.45], ["Cooling Area", L, D.rows.C + 1.45], ["Full out", D.fullOut.x0, D.slots.F01.z + 1.35], ["Out line", o.x0 + 0.3, o.z1 + 0.7],
-    ...D.stations.filter((s) => s.axis === "x" && s.key !== "pouring").map((s) => [s.name, s.x - 1.3, s.z + 1.35])];
+  const L = D.cars.left.x + 1.2, names = [["Pouring Line A", L + 4, D.rows.A + 1.25], ["Pouring Line B", L + 4, D.rows.B + 1.25], ["Cooling Area", L, D.rows.C + 1.45], ["Full out", D.fullOut.x0, D.slots.F01.z + 1.35], ["Out line", o.x0 + 0.3, o.z1 + 0.7],
+    ...D.stations.filter((s) => s.axis === "x" && s.key !== "pouring").map((s) => [s.name, s.x - 1.3, s.z + 2.1])];
   const rowH = 64, tex = canvasTex(512, rowH * names.length, (g) => { g.font = "600 46px 'Segoe UI', system-ui, sans-serif"; g.fillStyle = "#143526"; g.textBaseline = "middle"; names.forEach(([t], i) => g.fillText(t, 2, (i + 0.5) * rowH)); });
   add(new T3.Mesh(quads(names.map(([, x, z], i) => [x + 3.2, 0.012, z, 6.4, 0.8, "atas", [0, 1 - (i + 1) / names.length, 1, 1 - i / names.length]])), flat(0xffffff, { map: tex })), 2);
 
@@ -342,9 +392,11 @@ async function buildPabrik(host, layout, get) {
   const topM = plates([[0, HALF_H + 0.006, 0, 0.8, 0.56, "atas"]]), sideM = plates([[-0.33, 0.139, 0.4695, 0.4, 0.2, "depan"], [0.33, 0.139, -0.4695, 0.4, 0.2, "belakang"]]);
   // bayangan blob di lantai: setengah flask, jalur, kereta (tanpa shadow map)
   const blob = canvasTex(64, 64, (g) => { const im = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const f = (v) => Math.min(1, (32 - Math.abs(v - 31.5)) / 14), a = ease(Math.max(0, f(i % 64))) * ease(Math.max(0, f(i >> 6))); im.data[i * 4 + 3] = 255 * a; } g.putImageData(im, 0, 0); });
-  const shM = add(new T3.InstancedMesh(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x2a2416, { map: blob, opacity: 0.36 }), H + T.line.length + T.cars.length), 3);
+  const shM = add(new T3.InstancedMesh(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x2a2416, { map: blob, opacity: 0.36 }), H + T.line.length + T.cars.length + MC.length), 3);
   const shade = (i, x, z, w, d) => shM.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(x, 0, z));
   T.line.forEach((t, i) => { const c = (t.a0 + t.a1) / 2, l = t.a1 - t.a0 + 0.6; t.axis === "x" ? shade(H + i, c, t.at, l, 1.7) : shade(H + i, t.at, c, 1.7, l); });
+  const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [1, 1], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan
+  MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z + (p.m === "pouring" ? 0.8 : 0), w, d); });
 
   // matriks setengah flask: geser + putar f × 180° pada sumbu x lewat tengah badannya
   function put(mesh, i, p, f = p.f, k = 1) {
@@ -360,12 +412,16 @@ async function buildPabrik(host, layout, get) {
       const f = p.f > 0.5 ? p.f - 1 : p.f; // plat nomor selalu di muka yang sedang di atas, supaya terbaca
       put(sandM, j, p, p.f, sandy[no]);
       put(topM, j, p, f, closed && j >= TOTAL ? 0 : 1); put(sideM, j, p, f);
-      shade(j, p.x, p.z, 1.9, 1.35);
+      shade(j, p.x, p.z, Math.abs(p.x - pit.x) < PIT.half ? 0 : 1.9, 1.35);
     });
     pos.set(no, pose);
   }
   const pos = new Map(), ALL = [copeM, dragM, sandM, topM, sideM, shM, cars];
-  const setCars = (z) => { T.cars.forEach((c, i) => { cars.setMatrixAt(i, M4.makeTranslation(c.x, LINE_Y, z[c.id])); shade(H + T.line.length + i, c.x, z[c.id], 2.1, 1.8); }); };
+  const setCars = (z, lift = 0) => {
+    RC.forEach((c, i) => cars.setMatrixAt(i, M4.makeTranslation(c.x, LINE_Y, z[c.id])));
+    T.cars.forEach((c, i) => shade(H + T.line.length + i, c.x, z[c.id], c.pit ? 0 : 2.1, 1.8)); // di atas kolong tidak ada lantai untuk bayangan
+    for (const [n, h] of Object.entries(scissor(lift))) pose(mov.get("tcar." + n), { x: pit.x, y: 0, z: z.left }, h);
+  };
   const upload = () => ALL.forEach((m) => (m.instanceMatrix.needsUpdate = true));
 
   // ---------- warna status = 2D: NG tomat per setengah, Full out hijau, Out line oker; plat kuning ≥ 900, merah ≥ 1000 shoot
@@ -402,7 +458,7 @@ async function buildPabrik(host, layout, get) {
   }
   function drawFlow(u) {
     for (const m of flow.moves) setFlask(m.no, moveAt(m, u));
-    setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }); upload();
+    setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }, keyAt(flow.cars.lift, u)); upload();
   }
 
   // ---------- kamera: tombol yang sama dengan peta 2D; jarak dihitung supaya kotaknya pas di layar

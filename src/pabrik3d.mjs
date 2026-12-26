@@ -322,10 +322,11 @@ export function machinePose(D, F, u) {
     o["core2.c"] = { x: line };
     o["core3.c"] = { x: -2 * PITCH_M - PITCH_M * keyAt([[uFC(KFC.index[2][0]), 0], [uFC(KFC.index[3][0]), 1]], u), off: u > uFC(KFC.lift[3][0]) }; }
   { const s = fcPose(lin([[U.turn[0], FC_T[0]], [U.turn[1], FC_T[1]]], u)), z = s.jaw * FC.jaw; set("fclosing", { lift: { y: s.lift }, jaw0: { y: s.lift, z: -z }, jaw1: { y: s.lift, z } }); }
-  { // ladle: letaknya dari flowOf (monorail ada di sisi operator tiap line). Ditulis di ruang model, lalu ikut dicerminkan di bawah
+  { // ladle: letaknya dari flowOf (monorail ada di sisi operator tiap line). Ditulis di ruang model, lalu ikut dicerminkan di bawah.
+    // Setir di lengan +X, berlawanan dengan popup (-X): di pabrik modul ini tercermin, dan begitulah letaknya di foto (dekat operator, spout ke mould)
     const x = keyAt(F.pour.ladle.x, u) - D.slots.A01.x - PO.xl, dz = D.rows.A - keyAt(F.pour.ladle.z, u), [p0, p1] = F.pour.at;
     const s = poPose(F.pour.on ? lin([[p0, 2.2], [p1, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = dz - PO.yt;
-    set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x + PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
+    set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x - PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
     if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { x: x + D.slots.A01.x + PO.xl, y: y + PO.lip[2] * c - PO.lip[1] * k, z: D.rows.A - (z - PO.lip[2] * k - PO.lip[1] * c) }; } // x, z di pabrik
   }
   const L = D.cars.left.x; // puller keluar, menempel di flask ujung, menariknya ke deck; pusher mendorong flask ke cooling
@@ -497,9 +498,49 @@ async function buildPabrik(host, layout, live, act) {
     return m;
   }
 
-  // ---------- geometri: node glb digabung, warna per vertex; aT = 1 untuk baja flask yang boleh diwarnai status
+  // Ladle (satu buah, sering dilihat dari dekat): tekstur lebih rapat dan timbul. aT = bahan: 1 refraktori, 2 logam cair, 3 baja badan dan tutup, 0 lainnya.
+  // Muka logam cair datar terhadap dunia: tinggi tiap titiknya dihitung dari kemiringan ladle, dan turun sampai sebatas bibir spout.
+  function ladleMat() {
+    const m = surface("ladle", true, "vK = aT; vP = position;", "attribute float aT; varying float vK, vD; varying vec3 vP;"), dasar = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      dasar(sh, r);
+      sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position; vec3 naik = vec3(modelMatrix[0].y, modelMatrix[1].y, modelMatrix[2].y);
+  float landai = -naik.z / max(naik.y, 0.2), muka = min(0.05, ${(PO.lip[2] - 0.004).toFixed(3)} - ${PO.lip[1].toFixed(3)} * landai);
+  if (aT > 1.5 && aT < 2.5) { float h = muka + position.z * landai;
+    if (position.z > 0.291) transformed.y = max(h, 0.243 + (position.z - 0.27) * 0.036); // lidah logam di alur spout: di bawah dasar alur sebelum dituang
+    else { transformed.xz *= clamp((0.255 + (h + 0.45) * 0.055) / 0.29, 0.8, 1.03); transformed.y = muka + transformed.z * landai; } }
+  vD = position.y - muka - position.z * landai;`);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vK, vD; varying vec3 vP;").replace(API, `
+  float h1 = texture2D(map, vMapUv * 5.3).r, h2 = texture2D(map, vMapUv * 5.3 + vec2(0.004, 0.007)).r, timbul = 1.0 + (h1 - h2) * (vK > 0.5 && vK < 1.5 ? 2.2 : 0.7);
+  if (vK > 1.5 && vK < 2.5) { // logam cair: terang sendiri, kerak terak mengapung
+    float kerak = smoothstep(0.54, 0.66, texture2D(map, vP.xz * 0.9 + 0.3).r + 0.25 * (h1 - 0.5)) * (1.0 - smoothstep(0.2, 0.32, vP.z));
+    diffuseColor.rgb = mix(mix(vec3(1.0, 0.30, 0.035), vec3(1.0, 0.62, 0.2), h1), vec3(0.42, 0.075, 0.015) * (0.6 + h1), kerak);
+  } else {
+    diffuseColor.rgb *= timbul * (0.8 + 0.4 * h1);
+    if (vK > 0.5) {
+      float depan = smoothstep(-0.1, 0.45, vP.z), alir = texture2D(map, vP.y > 0.316 ? vP.xz * 0.7 : vec2(abs(atan(vP.x, vP.z)) * 0.55, vP.y * 0.06)).r; // lelehan searah tinggi; tutup: datar
+      if (vK < 1.5) { // refraktori: hangus di bibir, membara dekat muka logam
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.36, 0.33), smoothstep(0.35, 0.75, h1 * 0.5 + alir * 0.4 + 0.3 * depan));
+        diffuseColor.rgb += vec3(1.0, 0.24, 0.03) * 0.85 * exp(-max(vD, 0.0) * 7.0) * (0.55 + 0.7 * h1);
+      } else { // baja badan: biru-cokelat bekas panas di atas dan di sekitar spout, lelehan terak, cipratan refraktori
+        float panas = smoothstep(-0.25, 0.3, vP.y + 0.35 * (alir - 0.5)) * (0.45 + 0.55 * depan);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.40, 0.36), panas);
+        float leleh = smoothstep(0.56, 0.64, alir + 0.22 * depan) * smoothstep(-0.32 + 0.4 * alir, 0.1, vP.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.36, 0.30, 0.28), leleh);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.31, 0.27) * (0.5 + h1), smoothstep(0.52, 0.85, h1) * smoothstep(0.12, 0.28, vP.y) * 0.5);
+        diffuseColor.rgb += vec3(1.0, 0.2, 0.02) * 0.16 * smoothstep(0.1, 0.31, vP.y) * depan * (0.4 + h1);
+      }
+    }
+  }
+  ${API}`);
+    };
+    return m;
+  }
+
+  // ---------- geometri: node glb digabung, warna per vertex; aT = 1 untuk baja flask yang boleh diwarnai status (ladle: nomor bahan)
   const N = (n) => { const o = gltf.scene.getObjectByName(n) ?? mesin.scene.getObjectByName(n) ?? jauh.scene.getObjectByName(n) ?? bangun.scene.getObjectByName(n); if (!o?.isMesh) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
-  const KILAP = { chrome: 1, steel: 0.7, galv: 0.6, bronze: 0.6, cast: 0.3, dark: 0.3, black: 0.2, yellow: 0.25, orange: 0.25, blue: 0.25, red: 0.25, green: 0.2, cream: 0.18, white: 0.2, screen: 0.8 }; // sisanya (pasir, beton, kain) tidak mengilap
+  const KILAP = { chrome: 1, steel: 0.7, galv: 0.6, bronze: 0.6, cast: 0.3, dark: 0.3, black: 0.2, yellow: 0.25, orange: 0.25, blue: 0.25, red: 0.25, green: 0.2, cream: 0.18, ladle: 0.3, white: 0.2, screen: 0.8 }; // sisanya (pasir, beton, kain) tidak mengilap
+  const BAHAN = { liner: 1, melt: 2, ladle: 3 };
   function merge(names, at = null) { // at: letak tiap node [x, y, z, putar y, skala x, cermin z] (bagian diam semua mesin jadi satu geometri)
     const ms = names.map(N), nv = ms.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), aT = new Float32Array(nv), aM = new Float32Array(nv), idx = [];
@@ -510,7 +551,7 @@ async function buildPabrik(host, layout, live, act) {
       if (at) { const [x, y, z, a = 0, sx = 1, mz = 1] = at[i], id = g.index.array; g.applyMatrix4(new T3.Matrix4().makeRotationY(a).scale(new T3.Vector3(sx, 1, mz)).setPosition(x, y, z));
         if (mz < 0) for (let k = 0; k < id.length; k += 3) [id[k], id[k + 1]] = [id[k + 1], id[k]]; } // cermin membalik arah segitiga
       pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3);
-      for (let k = v; k < v + n; k++) { m.material.color.toArray(col, k * 3); for (let q = 0; q < 3; q++) col[k * 3 + q] *= terang; aM[k] = KILAP[warna] ?? 0; aT[k] = /^(flask|far)_steel$/.test(m.name) ? 1 : 0; }
+      for (let k = v; k < v + n; k++) { m.material.color.toArray(col, k * 3); for (let q = 0; q < 3; q++) col[k * 3 + q] *= terang; aM[k] = KILAP[warna] ?? 0; aT[k] = /^(flask|far)_steel$/.test(m.name) ? 1 : m.name.startsWith("pouring_ladle_") ? BAHAN[m.material.name] ?? 0 : 0; }
       for (const k of g.index.array) idx.push(k + v);
       v += n;
     }
@@ -602,9 +643,9 @@ async function buildPabrik(host, layout, live, act) {
   for (const p of MC) p.of = p.m === "panel" || p.m === "lamp" ? lastKey : (lastKey = p.id in OWNER ? OWNER[p.id] : p.m in OWNER ? OWNER[p.m] : p.m);
   const fixedOf = []; // [indeks akhir, stasiun]
   for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const name of l) fixedOf.push([(fixedOf.at(-1)?.[0] ?? 0) + N(name).geometry.index.count, p.of]);
-  const geoOf = {}, byId = new Map(MC.map((p) => [p.id, p]));
+  const geoOf = {}, ladleM = ladleMat(), byId = new Map(MC.map((p) => [p.id, p]));
   for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
-    const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l, p.mz < 0 ? l.map(() => [0, 0, 0, 0, 1, -1]) : null)), moving);
+    const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l, p.mz < 0 ? l.map(() => [0, 0, 0, 0, 1, -1]) : null)), p.m === "pouring" ? ladleM : moving);
     scene.add(o); mov.set(p.id + "." + n, [o, p]);
   }
   // aliran logam dari spout ke pouring cup

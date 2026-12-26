@@ -23,7 +23,7 @@ def red(p)=p|mat("red", color=(0.881,0.19,0.152), roughness=0.4)
 def green(p)=p|mat("green", color=(0.19,0.665,0.396), roughness=0.4)
 def screen(p)=p|mat("screen", color=(0.1,0.19,0.248), roughness=0.25)
 def core(p)=p|mat("core", color=(0.68,0.485,0.293), roughness=1)
-def ladle(p)=p|mat("ladle", color=(0.584,0.575,0.556), roughness=0.7)
+def ladle(p)=p|mat("ladle", color=(0.56,0.57,0.58), roughness=0.7)
 def melt(p)=p|mat("melt", color=(0.978,0.601,0.221), roughness=0.35)
 
 # ---------- modul bersama: panel operator, lampu, bin pasir, pembalik cope (Drill dan C/S Jig), dudukan 4 tiang
@@ -149,17 +149,49 @@ pbay_s_steel = steel(union([q(-2.5,2.5,0.72,0.9,3.3,3.32), q(-2.5,2.5,0.8,0.816,
 # rel silang (perkiraan): menyambung monorail Line A dan B di depan, di atas transfer car kiri, supaya satu ladle melayani kedua line. Origin = kereta kiri, Line A; Line B di z = 5.064
 silang_s_steel = steel(union([q(-0.09,0.09,0.6,6.084,3.3,3.32), q(-0.008,0.008,0.6,6.084,3.32,3.48), q(-0.09,0.09,0.6,6.084,3.48,3.5), q(0.09,1.11,0.72,0.9,3.3,3.32), q(0.008,1.11,0.8,0.816,3.32,3.48), q(0.09,1.11,0.72,0.9,3.48,3.5), q(0.09,1.11,5.784,5.964,3.3,3.32), q(0.008,1.11,5.864,5.88,3.32,3.48), q(0.09,1.11,5.784,5.964,3.48,3.5)]))
 silang_s_cream = cream(union([q(-1.1,-1.0,1.1,1.22,-0.7,3.5), q(-1.1,-1.0,4.0,4.12,-0.7,3.5), q(-1.1,-1.0,5.9,6.02,-0.7,3.5), q(-1.1,0.09,1.1,1.22,3.5,3.56), q(-1.1,0.09,4.0,4.12,3.5,3.56), q(-1.1,0.09,5.9,6.02,3.5,3.56)]))
-pouring_hoist_yellow = yellow(q(-0.23,0.23,0.64,0.98,2.96,3.2))
-pouring_hoist_dark = dark(union([q(0.24,0.42,0.7,0.92,3.0,3.16), q(-0.15,0.15,0.68,0.94,3.2,3.29)]))
-pouring_chain_steel = steel(v(0,0,-1,0,0.014,4))
-pouring_bail_orange = orange(union([q(0.442,0.482,-0.06,0.06,-0.09,0.949), q(-0.482,-0.442,-0.06,0.06,-0.09,0.949), q(-0.54,0.54,-0.07,0.07,0.95,1.06)]))
-pouring_bail_cast = cast(q(-0.6,-0.483,-0.12,0.12,-0.14,0.3))
-pouring_bail_steel = steel(v(0,0,1.061,1.45,0.03,6))
-pouring_hwheel_steel = steel(union([pipe(0.27,0.22,0.03,segs=12) | rot(0,90,0), q(-0.012,0.012,-0.225,0.225,-0.012,0.012), q(-0.012,0.012,-0.012,0.012,-0.225,0.225)]))
-pouring_ladle_ladle = ladle(revolve([(0,-0.56),(0.29,-0.56),(0.352,0.3),(0.3,0.3),(0.3,0.15),(0,0.15)],segs=16))
-pouring_ladle_melt = melt(v(0,0,0.151,0.156,0.296,16))
-pouring_ladle_dark = dark(union([ax(0.35,0.44,0,0,0.05,6), ax(-0.44,-0.35,0,0,0.05,6), q(-0.08,0.08,-0.5,-0.33,0.17,0.3)]))
-pouring_ladle_steel = steel(cyl(0.34,0.026,segs=16,z0=0.302) | cut(box(1,1,0.2,at=(0,-0.5,0),z0=0.25)))
+# Ladle detail (foto pouring 2026-12-12, koreksi 2026-12-26): spout ke z = -1 (mould), tutup setengah di sisi sebaliknya (z > 0), setir dan
+# gearbox di lengan +X. Popup memakai -X; pabrik memasang modul ini tercermin di z, jadi lengannya ditukar supaya sama dengan foto.
+def liner(p)=p|mat("liner", color=(0.72,0.66,0.57), roughness=1)
+def baut(x,z,h,d)=cyl(0.013, 0.016, segs=6, axis="y") | move(x, -z-d*0.008, h)
+def bautx(x,z,h)=cyl(0.012, 0.014, segs=6, axis="x") | move(x, -z, h)
+# penampang paruh: di jarak y dari sumbu, lebar luar w, dasar b, lebar alur c, dasar alur f (loft dibuat tegak lalu direbahkan)
+def paruh(y,w,b,c,f,t)=(y, [(-w,-t),(-c,-t),(-c*0.7,-f),(c*0.7,-f),(c,-t),(w,-t),(w*0.62,-b),(-w*0.62,-b)])
+pouring_hoist_yellow = yellow(union([q(-0.23,0.23,0.66,0.96,2.98,3.18), ax(-0.3,0.3,0.81,3.08,0.12,14)]))
+pouring_hoist_dark = dark(union([ax(0.3,0.44,0.81,3.08,0.1,12), ax(-0.36,-0.3,0.81,3.08,0.09,12), q(-0.15,0.15,0.68,0.94,3.2,3.29), q(-0.05,0.05,0.76,0.86,2.93,2.98)]))
+pouring_hoist_cream = cream(tube([(0.34,-0.9,3.0),(0.5,-0.96,2.78),(0.7,-1.06,2.3),(0.83,-1.1,1.7),(0.86,-1.11,1.0)], r=0.02))
+pouring_hoist_orange = orange(q(0.82,0.9,1.06,1.16,0.74,1.02))
+pouring_hoist_black = black(union([q(0.835,0.885,1.158,1.172,0.78+0.055*i,0.805+0.055*i) for i in range(4)]))
+pouring_chain_steel = steel(union([v(-0.03,0,-1,0,0.011,5), v(0.03,0,-1,0,0.011,5)]))
+# bail baja: dua lengan pelat, palang dari dua pelat berbaut, mata hook, hook dan mata rantai
+pouring_bail_steel = steel(union([q(0.442,0.482,-0.07,0.07,-0.1,1.06), q(-0.482,-0.442,-0.07,0.07,-0.1,1.06), q(-0.52,0.52,0.05,0.07,0.86,1.07), q(-0.52,0.52,-0.07,-0.05,0.86,1.07), q(-0.09,0.09,-0.05,0.05,1.0,1.1)]))
+pouring_bail_dark = dark(union([ax(0.482,0.5,0,0,0.085,14), ax(-0.525,-0.482,0,0,0.085,14), ax(-0.54,-0.525,0,0,0.05,10), q(-0.5,0.5,-0.045,0.045,0.9,1.0)]))
+pouring_bail_chrome = chrome(union([baut(0.3*i-0.45,0.07,0.9,1) for i in range(4)]) | add(union([baut(0.3*i-0.45,0.07,1.03,1) for i in range(4)]) | add(union([baut(0.3*i-0.45,-0.07,0.9,-1) for i in range(4)]) | add(union([baut(0.3*i-0.45,-0.07,1.03,-1) for i in range(4)])))))
+pouring_bail_galv = steel(tube([(0,0,1.45),(0,0,1.34),(-0.045,0,1.28),(-0.075,0,1.2),(-0.045,0,1.13),(0.01,0,1.11),(0.06,0,1.14),(0.075,0,1.2)], r=0.024))
+# angka 15 di palang (seperti di foto), dari balok; x dibalik karena modul dipasang tercermin
+def n15(x0,x1,h0,h1)=q(-x1,-x0,0.069,0.075,h0,h1)
+pouring_bail_black = black(union([n15(-0.06,-0.042,0.915,1.015), n15(-0.076,-0.058,0.985,1.003), n15(-0.01,0.055,0.997,1.015), n15(-0.01,0.008,0.955,1.0), n15(-0.01,0.055,0.955,0.973), n15(0.037,0.055,0.92,0.96), n15(-0.01,0.055,0.915,0.933)]))
+# gearbox worm gear: rumah, tutup berbaut, dudukan poros, pegangan
+pouring_bail_cast = cast(union([q(0.5,0.6,-0.14,0.14,-0.17,0.3), q(0.515,0.585,-0.11,0.11,0.3,0.33), q(0.5,0.62,-0.16,0.16,-0.19,-0.17), q(0.6,0.614,-0.12,0.12,-0.15,0.28), ax(0.614,0.64,0,0.2,0.06,14), az(0.55,0.14,0.18,0.2,0.05,12)]))
+pouring_bail_bronze = steel(union([bautx(0.618,-0.1,0.195*i-0.13) for i in range(3)]) | add(union([bautx(0.618,0.1,0.195*i-0.13) for i in range(3)]) | add(ax(0.64,0.7,0,0.2,0.02,10)) | add(tube([(0.612,-0.05,-0.04),(0.65,-0.05,-0.04),(0.65,0.05,-0.04),(0.612,0.05,-0.04)], r=0.007))))
+# setir: rim bulat, 5 jari-jari sedikit cekung ke hub, mur poros
+pouring_hwheel_dark = dark(torus(0.33, 0.016) | rot(0,90,0) | move(0.02,0,0))
+pouring_hwheel_steel = steel(union([ax(-0.03,0.03,0,0,0.045,12)]) | add(union([tube([(0,0,0.035),(0.02,0,0.322)], r=0.011) | rot(72*i,0,0) for i in range(5)])))
+pouring_hwheel_chrome = chrome(ax(0.03,0.05,0,0,0.022,6))
+# badan: pelat baja kerucut dengan kaki, sabuk bawah, sabuk trunnion, dan flens bibir; paruh lebar; alur spout menembus bibir
+_alur = q(-0.085,0.085,-0.6,-0.2,0.262,0.5)
+_paruh = loft([paruh(0.27,0.24,0.0,0.105,0.25,0.3), paruh(0.4,0.155,0.13,0.085,0.254,0.3), paruh(0.49,0.095,0.215,0.066,0.258,0.297)]) | rot(-90,0,0) | cut(revolve([(0,-0.6),(0.27,-0.6),(0.322,0.3),(0.322,0.5),(0,0.5)], segs=36))
+_badan = revolve([(0,-0.555),(0.268,-0.555),(0.268,-0.585),(0.296,-0.585),(0.3,-0.37),(0.316,-0.36),(0.319,-0.3),(0.305,-0.29),(0.317,-0.08),(0.337,-0.07),(0.341,0.07),(0.325,0.08),(0.333,0.235),(0.354,0.245),(0.354,0.3),(0.328,0.3),(0.285,-0.5),(0,-0.5)], segs=36)
+pouring_ladle_ladle = ladle(_badan | cut(_alur) | add(_paruh))
+pouring_ladle_ladle2 = ladle(union([box(0.03,0.016,0.2,at=(0.322,0,-0.19)) | rot(0,0,35+36.67*i) for i in range(4)]) | add(union([box(0.03,0.016,0.2,at=(0.322,0,-0.19)) | rot(0,0,215+36.67*i) for i in range(4)])))
+# lapisan refraktori: dinding dalam, bibir tebal tak rata, dasar alur spout
+pouring_ladle_liner = liner(revolve([(0,-0.49),(0.284,-0.49),(0.331,0.296),(0.337,0.309),(0.322,0.319),(0.3,0.31),(0.29,0.28),(0.25,-0.45),(0,-0.45)], segs=36) | cut(_alur))
+pouring_ladle_liner2 = liner(q(-0.062,0.062,-0.486,-0.31,0.24,0.262))
+pouring_ladle_melt = melt(union([cyl(0.29,0.004,segs=36,z0=0), box(0.11,0.2,0.004,at=(0,0.392,0),z0=0)]))
+pouring_ladle_dark = dark(union([ax(0.33,0.442,0,0,0.05,12), ax(-0.442,-0.33,0,0,0.05,12), ax(0.352,0.372,0,0,0.095,14), ax(-0.372,-0.352,0,0,0.095,14), q(-0.03,0.03,0.26,0.36,-0.52,-0.46), q(-0.16,-0.1,0.3,0.36,0.25,0.35), q(0.1,0.16,0.3,0.36,0.25,0.35)]))
+# tutup setengah di belakang (z > 0): pelat, tepi menonjol, rusuk, dua gagang
+_belakang = box(1,1,0.4,at=(0,0.52,0),z0=0.2)
+pouring_ladle_steel = ladle(union([cyl(0.345,0.026,segs=36,z0=0.322) | cut(_belakang), pipe(0.348,0.322,0.03) | align(z, min, 0.34) | cut(_belakang), q(-0.335,0.335,0.02,0.05,0.34,0.37), q(-0.012,0.012,0.05,0.33,0.34,0.362)]))
+pouring_ladle_chrome = steel(union([tube([(0.3*i-0.15,-0.09,0.34),(0.3*i-0.15,-0.09,0.41),(0.3*i-0.15,-0.24,0.41),(0.3*i-0.15,-0.24,0.34)], r=0.009) for i in range(2)]))
 
 # ---------- Transfer car kiri (transfer_car.py): scissor lift di kolong; pusher Cooling dan puller Line A/B (pengguna 2026-12-14:
 # puller menjulur di atas deck kosong, menempel di ujung mould, lalu menariknya ke deck). Rel + rol deck = car_deck di pabrik.glb.

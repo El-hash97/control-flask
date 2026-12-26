@@ -150,7 +150,7 @@ for (const n of MG.nodes) if (n.mesh != null) {
   PLACES.forEach((q, qi) => {
     if (q.m !== mod) return;
     meshT += I.length / 3;
-    if (!/^s\d?$/.test(node)) return nodes.push({ qi, q, k: q.id + "." + node, P, I });
+    if (!/^s\d?$/.test(node)) return nodes.push({ qi, q, k: q.id + "." + node, name: n.name, P, I });
     const W = P.map(([x, y, z]) => [x + q.x, y + LINE_Y + q.y, z * q.mz + q.z]);
     for (let i = 0; i < I.length; i += 3) solid.push([qi, `${q.id}.${node}`, triBox(W, I, i)]);
   });
@@ -253,6 +253,13 @@ assert.ok(takts >= 5, "pergantian line ikut diuji");
     last = diam; s = next;
   }
   assert.equal(line.size, 2, "kedua line dituang"); }
+// setir dan tutup setengah di belakang (permintaan 2026-12-26): spout ke mould, tutup di sisi seberangnya, setir di lengan +X sejajar poros gearbox
+{ const s = startShift(initialState(layout), "A"), N = nodesAt(flowOf(D, s, step(s).state), 0), mid = (name) => { const b = N.find((n) => n.name === name).bx; return [0, 2, 4].map((i) => (b[i] + b[i + 1]) / 2); };
+  const [x, , z] = mid("pouring_ladle_melt").map((v, i) => (i === 2 ? mid("pouring_ladle_liner")[2] : v)), row = Object.values(D.rows).reduce((a, r) => (Math.abs(r - z) < Math.abs(a - z) ? r : a)), kemould = Math.sign(row - z);
+  assert.ok((mid("pouring_ladle_liner2")[2] - z) * kemould > 0.3, "spout menghadap mould");
+  assert.ok((mid("pouring_ladle_steel")[2] - z) * kemould < -0.1, "tutup setengah di belakang, menjauhi spout");
+  assert.ok(mid("pouring_hwheel_dark")[0] - x > 0.6 && mid("pouring_bail_cast")[0] - x > 0.4, "setir dan gearbox di lengan +X");
+  near(mid("pouring_hwheel_chrome")[1], mid("pouring_bail_cast")[1] + 0.13, 0.03); }
 const sw = { ...st4, outline: [...st4.outline].reverse() };
 assert.equal(flowOf(D, st4, sw), null, "edit/tukar bukan aliran");
 assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt bukan aliran");

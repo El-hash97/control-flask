@@ -238,13 +238,13 @@ export function flowOf(D, prev, next, was) {
   if (Object.keys(S).some((id) => S[id] !== next.slots[id]) || String(prev.outline) !== String(next.outline)) return null;
   const line = prev.active, C = D.cars, R = D.rows;
   const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x + PO.xl, full = S[pour + String(n + 1).padStart(2, "0")];
-  // satu ladle, selalu di line yang diam: satu mould per takt dari ujung Cooling ke ujung F/Closing. Begitu line itu mulai bergerak, ladle keluar
-  // lewat rel silang di atas transfer car tengah ke line satunya, kembali ke ujung Cooling, dan menuang mould pertama di takt itu juga.
+  // satu ladle, selalu di line yang diam: satu mould per takt dari ujung Cooling ke ujung F/Closing. Sesudah mould terakhir
+  // ladle kembali ke depan (ujung Cooling) selagi line itu masih diam; begitu line itu mulai bergerak, ladle menyeberang di depan, lewat rel silang di atas transfer car kiri.
   const cross = n === 0 && (was ?? line) !== pour;
-  const ladle = path({ x: pourSlot(n === 0 ? PER_LINE - 1 : n - 1), z: R[cross ? line : pour] },
-    n > 0 ? [[0, 0.08, { x: pourSlot(n) }]] : [...(cross ? [[0, 0.05, { x: C.mid.x }], [0.05, 0.16, { z: R[pour] }]] : []), [0.16, 0.56, { x: pourSlot(0) }]]);
+  const ladle = path({ x: pourSlot(n < PER_LINE ? Math.max(0, n - 1) : 0), z: R[cross ? line : pour] },
+    cross ? [[0, 0.03, { x: C.left.x }], [0.03, 0.14, { z: R[pour] }], [0.14, 0.18, { x: pourSlot(0) }]] : n >= PER_LINE ? [] : [[0, 0.08, { x: pourSlot(n) }], ...(n === PER_LINE - 1 ? [[0.52, 0.94, { x: pourSlot(0) }]] : [])]);
   return {
-    line, next, pour: { line: pour, n: n + 1, ladle, at: n > 0 ? [0.08, U.end] : [0.56, 1], on: n < PER_LINE && full != null && !(prev.kosong ?? []).includes(full) },
+    line, next, pour: { line: pour, n: n + 1, ladle, at: cross ? [0.18, 0.98] : [0.08, n === PER_LINE - 1 ? 0.52 : U.end], on: n < PER_LINE && full != null && !(prev.kosong ?? []).includes(full) },
     moves: r.moves.map((m) => ({ no: m.no, from: m.from, to: m.to, press: tNo(m.from) === tNo(byStation(D, "mould")) + 1 && m.from[0] === "T", keys: route(D, m.from, m.to, line) })),
     cars: { // z tiap kereta (lift = tinggi deck kiri); kiri menunggu di line yang akan bergerak, tengah di antara Line A dan B
       left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.9, 0.97, { z: R[next.active] }]]).z,
@@ -253,6 +253,8 @@ export function flowOf(D, prev, next, was) {
     },
   };
 }
+// panas mould yang sedang dituang, 0..1: naik selama logam mengalir (6,15 dtk popup), bukan sejak awal takt
+export const heatAt = (F, u) => keyAt([[6.15, 0], [9, 1]], lin([[F.pour.at[0], 2.2], [F.pour.at[1], 14.1]], u));
 const poseAt = (k, u) => ({ x: keyAt(k.x, u), y: keyAt(k.y, u), z: keyAt(k.z, u), f: keyAt(k.f, u) });
 // Mould M/C mencetak dua kali per takt: cope sesudah i1, drag sesudah i2 (pola di squeeze head)
 const mouldAt = (u) => { const second = u > (U.i2[0] + U.i2[1]) / 2; return { second, drag: second || u < (U.i1[0] + U.i1[1]) / 2, s: mouldPose(second ? lin([[U.i2[1], 2], [U.end, 14]], u) : lin([[U.i1[1], 2], [U.i2[0], 14]], u)) }; };
@@ -291,7 +293,7 @@ export function machines(D) {
     for (let i = 0; i < 5; i++) put("pbay", (L + 1.1 + M - 1.1) / 2 + (i - 2) * 5, R[r]);
     put("ram", L, R[r], 0, "ram" + r);
   }
-  put("silang", M, R.A); put("pouring", D.slots.A01.x + PO.xl, R.A, 0, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
+  put("silang", L, R.A); put("pouring", D.slots.A01.x + PO.xl, R.A, 0, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
   put("ram", L, R.C, 0, "ramC"); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
   return out;
 }
@@ -790,7 +792,7 @@ async function buildPabrik(host, layout, live, act) {
       if (k >= 1) hop = null;
     }
     const pose = machinePose(D, flow, u), fill = flow.pour.on && flow.next.slots[flow.pour.line + String(flow.pour.n).padStart(2, "0")]; // mould yang sedang dituang memanas selama aliran logam
-    if (fill) { const k = keyAt([[0.12, 0], [0.4, 1]], lin([[flow.pour.at[0], 0.08], [flow.pour.at[1], U.end]], u)); hot[fill - 1] = k; }
+    if (fill) hot[fill - 1] = heatAt(flow, u);
     setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }); setMachines(pose); upload();
     drawAir(u, pose, held == null ? performance.now() / 1000 : u * 48);
   }

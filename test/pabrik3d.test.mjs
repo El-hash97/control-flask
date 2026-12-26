@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
 import { PO } from "../src/anim-pouring.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
 import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
@@ -189,10 +189,11 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
   const next = step(st4).state, F = flowOf(D, st4, next), a = restPoses(D, st4), b = restPoses(D, next);
   assert.equal(a.size, TOTAL, "88 flask di scene");
   assert.ok(F, "satu langkah = aliran");
+  if (n === 0 || n === 23) assert.ok(new Set(F.pour.ladle.z.map(([, z]) => z)).size === 2, `takt ${n}: ladle menyeberang`);
   const moved = new Set(F.moves.map((m) => m.no));
   for (const m of F.moves) { samePose(moveAt(m, 0), a.get(m.no), `flask ${m.no} mulai ${m.from}`); samePose(moveAt(m, 1), b.get(m.no), `flask ${m.no} selesai ${m.to}`); }
   for (const [no, p] of a) if (!moved.has(no)) samePose(p, b.get(no), `flask ${no} diam`);
-  if (n < 3 || st4.active !== next.active || n === 45) { // tabrakan dan penopang kereta sepanjang gerak
+  if (n < 3 || n === 14 || n === 23 || st4.active !== next.active || n === 45) { // tabrakan dan penopang kereta sepanjang gerak
     takts++;
     const mv = byNo(F), bad = new Set(), slotOf = new Map(Object.entries(st4.slots).map(([id, no]) => [no, id]));
     for (let u = 0; u <= 1; u += 0.01) {
@@ -206,7 +207,7 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
         if (n < 2) for (const k of solidHits(bx[i][1])) bad.add(`${k} × ${slotOf.get(+bx[i][0].split(" ")[0])} ${bx[i][0].split(" ")[1]}`);
         for (let j = i + 1; j < bx.length && bx[j][1][0] < bx[i][1][1]; j++) assert.ok(!hit(bx[i][1], bx[j][1]), `u=${u.toFixed(2)}: ${bx[i][0]} menabrak ${bx[j][0]}`);
       }
-      if (n < 2 || n === 15) { // n = 0 dan 15: ladle menyeberang A → B dan B → A. Mesin diam atau minggir saat flask bergeser lewat; ladle dan gantry tidak menembus tiang
+      if (n < 2 || n === 14 || n === 23) { // n = 0 dan 23 (line pertama 23 dorongan, dandori): ladle menyeberang A → B dan B → A; 14: kembali ke depan. Mesin diam atau minggir saat flask bergeser lewat; ladle dan gantry tidak menembus tiang
         const N = nodesAt(F, u), P0 = F.moves.flatMap((m) => ["cope", "drag"].map((h) => [m, h, moveAt(m, u)[h], moveAt(m, Math.min(1, u + 0.004))[h]])).filter(([, , p, q]) => Math.hypot(p.x - q.x, p.z - q.z) > 1e-3);
         for (const [m, h, p] of P0) for (const nd of N) if (!HOLD.test(nd.k) && nodeHit(nd, box(p))) bad.add(`${nd.k} × ${m.from} ${h} bergeser u=${u.toFixed(2)}`);
         const h0 = machinePose(D, F, u), h1 = machinePose(D, F, Math.min(1, u + 0.004)), go = new Set(P0.map(([m, h]) => `${m.no} ${h}`)); // ladle dan gantry yang bergeser tidak menyapu flask yang diam
@@ -239,11 +240,15 @@ assert.ok(takts >= 5, "pergantian line ikut diuji");
   for (let n = 0; n < 47; n++) {
     if (n === 20) s = { ...s, hold: 1 }; // "ulangi line": Line B diisi dua kali, ladle tetap di Line A
     const next = step(s).state, F = flowOf(D, s, next, last), diam = s.active === "A" ? "B" : "A", pindah = last ? last !== diam : s.count === 0;
+    let mulai = false;
     for (let u = 0; u <= 1; u += 0.02) {
-      const [, z] = at(F, u), o = machinePose(D, F, u).stream;
-      if (!pindah || u >= 0.16) assert.ok(Math.abs(z - D.rows[diam]) < 1e-3, `takt ${n} u=${u.toFixed(2)}: ladle di z ${z}, line yang diam ${diam}`);
+      const [x0, z] = at(F, u), o = machinePose(D, F, u).stream;
+      if (!pindah || u >= 0.14) assert.ok(Math.abs(z - D.rows[diam]) < 1e-3, `takt ${n} u=${u.toFixed(2)}: ladle di z ${z}, line yang diam ${diam}`);
+      if (Object.values(D.rows).every((r) => Math.abs(z - r) > 1e-3)) assert.ok(Math.abs(x0 + PO.xl - D.cars.left.x) < 1e-3, `takt ${n}: ladle menyeberang di x ${x0}, bukan di depan`);
+      if (o) mulai = true; assert.ok(mulai || !F.pour.on || heatAt(F, u) < 0.02, `takt ${n} u=${u.toFixed(2)}: mould panas sebelum dituang`);
       if (o) { const x = D.slots[diam + String(s.count + 1).padStart(2, "0")].x + PO.xl; assert.ok(Math.abs(o.x - x) < 1e-3 && Math.abs(o.z - (D.rows[diam] - PO.cupY)) < 0.12, `takt ${n}: menuang di ${o.x}, ${o.z}`); line.add(diam); }
     }
+    assert.equal(heatAt(F, 1), 1);
     const G = flowOf(D, next, step(next).state, diam), a = at(F, 1), b = at(G, 0); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3, `takt ${n}: ladle melompat`);
     last = diam; s = next;
   }

@@ -6,7 +6,7 @@ import { validDoc } from "../src/engine.mjs";
 
 const sql = neon(process.env.DATABASE_URL);
 const current = async () => (await sql`select doc, version from flask_doc where id = 1`)[0] ?? { doc: null, version: 0 };
-const SHIKAKE_URL = process.env.SHIKAKE_URL || "https://kanban-produksi.vercel.app";
+const SHIKAKE_URL = process.env.SHIKAKE_URL || "https://shikake.vercel.app";
 
 // Ambil dari server (bukan browser): Shikake tidak perlu CORS, dan hanya bagian yang dipakai flask yang dikirim.
 async function shikake() {

@@ -106,4 +106,4 @@ stepsAt:    langkah(t) saat base ditulis (0 di awal shift, > 0 setelah edit manu
 ## Catatan pelaksanaan (2026-12-03)
 
 - **Fase 1 selesai** (kanban-produksi `5169f5b`, sudah live). Beda dari rencana: pergeseran lot selama STOP hanya dihitung saat render (`useLivePlanLots`), tidak disimpan tiap menit. Kalau disimpan, layar penonton dengan data basi bisa menimpa JALAN dari PC input.
-- **Fase 2**: `SHIKAKE_URL` punya default `https://kanban-produksi.vercel.app`, jadi env Vercel hanya perlu diisi kalau URL-nya berubah. Logika ada di `src/shikake.mjs` (tes: `test/shikake.test.mjs`). Dokumen versi timer otomatis dimigrasi (`migrateDoc`) dan dijangkarkan ke shift aktif tanpa lompatan.
+- **Fase 2**: `SHIKAKE_URL` punya default `https://shikake.vercel.app`, jadi env Vercel hanya perlu diisi kalau URL-nya berubah. Logika ada di `src/shikake.mjs` (tes: `test/shikake.test.mjs`). Dokumen versi timer otomatis dimigrasi (`migrateDoc`) dan dijangkarkan ke shift aktif tanpa lompatan.

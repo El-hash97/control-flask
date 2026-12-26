@@ -3,8 +3,8 @@
 //   node tools/pabrik.mjs fps [skala layar, bawaan 1.5]      -> fps dan beban CPU/GPU, 1440x810
 //   node tools/pabrik.mjs nyata [skala]                      -> fps nyata di layar 60 Hz saat line jalan, disentuh dan ditinggal
 //   node tools/pabrik.mjs klik                               -> uji klik flask/mesin/label, tur, putar tangan, tukar, buka-tutup menu (gambar cek/k-*.png)
-//   node tools/pabrik.mjs menu                               -> uji menu utama setengah lingkaran di tiga ukuran layar (gambar cek/k-menu-*.png)
-// BAGIAN=gambar | jalan membagi pemeriksaan pertama menjadi dua yang bisa dijalankan bersamaan.
+//   node tools/pabrik.mjs menu                               -> uji menu utama setengah lingkaran dan batas zoom (gambar cek/k-menu-*.png, k-zoom-*.png)
+// BAGIAN=1 | 2 membagi uji klik menjadi dua, dan BAGIAN=gambar | jalan membagi pemeriksaan pertama menjadi dua yang bisa dijalankan bersamaan.
 // CHROME=... bila Chrome tidak di lokasi standar. ARG="--disable-gpu" untuk meniru laptop tanpa GPU (Chrome di Windows lalu memakai WARP; pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -62,7 +62,13 @@ try {
       const cincin = await js(`(() => { const c = getComputedStyle(document.querySelector(".menu-ring"), "::before"), m = document.querySelector(".menu").getBoundingClientRect(), r = parseFloat(c.width) / 2, tengah = (c.boxSizing === "border-box" ? r : r + parseFloat(c.borderTopWidth)) - parseFloat(c.borderTopWidth) / 2; return [...document.querySelectorAll(".menu-ring i")].every((e) => { const b = e.getBoundingClientRect(); return Math.abs(Math.hypot(b.left + 20 - m.left, b.top + 20 - m.top) - tengah) < 1 && b.top > 64 && b.bottom < innerHeight; }); })()`);
       ok(cincin, `cincin di ${w}x${h}: ikon di tengah pita dan di dalam layar`); await key("Escape"); await wait(300); got.push(await menu());
       await click(await box(".menu-hub")); await click([w - 30, h - 8]); await wait(300); got.push(await menu()); ok(got.join() === "false top hidden,false iso hidden,false pabrik hidden,dlg-settings,menu-hub,false pabrik hidden,false pabrik hidden", `menu di ${w}x${h}: ${got.join(", ")}`); }
+      // zoom out berhenti di sekitar ukuran sudut Semua, di layar lebar dan tegak; zoom in tetap bisa
+      for (const [w, h] of [[390, 700], [W, H]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300); await js(`document.querySelector('button[data-cam="all"]').click()`); await wait(900);
+        const jauh = () => js(`${P}.camera.position.distanceTo(${P}.controls.target)`), roda = async (deltaY) => { for (let i = 0; i < 40; i++) await cdp("Input.dispatchMouseEvent", { type: "mouseWheel", x: w / 2, y: h - 120, deltaX: 0, deltaY }); await wait(900); return jauh(); };
+        const semua = await jauh(), luar = await roda(240); await shot("zoom-" + w); const dalam = await roda(-240); ok(luar > semua && luar <= semua * 1.101 && dalam < semua / 3, `zoom di ${w}x${h}: Semua ${semua.toFixed(1)} m, paling jauh ${luar.toFixed(1)} m, paling dekat ${dalam.toFixed(1)} m`); }
     } else {
+    const n = await js(`document.querySelectorAll(".pb-tags button").length`);
+    if (process.env.BAGIAN !== "2") {
     await js(`${P}.cam("all", false)`); await wait(400); await shot("semua");
     const tutup = await js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), T = [...document.querySelectorAll(".pb-tags button")].filter((b) => b.style.visibility !== "hidden").map((b) => [b.textContent, b.getBoundingClientRect()]), out = [];
       for (const [no, q] of p.pos) for (const dx of [-0.4, 0, 0.4]) for (const dz of [-0.28, 0.28]) { const [x, y] = p.toScreen(q.cope.x + dx, q.cope.y + 0.3, q.cope.z + dz); for (const [t, b] of T) if (x + r.left > b.left && x + r.left < b.right && y + r.top > b.top && y + r.top < b.bottom) out.push(t + " x " + no); } return [...new Set(out)].join(", "); })()`);
@@ -75,7 +81,7 @@ try {
       ok((await open()) === "dlg-flask" && h === `Flask ${String(no).padStart(2, "0")}` && tip.startsWith(h), `klik flask ${no} di ${slot}: ${h}; keterangan "${tip}"`); await key("Escape");
     }
     // mesin: tiap label, dan badan mesin (Mould M/C, hood pouring, kolom Barashi)
-    const n = await js(`document.querySelectorAll(".pb-tags button").length`), seen = [];
+    const seen = [];
     for (let i = 0; i < n; i++) { const on = await js(`(() => { const b = document.querySelectorAll(".pb-tags button")[${i}]; return b.style.visibility !== "hidden" && (b.focus(), true); })()`); if (!on) continue; await key("Enter"); seen.push(await open()); await key("Escape"); await wait(50); }
     ok(seen.length === 11 && new Set(seen).size === 10 && seen.every((d) => d?.startsWith("dlg-anim-")), `11 label dengan Enter membuka 10 popup: ${[...new Set(seen)].join(" ").replaceAll("dlg-anim-", "")}`);
     for (const [name, dlg, view, pt] of [["badan Mould M/C", "mould", "-25, 24, 16, 26, -4", "[p.D.slots.T08.x2, 2.53, p.D.rows.T + 0.95]"], ["kolom Barashi", "barashi", "35, 32, 16, 29, -1", "[p.D.slots.K05.x + 1.25, 2, p.D.slots.K05.z + 0.69]"], ["puller Line B", "tcar", "-35, 32, 17, -32, 0.5", "[p.D.cars.left.x - 1.6, 1, p.D.rows.B + 0.09]"]]) {
@@ -90,6 +96,8 @@ try {
     ok(new Set(names).size === 10, "tur keliling: " + names.join(" > "));
     await click(await box('[data-tour="detail"]')); ok((await open()) === "dlg-anim-mould", "tombol Buka animasi proses"); await key("Escape");
     await click(await box('[data-tour="end"]')); ok(await js(`document.querySelector(".pb-stop").hidden && document.querySelector('button[data-cam="all"]').getAttribute("aria-pressed") === "true"`), "akhiri tur kembali ke Semua");
+    }
+    if (process.env.BAGIAN !== "1") {
     // tukar manual: flask NG keluar ke Out line, standby masuk; pabrik mengikuti 2D
     await js(`(() => { const no = state.slots.C20; state = { ...state, cond: { ...state.cond, [no]: "NG", [state.slots.F01]: "OK" } }; render(); ${P}.orbit(10, 40, 34, 12, 2); window.__t = [no, state.slots.F01]; doSwap(no, "F01"); })()`);
     await wait(900); await shot("tukar1"); ok(await js(`${P}.hopping()`), "flask melayang saat ditukar"); await wait(1200); await shot("tukar2"); await wait(1600);
@@ -106,6 +114,7 @@ try {
     for (let i = 0; i < 6; i++) { await js(`document.querySelector('[data-view="${i % 2 ? "pabrik" : "top"}"]').click()`); await wait(120); }
     ok(await js(`document.querySelectorAll(".pb-tags button").length === ${n} && !document.querySelector(".pabrik").hidden && ${P}.pos.size === 88`), "buka-tutup menu 3x: label tidak berlipat, 88 flask");
     for (const [w, h] of [[1280, 640], [900, 600]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`document.querySelector(".pb-legend").open = false; document.querySelector('button[data-cam="all"]').click()`); await wait(900); await click(await box('[data-tour="next"]')); await wait(900); await shot(`layar-${w}`); await click(await box('[data-tour="end"]')); }
+    }
     }
   } else if (fps) {
     const gpu = await js(`(() => { const g = ${P}.renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })()`);

@@ -397,7 +397,7 @@ ${read("./src/style.css")}</style></head>
   </div>
   <!-- baris status di bawah tombol tampilan, rata kanan, supaya tidak menutupi flask di Line A -->
   <div class="tools">
-    <a class="sync shikake" href="https://kanban-produksi.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
+    <a class="sync shikake" href="https://shikake.vercel.app" target="_blank" rel="noopener noreferrer" title="Buka Shikake: plan produksi dan line stop">Shikake ↗</a>
     <span class="sync line" data-line role="status" aria-live="polite"></span>
     <span class="line-ctl" data-line-ctl role="group" aria-label="Kontrol line pouring"></span>
     <span class="sync" data-sync role="status"></span>

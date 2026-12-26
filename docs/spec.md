@@ -93,7 +93,7 @@ Di layout juga ada dua transfer car (kiri dan tengah) beserta relnya, yang ikut 
 - Posisi slot diambil sekali dari Excel, lalu disimpan sebagai data di repo.
 - Data disimpan bersama di **Neon Postgres** (tabel `flask_doc`, satu baris dokumen JSON) lewat fungsi Vercel `/api/state` (GET + PUT dengan nomor versi). Semua perangkat melihat data yang sama; perangkat memeriksa perubahan tiap 5 detik.
 - Posisi flask dihitung dari papan Shikake: `posisi = advance(base, langkah Shikake − stepsAt)`, jadi layar yang hanya menonton tidak menulis ke database. Yang menulis: edit flask, shift, import, reset, dan tutup buku di pergantian shift. Detail: `docs/plan-integrasi-shikake.md`.
-- `GET /api/state` ikut membawa papan Shikake (`SHIKAKE_URL`, default `https://kanban-produksi.vercel.app`), diambil di server.
+- `GET /api/state` ikut membawa papan Shikake (`SHIKAKE_URL`, default `https://shikake.vercel.app`), diambil di server.
 - Tanpa server (file dibuka langsung / server statis), aplikasi memakai **localStorage** di browser itu.
 - Kondisi awal Drag/Cope diambil dari lembar "Pengecekan Bibir Flask" Red Shift 5 November 2026 (X dan segitiga = NG).
 - Git lokal, **commit di setiap perubahan**.

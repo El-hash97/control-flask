@@ -802,7 +802,7 @@ async function buildPabrik(host, layout, live, act) {
 
   // ---------- kamera: tombol yang sama dengan peta 2D; jarak dihitung supaya kotaknya pas di layar
   const controls = new T3.OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 4, maxDistance: 150, maxPolarAngle: 1.5, screenSpacePanning: false });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 4, maxPolarAngle: 1.5, screenSpacePanning: false });
   const xs = (ids) => { const v = ids.flatMap((id) => [D.slots[id].x, D.slots[id].x2 ?? D.slots[id].x]); return [Math.min(...v) - 1.2, Math.max(...v) + 1.2]; };
   const CAM = { all: [[-W + 3, W - 3], [z0 + 2.6, z1], 13, 40], pour: [[D.cars.left.x - 1, D.cars.mid.x + 1], [D.rows.A - 0.8, D.rows.B + 0.8], 24, 34], top: [xs(["T01", "T11"]), [D.rows.T - 0.8, D.rows.T + 0.8], 24, 30],
     cool: [xs(["C01", "C31"]), [D.rows.C - 0.8, D.rows.C + 0.8], 24, 32], st70: [xs(["R01", "R06"]), [D.rows.T - 2.5, D.slots.F01.z + 0.8], 24, 38] };
@@ -947,12 +947,13 @@ async function buildPabrik(host, layout, live, act) {
     if (!w || !h) return;
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix(); size.w = w; size.h = h; tagsOld = true;
+    const semua = viewOf(CAM.all); controls.maxDistance = 1.1 * semua.position.distanceTo(semua.target); // zoom out berhenti saat seluruh pabrik pas di layar (sisa 10% untuk sudut lain)
     if (camName) cam(camName, false);
     kick();
   }
   new ResizeObserver(([e]) => resize(e.contentRect.width, e.contentRect.height)).observe(host);
   // dipakai tools/pabrik.mjs untuk gambar dan ukuran beban
-  host.pabrik = { D, pos, cam, camera, scene, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio, soft }), flowing: () => ticking(), simulate: (on) => { simOn = on; sim = null; sync(); }, pick, toScreen, hopping: () => !!hop, hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); render(); },
+  host.pabrik = { D, pos, cam, camera, controls, scene, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio, soft }), flowing: () => ticking(), simulate: (on) => { simOn = on; sim = null; sync(); }, pick, toScreen, hopping: () => !!hop, hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); render(); },
     orbit: (az, el, dist, x = 0, z = 0) => { fly = null; camName = null; const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; controls.target.set(x, 0.6, z); camera.position.set(x + dist * Math.sin(a) * Math.cos(e), 0.6 + dist * Math.sin(e), z + dist * Math.cos(a) * Math.cos(e)); controls.update(); } };
   return {
     start() { if (sim) sim.t0 = performance.now(); running = true; resize(host.clientWidth, host.clientHeight); sync(); clearInterval(poll); hud(); poll = setInterval(() => { if (!busy()) simStep(); hud(); if (mouse && !busy()) hoverOld = true; if (ticking() || hoverOld) kick(); }, 250); }, // line jalan lagi sesudah berhenti

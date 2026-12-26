@@ -300,6 +300,7 @@ const kitSrc = strip(kitRaw).replace(/<\/script/gi, "<\\/script"); // jangan men
 const svgIcon = (body) => `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   pause: svgIcon('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>'),
+  menu: svgIcon('<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>'),
   play: svgIcon('<path d="M6 3l14 9-14 9V3z"/>'),
   prev: svgIcon('<path d="M15 18l-6-6 6-6"/>'),
   next: svgIcon('<path d="M9 18l6-6-6-6"/>'),
@@ -317,6 +318,7 @@ const ICON = {
   pabrik: svgIcon('<path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
 };
+const MENU = [['data-view="top" aria-pressed="true"', "top", "Top view"], ['data-view="iso" aria-pressed="false"', "iso", "3D isometrik"], ['data-view="pabrik" aria-pressed="false"', "pabrik", "Pabrik 3D"], ["data-settings", "settings", "Pengaturan"]];
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
 const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -387,17 +389,11 @@ ${read("./src/style.css")}</style></head>
     </button>`).join("\n    ")}
   </nav>
   <div class="tools">
-    <div class="seg" role="group" aria-label="Mode tampilan">
-      <button type="button" data-view="top" aria-pressed="true">${ICON.top}Top view</button>
-      <button type="button" data-view="iso" aria-pressed="false">${ICON.iso}3D isometrik</button>
-      <button type="button" data-view="pabrik" aria-pressed="false">${ICON.pabrik}Pabrik 3D</button>
-    </div>
     <div class="seg cam" role="group" aria-label="Kamera">
       ${[["all", "Semua"], ["pour", "Pouring"], ["top", "Line atas"], ["cool", "Cooling"], ["st70", "St. Full out"]].map(([c, t]) => `<button type="button" data-cam="${c}" aria-pressed="${c === "all"}">${t}</button>`).join("")}
     </div>
     <button class="tool" data-play hidden></button>
     <button class="tool cam3d" data-cam3d-reset aria-label="Reset kamera 3D" title="Reset kamera 3D">${ICON.rotate}</button>
-    <button class="tool" data-settings aria-label="Pengaturan">${ICON.settings}</button>
   </div>
   <!-- baris status di bawah tombol tampilan, rata kanan, supaya tidak menutupi flask di Line A -->
   <div class="tools">
@@ -408,6 +404,13 @@ ${read("./src/style.css")}</style></head>
   </div>
   <p class="warn" role="status" hidden>${ICON.alert}<span></span></p>
   </div>
+  <nav class="menu" aria-label="Menu utama" data-open="false">
+    <button type="button" class="menu-hub" aria-expanded="false" aria-controls="menu-ring" aria-label="Menu" title="Menu">${ICON.menu}${ICON.close}</button>
+    <div class="menu-ring" id="menu-ring">
+      ${MENU.map(([attr, icon, label], i) => { const a = (i - 1.5) * 48 * Math.PI / 180, y = 102 * Math.sin(a); // ikon di tengah cincin (jari-jari 102), nama tepat di luar cincin (126)
+        return `<button type="button" ${attr} style="--x:${(102 * Math.cos(a)).toFixed(1)}px;--y:${y.toFixed(1)}px;--l:${Math.sqrt(126 ** 2 - y ** 2).toFixed(1)}px;--i:${i}"><i>${ICON[icon]}</i><span>${label}</span></button>`; }).join("\n      ")}
+    </div>
+  </nav>
 </main>
 
 <dialog id="dlg-confirm" class="confirm" aria-labelledby="confirm-title"><form method="dialog">

@@ -3,6 +3,7 @@
 //   node tools/pabrik.mjs fps [skala layar, bawaan 1.5]      -> fps dan beban CPU/GPU, 1440x810
 //   node tools/pabrik.mjs nyata [skala]                      -> fps nyata di layar 60 Hz saat line jalan, disentuh dan ditinggal
 //   node tools/pabrik.mjs klik                               -> uji klik flask/mesin/label, tur, putar tangan, tukar, buka-tutup menu (gambar cek/k-*.png)
+//   node tools/pabrik.mjs menu                               -> uji menu utama setengah lingkaran di tiga ukuran layar (gambar cek/k-menu-*.png)
 // BAGIAN=gambar | jalan membagi pemeriksaan pertama menjadi dua yang bisa dijalankan bersamaan.
 // CHROME=... bila Chrome tidak di lokasi standar. ARG="--disable-gpu" untuk meniru laptop tanpa GPU (Chrome di Windows lalu memakai WARP; pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
@@ -45,7 +46,7 @@ try {
   await js(`document.querySelector(".pabrik").pabrik.simulate(false)`); // simulasi tanpa Shikake diuji sendiri di bagian jalan; selain itu pabrik harus sama dengan peta 2D
   const P = `document.querySelector(".pabrik").pabrik`, STEP = `state = step(state).state; render();`;
 
-  if (out === "klik") {
+  if (out === "klik" || out === "menu") {
     const ok = (v, what) => { console.log((v ? "ok    " : "GAGAL ") + what); if (!v) process.exitCode = 1; };
     const shot = async (name) => writeFileSync(join("cek", `k-${name}.png`), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"));
     const mouse = (type, [x, y], extra = {}) => cdp("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !extra.buttons ? "none" : "left", clickCount: 1, ...extra });
@@ -53,6 +54,15 @@ try {
     const key = async (k, code = k) => { await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k], text: k === "Enter" ? "\r" : undefined }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k] }); await wait(150); };
     const at = (expr) => js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), [x, y] = p.toScreen(...(${expr})); return [x + r.left, y + r.top]; })()`);
     const flaskAt = (no) => at(`(() => { const q = p.pos.get(${no}).cope; return [q.x, q.y + 0.3, q.z]; })()`), open = () => js(`document.querySelector("dialog[open]")?.id ?? null`), box = (q) => js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    if (out === "menu") {
+    // menu utama: klik sungguhan di tiap butir, di tiap ukuran layar
+    const menu = () => js(`document.querySelector(".menu").dataset.open + " " + document.body.dataset.view + " " + getComputedStyle(document.querySelector(".menu-ring")).visibility`), pilih = async (q) => { await click(await box(".menu-hub")); await wait(500); await click(await box(q)); await wait(400); return menu(); };
+    for (const [w, h] of [[390, 700], [844, 390], [W, H]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300); const got = []; for (const v of ["top", "iso", "pabrik"]) { got.push(await pilih(`.menu [data-view="${v}"]`)); await shot(`menu-${w}-tutup-${v}`); }
+      await pilih(".menu [data-settings]"); got.push(await open()); await key("Escape"); got.push(await js(`document.activeElement.className`)); await click(await box(".menu-hub")); await wait(500); for (const v of ["top", "iso", "pabrik"]) { await js(`setView("${v}")`); await wait(v === "pabrik" ? 900 : 300); await shot(`menu-${w}-${v}`); }
+      const cincin = await js(`(() => { const c = getComputedStyle(document.querySelector(".menu-ring"), "::before"), m = document.querySelector(".menu").getBoundingClientRect(), r = parseFloat(c.width) / 2, tengah = (c.boxSizing === "border-box" ? r : r + parseFloat(c.borderTopWidth)) - parseFloat(c.borderTopWidth) / 2; return [...document.querySelectorAll(".menu-ring i")].every((e) => { const b = e.getBoundingClientRect(); return Math.abs(Math.hypot(b.left + 20 - m.left, b.top + 20 - m.top) - tengah) < 1 && b.top > 64 && b.bottom < innerHeight; }); })()`);
+      ok(cincin, `cincin di ${w}x${h}: ikon di tengah pita dan di dalam layar`); await key("Escape"); await wait(300); got.push(await menu());
+      await click(await box(".menu-hub")); await click([w - 30, h - 8]); await wait(300); got.push(await menu()); ok(got.join() === "false top hidden,false iso hidden,false pabrik hidden,dlg-settings,menu-hub,false pabrik hidden,false pabrik hidden", `menu di ${w}x${h}: ${got.join(", ")}`); }
+    } else {
     await js(`${P}.cam("all", false)`); await wait(400); await shot("semua");
     const tutup = await js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), T = [...document.querySelectorAll(".pb-tags button")].filter((b) => b.style.visibility !== "hidden").map((b) => [b.textContent, b.getBoundingClientRect()]), out = [];
       for (const [no, q] of p.pos) for (const dx of [-0.4, 0, 0.4]) for (const dz of [-0.28, 0.28]) { const [x, y] = p.toScreen(q.cope.x + dx, q.cope.y + 0.3, q.cope.z + dz); for (const [t, b] of T) if (x + r.left > b.left && x + r.left < b.right && y + r.top > b.top && y + r.top < b.bottom) out.push(t + " x " + no); } return [...new Set(out)].join(", "); })()`);
@@ -96,6 +106,7 @@ try {
     for (let i = 0; i < 6; i++) { await js(`document.querySelector('[data-view="${i % 2 ? "pabrik" : "top"}"]').click()`); await wait(120); }
     ok(await js(`document.querySelectorAll(".pb-tags button").length === ${n} && !document.querySelector(".pabrik").hidden && ${P}.pos.size === 88`), "buka-tutup menu 3x: label tidak berlipat, 88 flask");
     for (const [w, h] of [[1280, 640], [900, 600]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`document.querySelector(".pb-legend").open = false; document.querySelector('button[data-cam="all"]').click()`); await wait(900); await click(await box('[data-tour="next"]')); await wait(900); await shot(`layar-${w}`); await click(await box('[data-tour="end"]')); }
+    }
   } else if (fps) {
     const gpu = await js(`(() => { const g = ${P}.renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?"; })()`);
     console.log("GPU:", gpu);

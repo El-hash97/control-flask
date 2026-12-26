@@ -120,7 +120,7 @@ function setView(v) {
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
   $("#callouts").setAttribute("transform", floorTf());
   placeStage();
-  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving(), status: status().text, kind: status().kind }), { flask: openFlask, machine: showAnim, label: (no) => flaskEls.get(no).getAttribute("aria-label") }); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
@@ -1138,7 +1138,14 @@ function placeStage() {
   $(".stage").style.transform = `matrix(${[ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - m.left, ctm.f - m.top].map((n) => n.toFixed(4)).join(",")})${floor}`;
 }
 
-document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+// menu utama di tepi kiri: buka dengan klik, tutup dengan memilih, klik di luar, atau Escape
+const menuEl = $(".menu"), hubEl = $(".menu-hub");
+function openMenu(on) { menuEl.dataset.open = on; hubEl.setAttribute("aria-expanded", String(on)); hubEl.ariaLabel = hubEl.title = on ? "Tutup menu" : "Menu"; }
+hubEl.addEventListener("click", () => openMenu(menuEl.dataset.open !== "true"));
+$(".menu-ring").addEventListener("click", (e) => { if (e.target.closest("button")) { hubEl.focus(); openMenu(false); } }, true); // sebelum aksinya jalan: popup Pengaturan mengembalikan fokus ke tombol menu
+addEventListener("pointerdown", (e) => { if (!menuEl.contains(e.target)) openMenu(false); }, true);
+menuEl.addEventListener("keydown", (e) => { if (e.key === "Escape") { hubEl.focus(); openMenu(false); } });
 // panel KPI & kontrol ikut skala peta (viewBox meet): di layar 100% laptop panel mengecil bersama kanvas
 const mainEl = $("main"), overlayEl = $(".overlay");
 new ResizeObserver(() => { overlayEl.style.setProperty("--ui", Math.min(1, mainEl.clientWidth / G.W, mainEl.clientHeight / G.H).toFixed(3)); placeStage(); }).observe(mainEl);

@@ -244,7 +244,27 @@ body[data-view="iso"] .static * { vector-effect: non-scaling-stroke; }
 .rep-iso .half[data-ng] .frame3d > .iso-edge { stroke: var(--tomato); }
 .fl:hover .frame3d > .iso-edge, .fl:focus-visible .frame3d > .iso-edge { stroke-width: 1.6; }
 
-/* tombol segmen Top view / 3D isometrik: aktif = forest */
+/* ---- menu utama: tombol di tepi kiri tengah; diklik, cincin setengah lingkaran mekar ke kanan. Posisi tiap butir dari build.mjs (--x, --y, --l) */
+.menu { position: absolute; left: 0; top: 50%; z-index: 3; }
+.menu-hub { position: absolute; left: 0; top: -34px; z-index: 1; display: grid; place-items: center; width: 34px; height: 68px; padding: 0 4px 0 0; border: 0; border-radius: 0 34px 34px 0;
+  background: var(--forest); color: var(--oat-2); box-shadow: 0 2px 8px rgba(20,53,38,.28); transition: background-color 150ms var(--ease); }
+.menu-hub:hover { background: var(--forest-2); }
+.menu[data-open="false"] .menu-hub .icon:last-child, .menu[data-open="true"] .menu-hub .icon:first-child { display: none; }
+.menu-ring { visibility: hidden; transition: visibility 0s 200ms; } /* tertutup: tidak terlihat, tidak bisa di-Tab */
+.menu-ring::before { content: ""; position: absolute; left: -126px; top: -126px; box-sizing: border-box; width: 252px; height: 252px; border: 48px solid var(--forest); border-radius: 50%; background: rgba(247,242,232,.94);
+  box-shadow: 0 8px 28px rgba(20,53,38,.28); transform: scale(.3); opacity: 0; transition: transform 200ms var(--ease), opacity 150ms; }
+.menu-ring button { position: absolute; left: calc(var(--x) - 20px); top: calc(var(--y) - 20px); display: flex; align-items: center; gap: calc(var(--l) - var(--x) - 12px); height: 40px; padding: 0; border: 0; border-radius: 20px; background: none; white-space: nowrap;
+  transform: translate(calc(var(--x) * -.7), calc(var(--y) * -.7)); opacity: 0; transition: transform 200ms var(--ease), opacity 120ms; }
+.menu-ring i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--oat-2); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.menu-ring span { padding: 6px 12px; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); color: var(--forest-ink); font-weight: 500; box-shadow: 0 2px 8px rgba(20,53,38,.16); }
+.menu-ring button:hover i { background: var(--forest-2); } .menu-ring button:hover span { background: var(--raised); }
+.menu-ring [aria-pressed="true"] i, .menu-ring [aria-pressed="true"]:hover i { background: var(--oat-2); color: var(--forest); } .menu-ring [aria-pressed="true"] span { font-weight: 700; }
+.menu[data-open="true"] .menu-ring { visibility: visible; transition-delay: 0s; }
+.menu[data-open="true"] .menu-ring::before { transform: none; opacity: 1; }
+.menu[data-open="true"] .menu-ring button { transform: none; opacity: 1; transition: transform 320ms var(--ease) calc(var(--i) * 35ms), opacity 160ms calc(var(--i) * 35ms); }
+@media (prefers-reduced-motion: reduce) { .menu-ring, .menu-ring::before, .menu[data-open] .menu-ring button { transition: none; } }
+
+/* tombol segmen sudut kamera: aktif = forest */
 .seg { display: flex; padding: 4px; gap: 4px; border: 1px solid var(--hair); border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(20,53,38,.08); }
 .seg button { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none;
   color: var(--text-2); font-weight: 500; white-space: nowrap; transition: background-color 150ms var(--ease), color 150ms var(--ease); }

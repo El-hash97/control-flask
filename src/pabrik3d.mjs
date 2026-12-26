@@ -329,8 +329,6 @@ export function machinePose(D, F, u) {
   Object.assign(o, Object.fromEntries(Object.entries(scissor(keyAt(F.cars.lift, u))).map(([n, h]) => ["tcar." + n, { ...h, z: keyAt(F.cars.left, u) }])));
   return o;
 }
-// operator ladle berdiri di luar tiang hood dan ikut berjalan, tetapi tidak masuk ke jalur transfer car; m = modul pouring line itu di machines(D)
-export const operatorAt = (D, m, pose, r) => [Math.max(m.x + pose[`pour${r}.hoist`].x + PO.hw[0] * 0.5, D.cars.left.x + CAR_HALF + 0.35), 0, D.rows[r] - PO.yt + 1.2];
 // Sumber partikel di titik u (dipakai butir() di pabrik-suasana.mjs): asap dan percikan di ladle, debu di Mould M/C dan Barashi, pasir
 // jatuh di mesin yang memotong. pose = machinePose(D, F, u). Uap di atas mould panas ditambahkan scene, karena mengikuti flask.
 export function sources(D, F, u, pose) {
@@ -600,8 +598,6 @@ async function buildPabrik(host, layout, live, act) {
   const stream = new T3.Mesh(quads([[0, -0.5, 0, 0.045, 1, "depan"], [0, -0.5, 0, 0.045, 1, "belakang"]]), new T3.MeshBasicMaterial({ color: 0xff8a2a }));
   const across = stream.clone(); across.rotation.y = Math.PI / 2; stream.add(across); // dua bidang bersilang: terlihat juga dari samping
   scene.add(stream);
-  // operator ladle berjalan bersama ladle
-  const opGeo = merge(parts2("orang")), opLadle = Object.fromEntries(["A", "B"].map((r) => { const o = new T3.Mesh(opGeo, moving); scene.add(o); return [r, o]; }));
   function setMachines(pose) {
     for (const [k, [o, p]] of mov) {
       const h = pose[k];
@@ -611,7 +607,6 @@ async function buildPabrik(host, layout, live, act) {
     }
     const s = pose.stream, p = s && byId.get("pour" + s.line);
     stream.visible = !!s;
-    for (const [r, o] of Object.entries(opLadle)) o.position.set(...operatorAt(D, byId.get("pour" + r), pose, r));
     if (s) { stream.position.set(p.x + s.x, LINE_Y + s.y, p.z + s.z); stream.scale.y = s.y - (2 * HALF_H - PC.cupD); }
   }
 
@@ -888,11 +883,11 @@ async function buildPabrik(host, layout, live, act) {
     const s = ST[tour.i], [x, z, az, el, dist] = s.view, a = (az * Math.PI) / 180, e = (el * Math.PI) / 180, k = dist * Math.max(1, 1.5 / camera.aspect), target = new T3.Vector3(x, 1.1, z);
     const intro = document.querySelector(`#dlg-anim-${s.key} .an-intro`); // teks yang sama dengan popup
     $$("[data-pb-no]").textContent = `${tour.i + 1}/${ST.length}`; $$("[data-pb-name]").textContent = s.name;
-    $$("[data-pb-text]").textContent = intro.querySelector("p").textContent.split(/(?<=\.)\s/).slice(0, 2).join(" ");
+    $$("[data-pb-text]").textContent = intro.querySelector("p").textContent.split(/(?<=\.)\s/)[0]; // satu kalimat; sisanya di popup
     free(); flyTo({ target, position: target.clone().add(V.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(k)) }); hud();
   }
   function endTour() { tour.i = -1; tour.play = false; hud(); }
-  $$(".pb-tour").addEventListener("click", (e) => {
+  $$(".pb-panel").addEventListener("click", (e) => {
     const k = e.target.closest("button")?.dataset.tour;
     if (k === "prev") visit(tour.i < 0 ? -1 : tour.i - 1, false); else if (k === "next") visit(tour.i + 1, false);
     else if (k === "play") tour.play ? ((tour.play = false), hud()) : visit(Math.max(0, tour.i), true);
@@ -902,7 +897,7 @@ async function buildPabrik(host, layout, live, act) {
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function hud() {
     const g = get(), now = performance.now(), u = g.left == null ? 0 : Math.min(1, Math.max(0, 1 - g.left / g.takt)), play = $$('[data-tour="play"]');
-    $$(".pb-panel").dataset.run = g.run;
+    $$(".pb-panel").dataset.run = g.run; $$(".pb-panel").dataset.tur = tour.i >= 0;
     setText($$("[data-pb-line]"), `Line ${g.state.active} · ${g.state.count}/${g.state.quota ?? PER_LINE}`);
     setText($$("[data-pb-left]"), g.run && g.left != null ? `${g.sim ? "Simulasi, " : ""}${Math.ceil(g.left)} dtk lagi` : g.run ? "" : g.status);
     $$("[data-pb-bar]").style.transform = `scaleX(${u.toFixed(3)})`;

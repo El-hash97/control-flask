@@ -306,6 +306,7 @@ const ICON = {
   settings: svgIcon('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
   alert: svgIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
   rotate: svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
+  legend: svgIcon('<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 7h8"/><path d="M13 17h8"/>'),
   close: svgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   video: svgIcon('<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
   cut: svgIcon('<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'),
@@ -367,13 +368,12 @@ ${read("./src/style.css")}</style></head>
     <div class="pb-tags" role="group" aria-label="Stasiun di pabrik"></div>
     <div class="pb-tip" aria-hidden="true" hidden></div>
     <section class="pb-panel" aria-label="Takt, tur, dan legenda">
-      <div class="pb-takt"><b data-pb-line></b><span data-pb-left></span><i aria-hidden="true"><i data-pb-bar></i></i></div>
-      <div class="pb-tour">
-        <div class="pb-stop" hidden><h3 aria-live="polite"><small data-pb-no></small> <span data-pb-name></span></h3><p data-pb-text></p>
-          <div><button type="button" data-tour="detail" class="pb-main">Buka animasi proses</button><button type="button" data-tour="end">Akhiri tur</button></div></div>
-        <div><button type="button" data-tour="prev" aria-label="Stasiun sebelumnya">${ICON.prev}</button><button type="button" data-tour="play" aria-pressed="false">${ICON.play}${ICON.pause}<span>Tur pabrik</span></button><button type="button" data-tour="next" aria-label="Stasiun berikutnya">${ICON.next}</button></div>
-      </div>
-      <details class="pb-legend"><summary>Legenda</summary><ul>${[["#b9bcbe", "Flask di line, OK"], ["#f2462e", "NG (per cope / drag)"], ["#cbe0cb", "Full out (standby)"], ["#f4dba6", "Out line (perbaikan)"], ["#fcd34d", "Plat nomor: shoot ≥ 900"], ["#f87171", "Plat nomor: shoot ≥ 1000"], ["#143526", "Plat KOSONG: tanpa pasir (dandori)"], ["#9dbb9f", "Lantai: line yang sedang diisi"]].map(([k, t]) => `<li style="--c:${k}">${t}</li>`).join("")}</ul></details>
+      <div class="pb-stop" hidden><h3 aria-live="polite"><span data-pb-name></span> <small data-pb-no></small></h3><button type="button" data-tour="end" aria-label="Akhiri tur" title="Akhiri tur">${ICON.close}</button>
+        <p data-pb-text></p><button type="button" data-tour="detail">Buka animasi proses${ICON.next}</button></div>
+      <div class="pb-bar"><div class="pb-takt"><b data-pb-line></b><span data-pb-left></span></div>
+        <button type="button" data-tour="prev" aria-label="Stasiun sebelumnya" title="Stasiun sebelumnya">${ICON.prev}</button><button type="button" data-tour="play" aria-pressed="false">${ICON.play}${ICON.pause}<span>Tur pabrik</span></button><button type="button" data-tour="next" aria-label="Stasiun berikutnya" title="Stasiun berikutnya">${ICON.next}</button>
+        <details class="pb-legend"><summary aria-label="Legenda" title="Legenda">${ICON.legend}</summary><ul>${[["#b9bcbe", "Flask di line, OK"], ["#f2462e", "NG (per cope / drag)"], ["#cbe0cb", "Full out (standby)"], ["#f4dba6", "Out line (perbaikan)"], ["#fcd34d", "Plat nomor: shoot ≥ 900"], ["#f87171", "Plat nomor: shoot ≥ 1000"], ["#143526", "Plat KOSONG: tanpa pasir (dandori)"], ["#9dbb9f", "Lantai: line yang sedang diisi"]].map(([k, t]) => `<li style="--c:${k}">${t}</li>`).join("")}</ul></details></div>
+      <i class="pb-line" aria-hidden="true"><i data-pb-bar></i></i>
     </section></div>
   <p class="cam3d-hint" aria-hidden="true">Klik flask atau mesin: detail · Drag: putar kamera · Scroll / pinch: zoom · Shift + drag: geser</p>
   <div class="overlay">

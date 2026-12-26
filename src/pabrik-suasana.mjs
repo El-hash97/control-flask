@@ -21,8 +21,6 @@ export function gedung(D) {
   for (const x of [-34, -9, 13, 31]) put("apar", x, z0 + 0.2);
   for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T + 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T + 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T + 1.85, 2.7], [L + 9, R.A + 2.3, 1.7], [L + 20, R.B + 2.2, 0.4]]) put("gunduk", x, z, { a });
   for (const [x, a] of [[-6, 0], [-4.2, 0.06], [-2.4, -0.04]]) put("bin", x, D.outline.z1 - 0.9, { a });
-  // operator menghadap line; yang di ladle ikut berjalan (lihat setMachines di pabrik3d.mjs)
-  for (const [x, z, a] of [[D.slots.T03.x2, R.T + 1.12, 0], [D.slots.T02.x2, R.T + 2.05, 0], [D.slots.T08.x2 + 1.3, R.T + 1.9, 0], [L + 16, R.C + 1.95, 0.5], [K.x - 3.4, K.z + 1.7, -1.1]]) put("orang", x, z, { a });
   const kipas = [-30.5, -16, 5.5, 18].map((x) => ({ x, y: 5.3, z: z0 + 0.3 }));
   for (const k of kipas) put("kipas", k.x, k.z - 0.1, { y: k.y });
   const ducts = ["A", "B"].flatMap((r) => [L + 8, L + 20].map((x) => ({ x, z: R[r] - 1.38 })));

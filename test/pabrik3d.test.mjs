@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sources, operatorAt, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
 import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
@@ -268,14 +268,13 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
   const top = LINE_Y + 2 * HALF_H, jalan = [...TR.line.map((t) => [t.id, t.axis === "x" ? [t.a0, t.a1, 0.02, top, t.at - FLASK_M.z / 2, t.at + FLASK_M.z / 2] : [t.at - FLASK_M.x / 2, t.at + FLASK_M.x / 2, 0.02, top, t.a0, t.a1]]), ...TR.cars.map((c) => ["car:" + c.id, [c.x - CAR_HALF, c.x + CAR_HALF, 0.02, top, c.z0, c.z1]]),
     ...footprints(D, 20).map((f) => [f.id, [f.x - FLASK_M.x / 2, f.x + FLASK_M.x / 2, 0.02, top, f.z - FLASK_M.z / 2, f.z + FLASK_M.z / 2]])];
   const s0 = startShift(initialState(layout), "A"), F = flowOf(D, s0, step(s0).state), gerak = [], bad = new Set();
-  for (let u = 0; u <= 1; u += 0.04) { const pose = machinePose(D, F, u); for (const n of nodes) if (pose[n.k]) { const W = nodeAt(n, pose[n.k]); gerak.push([n.k, [0, 1, 2].flatMap((k) => [Math.min(...W.map((v) => v[k])), Math.max(...W.map((v) => v[k]))])]); }
-    for (const r of ["A", "B"]) { const [x, , z] = operatorAt(D, PLACES.find((q) => q.id === "pour" + r), pose, r); all.push({ m: "orang", x: +x.toFixed(3), z, jalan: true }); } }
+  for (let u = 0; u <= 1; u += 0.04) { const pose = machinePose(D, F, u); for (const n of nodes) if (pose[n.k]) { const W = nodeAt(n, pose[n.k]); gerak.push([n.k, [0, 1, 2].flatMap((k) => [Math.min(...W.map((v) => v[k])), Math.max(...W.map((v) => v[k]))])]); } }
   for (const p of all) { const B = boxes(p), W = [0, 1, 2].flatMap((k) => [Math.min(...B.map((q) => q[2 * k])), Math.max(...B.map((q) => q[2 * k + 1]))]), nm = `${p.m} ${p.x},${p.z.toFixed(1)}`;
     if (W[0] < GD.x0 || W[1] > GD.x1 || W[4] < GD.z0 - 0.01 || W[5] > GD.z1 + 0.01) bad.add(nm + " di luar gedung");
     for (const [k, w] of jalan) if (near2(w, W, 0.004) && B.some((q) => near2(q, w, 0.004))) bad.add(`${nm} × jalur ${k}`);
     if (p.m === "gunduk") continue; // gundukan pasir memang menumpuk di kaki mesin
     for (const q of B) for (const k of solidHits(q)) bad.add(`${nm} × ${k}`);
-    if (!p.jalan) for (const [k, w] of gerak) if (near2(w, W, 0.004) && B.some((q) => near2(q, w, 0.004))) bad.add(`${nm} × ${k}`); }
+    for (const [k, w] of gerak) if (near2(w, W, 0.004) && B.some((q) => near2(q, w, 0.004))) bad.add(`${nm} × ${k}`); }
   assert.deepEqual([...bad], [], "gedung menabrak line");
   // panas: hanya mould yang sudah dituang, dan memudar sepanjang Cooling Area
   const s = { active: "A", count: 4 }, B4 = "B04", other = s.active === "A" ? "B" : "A";

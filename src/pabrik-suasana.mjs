@@ -3,27 +3,27 @@
 // jadi index.html tidak membawa berkas gambar. Bentuk dan warna dari foto lapangan, letak dan ukuran gedung = perkiraan.
 import { PER_LINE } from "./engine.mjs";
 
-// ---------- letak gedung (meter, sumbu scene). Dinding di tepi lantai; a = putaran sumbu y (radian), sx = panjang untuk modul 1 m
+// ---------- letak gedung (meter, sumbu scene). Penonton di sisi z0, dinding belakang berisi pipa, kipas, panel di z1. Dinding di tepi lantai; a = putaran sumbu y (radian), sx = panjang untuk modul 1 m
 export function gedung(D) {
   const W = D.size.w / 2 + 4, x0 = -W - 1.2, x1 = W, z0 = -D.size.d / 2 - 4, z1 = D.outline.z1 + 1.6, n = 10, h = 7.2, R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, K = D.slots.K05, Q = Math.PI / 2;
   const bays = Array.from({ length: n + 1 }, (_, i) => +(x0 + 0.35 + ((x1 - x0 - 0.7) * i) / n).toFixed(3)), out = [], put = (m, x, z, o = {}) => out.push({ m, x: +x.toFixed(3), z: +z.toFixed(3), ...o });
   const row = (m, a, b, z) => { const k = Math.round((b - a) / 2); for (let i = 0; i < k; i++) put(m, a + 1 + 2 * i, z); }; // panel 2 m berderet
   const col = (m, x, a, b) => { const k = Math.max(1, Math.round((b - a) / 2)); for (let i = 0; i < k; i++) put(m, x, a + ((i + 0.5) * (b - a)) / k, { a: Q, sx: (b - a) / k / 2 }); };
-  row("pagar", M + 2.8, K.x - 3.6, R.T - 1.95);            // belakang mesin line atas
+  row("pagar", M + 2.8, K.x - 3.6, R.T + 1.95);            // belakang mesin line atas
   col("pagar", K.x + 3.2, K.z - 3.4, K.z + 2.6);           // sisi luar Barashi
-  col("partisi", M + 1.0, z0 + 0.4, R.T - 1.15);           // antara daerah pouring dan moulding
-  col("pagar", M + 1.0, R.T + 1.25, R.B + 1.6);
-  row("rail", L + 8, M + 4, R.C + 1.3);                    // jalan orang di depan Cooling
+  col("partisi", M + 1.0, R.T + 1.15, R.T + 4.75);           // antara daerah pouring dan moulding
+  col("pagar", M + 1.0, R.T - 4.25, R.T - 1.25);
+  row("rail", L + 8, M + 4, R.C + 1.3);                    // jalan orang di belakang Cooling
   col("rail", L - 1.15, R.A + 0.6, R.B - 0.6); col("rail", L - 1.15, R.B + 0.6, R.C - 0.6); // tepi kolong transfer car kiri
-  for (const x of [-27, -20.5, 9, 27.5]) put("listrik", x, z0 + 0.45);
-  put("silo", D.stations.find((s) => s.key === "mould").x - 0.6, z0 + 1.3);
-  put("pipa", (x0 + x1) / 2, z0 + 0.1, { sx: x1 - x0 - 0.4 });
-  for (const x of [-34, -9, 13, 31]) put("apar", x, z0 + 0.2);
-  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T + 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T + 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T + 1.85, 2.7], [L + 9, R.A + 2.3, 1.7], [L + 20, R.B + 2.2, 0.4]]) put("gunduk", x, z, { a });
+  for (const x of [-27, -20.5, 9, 27.5]) put("listrik", x, z1 - 0.45);
+  put("silo", D.stations.find((s) => s.key === "mould").x - 0.6, z1 - 1.3);
+  put("pipa", (x0 + x1) / 2, z1 - 0.1, { sx: x1 - x0 - 0.4 });
+  for (const x of [-34, -9, 13, 31]) put("apar", x, z1 - 0.2);
+  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T - 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T - 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T - 1.85, 2.7], [L + 9, R.A - 2.3, 1.7], [L + 20, R.B - 2.2, 0.4]]) put("gunduk", x, z, { a });
   for (const [x, a] of [[-6, 0], [-4.2, 0.06], [-2.4, -0.04]]) put("bin", x, D.outline.z1 - 0.9, { a });
-  const kipas = [-30.5, -16, 5.5, 18].map((x) => ({ x, y: 5.3, z: z0 + 0.3 }));
-  for (const k of kipas) put("kipas", k.x, k.z - 0.1, { y: k.y });
-  const ducts = ["A", "B"].flatMap((r) => [L + 8, L + 20].map((x) => ({ x, z: R[r] - 1.38 })));
+  const kipas = [-30.5, -16, 5.5, 18].map((x) => ({ x, y: 5.3, z: z1 - 0.3 }));
+  for (const k of kipas) put("kipas", k.x, k.z + 0.1, { y: k.y });
+  const ducts = ["A", "B"].flatMap((r) => [L + 8, L + 20].map((x) => ({ x, z: R[r] + 1.38 })));
   return { x0, x1, z0, z1, h, bays, items: out, kipas, ducts };
 }
 
@@ -103,13 +103,13 @@ export function lukisLantai(g, D, B, T, kotor) {
   const noda = (x, z, s, a, c = "38,34,30") => { const q = g.createRadialGradient(x, z, 0, x, z, s); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(0.6, `rgba(${c},${a * 0.6})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - s, z - s, 2 * s, 2 * s); };
   for (let i = 0; i < 90; i++) noda(B.x0 + r() * w, B.z0 + r() * d, 0.3 + r() * 1.6, 0.08 + 0.2 * r());
   // checker plate di lorong operator pouring (foto pouring1)
-  for (const z of [R.A + 0.75, R.B + 0.75]) {
+  for (const z of [R.A - 2.25, R.B - 2.25]) {
     g.fillStyle = "#7f8180"; g.fillRect(L + 1.3, z, M - L - 2.6, 1.5); g.strokeStyle = "rgba(226,228,226,.5)"; g.lineWidth = 0.022; g.beginPath();
     for (let x = L + 1.4, i = 0; x < M - 1.4; x += 0.11, i++) for (let q = z + 0.06, j = 0; q < z + 1.46; q += 0.11, j++) { const s = (i + j) % 2 ? 0.035 : -0.035; g.moveTo(x - 0.035, q - s); g.lineTo(x + 0.035, q + s); }
     g.stroke(); g.strokeStyle = "rgba(40,40,40,.6)"; g.beginPath(); for (let x = L + 1.3; x < M - 1.3; x += 2.4) { g.moveTo(x, z); g.lineTo(x, z + 1.5); } g.stroke();
   }
   // garis jalan kuning yang sudah terkikis
-  g.fillStyle = "#c99a26"; for (const [x, z, a, b] of [[L + 2, R.C + 1.95, 26, 0.1], [L + 2, R.C + 3.05, 26, 0.1], [M + 1.6, R.T + 2.75, 33, 0.1], [M + 1.6, R.T + 3.85, 33, 0.1], [L + 2, B.z0 + 1.3, 60, 0.1]]) g.fillRect(x, z, a, b);
+  g.fillStyle = "#c99a26"; for (const [x, z, a, b] of [[L + 2, R.C + 1.95, 26, 0.1], [L + 2, R.C + 3.05, 26, 0.1], [M + 1.6, R.T - 2.85, 33, 0.1], [M + 1.6, R.T - 3.95, 33, 0.1], [L + 2, B.z1 - 1.4, 60, 0.1]]) g.fillRect(x, z, a, b);
   // hazard di tepi kolong transfer car
   for (const x of [L - 1.2, L + 0.97]) for (let z = D.cars.left.z0; z < D.cars.left.z1; z += 0.4) { g.fillStyle = "#d0a02a"; g.fillRect(x, z, 0.23, 0.2); g.fillStyle = "#2b2a28"; g.fillRect(x, z + 0.2, 0.23, 0.2); }
   // pasir hitam tercecer: pekat di bawah jalur, menipis ke luar, lalu butiran
@@ -119,16 +119,16 @@ export function lukisLantai(g, D, B, T, kotor) {
     for (const [o, v] of [[0, 0], [0.22, 0.42], [0.5, 0.75], [0.78, 0.42], [1, 0]]) q.addColorStop(o, `rgba(34,33,33,${v * k * 0.8})`);
     g.fillStyle = q; if (c) g.fillRect(t.a0 - 0.3, a, t.a1 - t.a0 + 0.6, 2.5); else g.fillRect(a, t.a0 - 0.3, 2.5, t.a1 - t.a0 + 0.6);
   }
-  const kerja = [[D.slots.T08.x2, R.T, 2.6], [D.slots.K05.x, D.slots.K05.z, 3], [D.slots.T06.x2, R.T + 0.8, 1.7], [D.slots.T05.x2, R.T + 0.8, 1.7], [D.slots.T04.x2, R.T + 0.9, 1.9]]; // mesin yang menumpahkan pasir
+  const kerja = [[D.slots.T08.x2, R.T, 2.6], [D.slots.K05.x, D.slots.K05.z, 3], [D.slots.T06.x2, R.T - 0.8, 1.7], [D.slots.T05.x2, R.T - 0.8, 1.7], [D.slots.T04.x2, R.T - 0.9, 1.9]]; // mesin yang menumpahkan pasir
   for (const [x, z, s] of kerja) noda(x, z, s, 0.75, "28,27,28");
   const titik = (x, z, s, a) => { g.fillStyle = `rgba(${r() < 0.85 ? "24,23,24" : "190,186,178"},${a})`; g.fillRect(x, z, s, s * (0.6 + 0.8 * r())); };
   for (const { t, k } of jalur) for (let i = 0; i < (t.a1 - t.a0) * 110 * k; i++) { const v = t.at + (r() < 0.5 ? -1 : 1) * (0.45 + 1.15 * r() ** 1.6), u = t.a0 + r() * (t.a1 - t.a0), [x, z] = t.axis === "x" ? [u, v] : [v, u]; titik(x, z, 0.02 + 0.05 * r() ** 4, 0.15 + 0.35 * r()); }
   for (const [x, z, s] of kerja) for (let i = 0; i < 700; i++) { const a = r() * 6.283, q = s * 1.25 * Math.sqrt(r()); titik(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.02 + 0.06 * r() ** 4, 0.2 + 0.4 * r()); }
   // Out line: kotak cat kuning; jejak ban forklift ke sana
   const o = D.outline; g.fillStyle = "rgba(222,186,96,.42)"; g.fillRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0); g.strokeStyle = "#c99a26"; g.lineWidth = 0.1; g.strokeRect(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0);
-  g.strokeStyle = "rgba(30,28,26,.16)"; g.lineWidth = 0.2; for (let i = 0; i < 7; i++) { const x = o.x0 + 2 + r() * 16, s = r() * 6 - 3; for (const q of [0, 1.05]) { g.beginPath(); g.moveTo(x + q, o.z0 + 0.6); g.bezierCurveTo(x + q, o.z1, x + s + q, o.z1 + 0.6, x + 2 * s + 3 + q, B.z1); g.stroke(); } }
+  g.strokeStyle = "rgba(30,28,26,.16)"; g.lineWidth = 0.2; for (let i = 0; i < 7; i++) { const x = o.x0 + 2 + r() * 16, s = r() * 6 - 3; for (const q of [0, 1.05]) { g.beginPath(); g.moveTo(x + q, o.z0 + 0.6); g.bezierCurveTo(x + q, o.z1, x + s + q, o.z1 + 0.6, x + 2 * s + 3 + q, o.z1 + 0.9); g.stroke(); } }
   // gelap di kaki dinding, lalu kotoran halus di atas semuanya
-  for (const [a, b, vx, vz] of [[w, 1.4, 0, 1], [1.4, d, 1, 0]]) { const q = g.createLinearGradient(B.x0, B.z0, B.x0 + 1.4 * vx, B.z0 + 1.4 * vz); q.addColorStop(0, "rgba(24,22,20,.5)"); q.addColorStop(1, "rgba(24,22,20,0)"); g.fillStyle = q; g.fillRect(B.x0, B.z0, a, b); }
+  for (const [z, a, b, vx, vz] of [[B.z1, w, -1.4, 0, -1], [B.z0, 1.4, d, 1, 0]]) { const q = g.createLinearGradient(B.x0, z, B.x0 + 1.4 * vx, z + 1.4 * vz); q.addColorStop(0, "rgba(24,22,20,.5)"); q.addColorStop(1, "rgba(24,22,20,0)"); g.fillStyle = q; g.fillRect(B.x0, z, a, b); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.33; g.globalCompositeOperation = "overlay"; g.fillStyle = g.createPattern(kotor, "repeat"); g.fillRect(0, 0, 9999, 9999);
 }
 // satu bentang dinding (persegi): beton 1,3 m, seng bergelombang, jendela kisi, lembar tembus cahaya; atap = seng gelap dengan lembar tembus cahaya
@@ -158,7 +158,7 @@ export function lukisJaring(g, n) {
   g.stroke(); g.lineWidth = n * 0.03; g.strokeStyle = "#8d8a82"; g.stroke();
 }
 // muka pasir cetakan (foto flask isi dan vc input), dua kotak n × n: kiri = punggung cope dengan bekas kaki squeeze dan pouring cup, kanan = rongga blok mesin dengan pin besi
-export const CUP = { x: -0.39, z: 0.26, r: 0.085 }; // pouring cup di cope tegak: sisi operator, ujung kiri
+export const CUP = { x: -0.39, z: -0.26, r: 0.085 }; // pouring cup di cope tegak: sisi operator (-z), ujung hilir
 export function lukisCetakan(g, n, kotor) {
   const r = acak(9), p = (v) => v * n, kotak = (x, y, w, h, f, hi = 0.16) => { g.fillStyle = f; g.fillRect(x, y, w, h); g.fillStyle = `rgba(255,255,255,${hi})`; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, h); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x + w - 2, y, 2, h); };
   g.fillStyle = "#3a3c40"; g.fillRect(0, 0, 2 * n, n);

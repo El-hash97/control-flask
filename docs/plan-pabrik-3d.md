@@ -155,7 +155,7 @@ Kritik dan perbaikan:
 |---|---|
 | K04 → K05 miring menyerempet flask di K03 (tertangkap tes) | Jalur siku: ke samping, lalu maju |
 | Nomor drag tembus lewat lubang flask tanpa pasir (12, 31, 34 dobel) | Plat atas drag disembunyikan selama tertutup cope |
-| Sudut "Semua" dari depan menyisakan separuh layar kosong; terlalu miring membuat ujung jauh tak terbaca | Kamera diputar 13° dari sisi operator |
+| Sudut "Semua" dari depan menyisakan separuh layar kosong; terlalu miring membuat ujung jauh tak terbaca | Kamera diputar 13° dari sisi operator (sejak 2026-12-26: 6°, lebih tinggi, dari sisi line atas) |
 | Sudut "St. Full out" menaruh kolom Barashi di balik panel KPI | Kotak kamera sampai line atas |
 | Tepi kolong bergerigi (dua bidang sama tinggi) | Dinding kolong turun 20 mm |
 
@@ -307,6 +307,7 @@ Permintaan: seperti pabrik asli (material, tiang, debu, pasir, asap, dinding, pa
 - **Partikel**: satu `Points` tanpa keadaan (`butir(t, …)`), paling banyak 420 butir: asap dan percikan ladle, uap dan pijar di pouring cup yang masih panas, debu Mould M/C dan Barashi, pasir jatuh di mesin yang memotong. Separuhnya bila tanpa GPU. Logam cair menerangi benda di dekatnya.
 - **Plat nomor** di atas flask mengecil di pojok saat kamera dekat, supaya cetakan pasirnya terlihat.
 - **Simulasi**: tanpa Shikake pabrik berjalan sendiri dari posisi dashboard, satu slot per takt, HUD menulis "Simulasi". Data dashboard tidak disentuh. Bila Shikake tersambung atau mode Disconnect aktif, pabrik mengikuti itu, jadi berhenti saat line berhenti. Diam bila sistem meminta gerak dikurangi.
+- **Sisi depan** (pengguna 2026-12-26, dengan gambar): pabrik dilihat dari sisi line atas dan Line A; Barashi di kiri, Transfer car di kanan, Cooling dan Out line di belakang. Koordinat denah tidak berubah. Nomor flask diputar 180°, mesin dicerminkan terhadap line-nya sendiri (`mz` di `machines()`), dinding berisi pipa, kipas, dan panel pindah ke belakang Out line. Barashi dan Transfer car tetap karena geraknya mengikuti denah. Denah 2D dan popup tidak ikut dibalik.
 - **Tanpa operator** (permintaan 2026-12-26): model orang dihapus dari gedung dan dari samping ladle.
 - **Panel kiri bawah** diringkas (2026-12-26): satu baris berisi line, sisa takt, tombol tur, dan ikon legenda, dengan garis takt di tepi bawah. Tombol maju/mundur dan kartu stasiun (satu kalimat) hanya muncul selama tur; legenda membuka kartu kecil di atas panel.
 - **Tes** menangkap satu kesalahan letak: railing menembus tiang hood. Cek halaman menangkap satu: pabrik tertinggal di tengah gerakan saat simulasi berhenti.
@@ -328,7 +329,7 @@ Permintaan: seperti pabrik asli (material, tiang, debu, pasir, asap, dinding, pa
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
 - Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
 - Jalur ladle antar line di depan (ujung Cooling) dari pengguna; bentuk rel silang di atas transfer car kiri dan tiangnya perkiraan. Ladle sampai di mould pertama sekitar 9 detik sesudah line berganti (takt 48 detik).
-- Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik, dan gundukan pasir. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
+- Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik (sejak dibalik: di sisi Out line), dan gundukan pasir. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
 
 ## Pertanyaan terbuka
 

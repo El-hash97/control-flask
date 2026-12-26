@@ -151,11 +151,11 @@ for (const n of MG.nodes) if (n.mesh != null) {
     if (q.m !== mod) return;
     meshT += I.length / 3;
     if (!/^s\d?$/.test(node)) return nodes.push({ qi, q, k: q.id + "." + node, P, I });
-    const W = P.map(([x, y, z]) => [x + q.x, y + LINE_Y + q.y, z + q.z]);
+    const W = P.map(([x, y, z]) => [x + q.x, y + LINE_Y + q.y, z * q.mz + q.z]);
     for (let i = 0; i < I.length; i += 3) solid.push([qi, `${q.id}.${node}`, triBox(W, I, i)]);
   });
 }
-const nodeAt = (n, h) => n.P.map((v) => { const [x, y, z] = spin([v[0], v[1] * (h.sy ?? 1), v[2]], h); return [x + n.q.x + (h.x ?? 0), y + LINE_Y + n.q.y + (h.y ?? 0), z + n.q.z + (h.z ?? 0)]; });
+const nodeAt = (n, h) => n.P.map((v) => { const [x, y, z] = spin([v[0], v[1] * (h.sy ?? 1), v[2] * n.q.mz], h); return [x + n.q.x + (h.x ?? 0), y + LINE_Y + n.q.y + (h.y ?? 0), z + n.q.z + (h.z ?? 0)]; });
 assert.ok(meshT / 1000 <= 60, `mesin ${meshT} segitiga`);
 for (const [, k, b] of solid) assert.ok(b[2] >= -0.03, `${k} menembus lantai (${b[2].toFixed(2)})`);
 assert.equal(new Set(PLACES.map((q) => q.m)).size, new Set(MG.nodes.filter((n) => n.mesh != null).map((n) => n.name.split("_")[0])).size);
@@ -235,7 +235,7 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
 assert.ok(takts >= 5, "pergantian line ikut diuji");
 // satu ladle, selalu di line yang flasknya diam (permintaan 2026-12-26); menuang tepat di mould ke-n line itu
 { assert.equal(PLACES.filter((q) => q.m === "pouring").length, 1, "satu ladle");
-  const at = (F, u) => { const h = machinePose(D, F, u)["pour.ladle"], p = PLACES.find((q) => q.id === "pour"); return [p.x + h.x - PO.xl, p.z + h.z + PO.yt]; };
+  const at = (F, u) => { const h = machinePose(D, F, u)["pour.ladle"], p = PLACES.find((q) => q.id === "pour"); return [p.x + h.x - PO.xl, p.z + h.z - PO.yt]; };
   let s = startShift(initialState(layout), "A"), last = null, line = new Set();
   for (let n = 0; n < 47; n++) {
     if (n === 20) s = { ...s, hold: 1 }; // "ulangi line": Line B diisi dua kali, ladle tetap di Line A
@@ -246,7 +246,7 @@ assert.ok(takts >= 5, "pergantian line ikut diuji");
       if (!pindah || u >= 0.14) assert.ok(Math.abs(z - D.rows[diam]) < 1e-3, `takt ${n} u=${u.toFixed(2)}: ladle di z ${z}, line yang diam ${diam}`);
       if (Object.values(D.rows).every((r) => Math.abs(z - r) > 1e-3)) assert.ok(Math.abs(x0 + PO.xl - D.cars.left.x) < 1e-3, `takt ${n}: ladle menyeberang di x ${x0}, bukan di depan`);
       if (o) mulai = true; assert.ok(mulai || !F.pour.on || heatAt(F, u) < 0.02, `takt ${n} u=${u.toFixed(2)}: mould panas sebelum dituang`);
-      if (o) { const x = D.slots[diam + String(s.count + 1).padStart(2, "0")].x + PO.xl; assert.ok(Math.abs(o.x - x) < 1e-3 && Math.abs(o.z - (D.rows[diam] - PO.cupY)) < 0.12, `takt ${n}: menuang di ${o.x}, ${o.z}`); line.add(diam); }
+      if (o) { const x = D.slots[diam + String(s.count + 1).padStart(2, "0")].x + PO.xl; assert.ok(Math.abs(o.x - x) < 1e-3 && Math.abs(o.z - (D.rows[diam] + PO.cupY)) < 0.12, `takt ${n}: menuang di ${o.x}, ${o.z}`); line.add(diam); }
     }
     assert.equal(heatAt(F, 1), 1);
     const G = flowOf(D, next, step(next).state, diam), a = at(F, 1), b = at(G, 0); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3, `takt ${n}: ladle melompat`);
@@ -284,7 +284,7 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
     const P = Array.from({ length: pa.count }, (_, i) => quat([0, 1, 2].map((k) => bin.readFloatLE(off(pa) + i * (J.bufferViews[pa.bufferView].byteStride ?? 12) + k * 4) * (n.scale?.[k] ?? 1)), n.rotation).map((v, k) => v + (n.translation?.[k] ?? 0))), I = Array.from({ length: ia.count }, (_, i) => (ia.componentType === 5125 ? bin.readUInt32LE(off(ia) + i * 4) : bin.readUInt16LE(off(ia) + i * 2)));
     (mods[n.name.split("_")[0]] ??= []).push([P, I, n.name]); }
   const all = [...GD.items, ...GD.bays.flatMap((x) => [{ m: "tiang", x, z: GD.z0 + 0.36 }, { m: "tiang", x, z: GD.z1 - 0.36 }])]; // letak yang sama dengan yang dipasang di scene
-  const boxes = (p) => mods[p.m].flatMap(([P, I]) => { const c = Math.cos(p.a ?? 0), s = Math.sin(p.a ?? 0), k = p.sx ?? 1, W = P.map(([x, y, z]) => [p.x + x * k * c + z * s, y + (p.y ?? 0), p.z - x * k * s + z * c]), out = []; for (let i = 0; i < I.length; i += 3) out.push(triBox(W, I, i)); return out; });
+  const boxes = (p) => mods[p.m].flatMap(([P, I]) => { const c = Math.cos(p.a ?? 0), s = Math.sin(p.a ?? 0), k = p.sx ?? 1, W = P.map(([x, y, z]) => [p.x + x * k * c - z * s, y + (p.y ?? 0), p.z - x * k * s - z * c]), out = []; for (let i = 0; i < I.length; i += 3) out.push(triBox(W, I, i)); return out; });
   const tris = all.reduce((n, p) => n + mods[p.m].reduce((m, [, I]) => m + I.length / 3, 0), 0); assert.ok(tris <= 40000, `gedung ${tris} segitiga`);
   // tidak ada perlengkapan yang menghalangi flask, transfer car, mesin (diam dan bergerak), atau menembus dinding
   const top = LINE_Y + 2 * HALF_H, jalan = [...TR.line.map((t) => [t.id, t.axis === "x" ? [t.a0, t.a1, 0.02, top, t.at - FLASK_M.z / 2, t.at + FLASK_M.z / 2] : [t.at - FLASK_M.x / 2, t.at + FLASK_M.x / 2, 0.02, top, t.a0, t.a1]]), ...TR.cars.map((c) => ["car:" + c.id, [c.x - CAR_HALF, c.x + CAR_HALF, 0.02, top, c.z0, c.z1]]),

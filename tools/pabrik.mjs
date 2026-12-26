@@ -84,7 +84,7 @@ try {
     const seen = [];
     for (let i = 0; i < n; i++) { const on = await js(`(() => { const b = document.querySelectorAll(".pb-tags button")[${i}]; return b.style.visibility !== "hidden" && (b.focus(), true); })()`); if (!on) continue; await key("Enter"); seen.push(await open()); await key("Escape"); await wait(50); }
     ok(seen.length === 11 && new Set(seen).size === 10 && seen.every((d) => d?.startsWith("dlg-anim-")), `11 label dengan Enter membuka 10 popup: ${[...new Set(seen)].join(" ").replaceAll("dlg-anim-", "")}`);
-    for (const [name, dlg, view, pt] of [["badan Mould M/C", "mould", "-25, 24, 16, 26, -4", "[p.D.slots.T08.x2, 2.53, p.D.rows.T + 0.95]"], ["kolom Barashi", "barashi", "35, 32, 16, 29, -1", "[p.D.slots.K05.x + 1.25, 2, p.D.slots.K05.z + 0.69]"], ["puller Line B", "tcar", "-35, 32, 17, -32, 0.5", "[p.D.cars.left.x - 1.6, 1, p.D.rows.B + 0.09]"]]) {
+    for (const [name, dlg, view, pt] of [["badan Mould M/C", "mould", "205, 24, 16, 26, -4", "[p.D.slots.T08.x2, 2.53, p.D.rows.T - 0.95]"], ["kolom Barashi", "barashi", "35, 32, 16, 29, -1", "[p.D.slots.K05.x + 1.25, 2, p.D.slots.K05.z + 0.69]"], ["puller Line B", "tcar", "215, 32, 17, -32, 0.5", "[p.D.cars.left.x - 1.6, 1, p.D.rows.B - 0.09]"]]) {
       await js(`${P}.orbit(${view})`); await wait(200); const q = await at(pt), got = await js(`(() => { const r = document.querySelector(".pabrik canvas").getBoundingClientRect(); return ${P}.pick(${q[0]} - r.left, ${q[1]} - r.top); })()`); await click(q); ok((await open()) === "dlg-anim-" + dlg, `klik ${name}: ${await open()} ${JSON.stringify(got)}`); await wait(200); await key("Escape");
     }
     // putar tangan tidak dianggap klik, dan menghentikan tur
@@ -99,7 +99,7 @@ try {
     }
     if (process.env.BAGIAN !== "1") {
     // tukar manual: flask NG keluar ke Out line, standby masuk; pabrik mengikuti 2D
-    await js(`(() => { const no = state.slots.C20; state = { ...state, cond: { ...state.cond, [no]: "NG", [state.slots.F01]: "OK" } }; render(); ${P}.orbit(10, 40, 34, 12, 2); window.__t = [no, state.slots.F01]; doSwap(no, "F01"); })()`);
+    await js(`(() => { const no = state.slots.C20; state = { ...state, cond: { ...state.cond, [no]: "NG", [state.slots.F01]: "OK" } }; render(); ${P}.orbit(190, 40, 34, 12, 2); window.__t = [no, state.slots.F01]; doSwap(no, "F01"); })()`);
     await wait(900); await shot("tukar1"); ok(await js(`${P}.hopping()`), "flask melayang saat ditukar"); await wait(1200); await shot("tukar2"); await wait(1600);
     ok(await js(`(() => { const p = ${P}, [a, b] = window.__t, q = p.pos.get(b).drag, s = p.D.slots.C20; return !p.hopping() && state.slots.C20 === b && Math.hypot(q.x - s.x, q.z - s.z) < 0.01 && p.pos.get(a).drag.y < 0.5; })()`), "sesudah tukar: pengganti di C20, NG di Out line");
     console.log("pick " + (await js(`(() => { const p = ${P}, t = performance.now(); for (let i = 0; i < 40; i++) p.pick(200 + i * 25, 400); return ((performance.now() - t) / 40).toFixed(2); })()`)) + " ms");
@@ -110,7 +110,7 @@ try {
     await js(`document.querySelector('[data-tour="detail"]').click()`); await wait(600); const f0 = await js(`${P}.info().frame`); await wait(700); const f1 = await js(`${P}.info().frame`); await key("Escape"); await wait(800); const f2 = await js(`${P}.info().frame`);
     ok(f1 === f0 && f2 > f1 + 3, `di belakang popup ${f1 - f0} frame, sesudah ditutup ${f2 - f1} frame`); await js(`document.querySelector('[data-tour="end"]').click()`);
     // kosong + buka-tutup menu berulang
-    await js(`state = { ...state, kosong: [state.slots.A05, state.slots.A06, state.slots.C05] }; render(); ${P}.orbit(10, 38, 15, -24, -1)`); await wait(300); await shot("kosong"); await js(`document.querySelector(".pb-legend").open = true`); await wait(100); await shot("legenda");
+    await js(`state = { ...state, kosong: [state.slots.A05, state.slots.A06, state.slots.C05] }; render(); ${P}.orbit(190, 38, 15, -24, -1)`); await wait(300); await shot("kosong"); await js(`document.querySelector(".pb-legend").open = true`); await wait(100); await shot("legenda");
     for (let i = 0; i < 6; i++) { await js(`document.querySelector('[data-view="${i % 2 ? "pabrik" : "top"}"]').click()`); await wait(120); }
     ok(await js(`document.querySelectorAll(".pb-tags button").length === ${n} && !document.querySelector(".pabrik").hidden && ${P}.pos.size === 88`), "buka-tutup menu 3x: label tidak berlipat, 88 flask");
     for (const [w, h] of [[1280, 640], [900, 600]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await js(`document.querySelector(".pb-legend").open = false; document.querySelector('button[data-cam="all"]').click()`); await wait(900); await click(await box('[data-tour="next"]')); await wait(900); await shot(`layar-${w}`); await click(await box('[data-tour="end"]')); }
@@ -123,7 +123,7 @@ try {
     if (out === "nyata") console.log(await js(`(async () => { const p = ${P}, w = (ms) => new Promise((k) => setTimeout(k, ms)), out = []; commit(step(state).state, { manual: { running: true, cycle: 60, epoch: now() - 1000 } }); render(); schedule(); p.cam("all", false);
       const run = async (name, ms, poke) => { const t = poke && setInterval(() => document.querySelector(".pabrik").dispatchEvent(new PointerEvent("pointermove")), 200); await w(poke ? 3500 : 5600); const f = p.info().frame, a = performance.now(); await w(ms); out.push(name + " " + ((p.info().frame - f) / (performance.now() - a) * 1000).toFixed(0) + " fps (skala " + p.info().ratio + ")"); clearInterval(t); };
       await run("disentuh", 4000, true); await run("ditinggal", 4000, false); p.hold(null); return "line jalan: " + out.join(", "); })()`));
-    else for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(-30, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))
+    else for (const [name, view] of [["semua", `${P}.cam("all", false)`], ["dekat", `${P}.orbit(210, 22, 14, 10, -4)`]]) for (const px of new Set([1, +scale]))
       console.log(await js(`(async () => { const p = ${P}, r = p.renderer, g = r.getContext(), b = new Uint8Array(4), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b);
         r.setPixelRatio(${px}); ${view}; p.hold(null); ${STEP}
         let n = 0; const a = performance.now(); await new Promise((ok) => (function f() { p.draw(); n++; performance.now() - a < 2000 ? requestAnimationFrame(f) : ok(); })());
@@ -142,24 +142,24 @@ try {
       return n + " flask" + (bad.length ? " BEDA " + bad.join("; ") : ", semua sama dengan peta 2D"); })()`);
     console.log("awal:", await cocok());
     if (process.env.BAGIAN !== "jalan") {
-    await js(`state = { ...state, cond: { ...state.cond, [state.slots.A08]: { cope: "NG" }, [state.slots.C12]: "NG", [state.slots.T04]: { drag: "NG" } }, kosong: [state.slots.B05, state.slots.B06] }; render(); ${P}.cam("all", false)`);
+    await js(`state = { ...state, cond: { ...state.cond, [state.slots.A08]: { cope: "NG" }, [state.slots.C20]: "NG", [state.slots.T04]: { drag: "NG" } }, kosong: [state.slots.B05, state.slots.B06] }; render(); ${P}.cam("all", false)`);
     // warna status dari piksel: flens tiap flask Cooling merah bila dan hanya bila cope-nya NG, juga pada geometri jauh (C01 tertutup tunnel)
-    const warna = () => js(`(() => { const p = ${P}, g = p.renderer.getContext(), b = new Uint8Array(4), k = g.drawingBufferWidth / g.canvas.clientWidth, bad = []; let n = 0, ng = 0; p.draw();
+    const warna = () => js(`(() => { const p = ${P}, g = p.renderer.getContext(), b = new Uint8Array(4), k = g.drawingBufferWidth / g.canvas.clientWidth, bad = []; let n = 0, ng = 0; const uap = p.scene.children.filter((o) => o.isPoints); uap.forEach((o) => (o.visible = false)); p.draw(); /* uap flask panas memucatkan piksel */
       for (let i = 2; i <= 31; i++) { const no = state.slots["C" + String(i).padStart(2, "0")], q = p.pos.get(no).cope, [x, y] = p.toScreen(q.x - 0.65, q.y + 0.297, q.z + 0.3); if (x < 0 || y < 0 || x > g.canvas.clientWidth || y > g.canvas.clientHeight) continue;
         g.readPixels(Math.round(x * k), g.drawingBufferHeight - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); n++; const merah = b[0] > 1.8 * b[1], harus = condOf(state, no).cope === "NG"; ng += harus; if (merah !== harus) bad.push(no + " " + [...b]); }
-      return n + " flask, " + ng + " NG" + (bad.length ? " SALAH WARNA " + bad.join("; ") : ", warna benar"); })()`);
+      uap.forEach((o) => (o.visible = true)); return n + " flask, " + ng + " NG" + (bad.length ? " SALAH WARNA " + bad.join("; ") : ", warna benar"); })()`);
     console.log("warna dari jauh:", await warna()); await shot("semua");
-    await js(`${P}.orbit(0, 45, 14, ${P}.D.slots.C12.x, 2)`); console.log("warna dari dekat:", await warna());
+    await js(`${P}.orbit(180, 45, 14, ${P}.D.slots.C20.x, 2)`); console.log("warna dari dekat:", await warna());
     for (const c of ["pour", "top", "cool", "st70"]) { await js(`${P}.cam("${c}", false)`); await shot(c); }
-    await js(`${P}.orbit(-25, 28, 13, 8, -4)`); await shot("dekat");
-    await js(`${STEP} ${P}.orbit(-40, 35, 26, -4, -2)`);
+    await js(`${P}.orbit(205, 28, 13, 8, -4)`); await shot("dekat");
+    await js(`${STEP} ${P}.orbit(220, 35, 26, -4, -2)`);
     for (const u of [0.06, 0.2, 0.4, 0.46]) { await js(`${P}.hold(${u})`); await shot("mengalir-" + u); }
-    await js(`${P}.orbit(35, 32, 20, 29, -1)`);
+    await js(`${P}.orbit(145, 32, 20, 29, -1)`);
     for (const u of [0.2, 0.48, 0.58, 0.83]) { await js(`${P}.hold(${u})`); await shot("barashi-" + u); }
-    await js(`${P}.orbit(-35, 32, 17, -32, 0.5)`);
+    await js(`${P}.orbit(215, 32, 17, -32, 0.5)`);
     for (const u of [0.05, 0.3, 0.6, 0.82]) { await js(`${P}.hold(${u})`); await shot("kereta-" + u); }
     for (const [n, x, z, us] of [["mould", 21, -4, [0.3, 0.38, 0.75]], ["drill", 10, -4, [0.09, 0.33, 0.7]], ["csjig", 0.5, -4, [0.09, 0.28, 0.58]], ["fclosing", -3.5, -4, [0.05, 0.1, 0.24]], ["ladle", -31, -1.6, [0.3, 0.5, 0.85]]]) {
-      await js(`${P}.orbit(${n === "ladle" ? "-62, 16, 6.5" : "-25, 24, 9.5"}, ${x}, ${z})`);
+      await js(`${P}.orbit(${n === "ladle" ? "242, 16, 6.5" : "205, 24, 9.5"}, ${x}, ${z})`);
       for (const u of us) { await js(`${P}.hold(${u})`); await shot(n + "-" + u); }
     }
     }

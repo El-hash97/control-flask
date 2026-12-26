@@ -197,7 +197,7 @@ Belum: semua mesin masih diam, termasuk pusher, pengangkat Barashi, dan ladle (t
 - **Satu jam takt.** `u` = 0..1 mengikuti hitung mundur dashboard sepanjang takt (dulu flask selesai bergeser dalam 16 detik lalu pabrik diam). Jeda = beku, 0 frame. Menu yang dibuka di tengah takt langsung berada di titik yang benar: langkah sebelumnya dihitung dengan `unstep(state)`.
 - **Satu sumber gerak.** `machinePose(D, F, u)` memakai fungsi pose popup (`mouldPose`, `drPose`, `csPose`, `fcPose`, dan lain-lain). Gantry Barashi, transfer car, dan perjalanan ladle ditulis khusus untuk pabrik.
 - **Line atas** maju dua kali 1,75 m per takt: cope dikerjakan di antara maju pertama dan kedua, drag sesudahnya. Pembalik cope (Drill, C/S Jig) dan F/Closing bekerja di awal takt, saat line diam.
-- **Pouring**: ladle bergeser satu mould per takt dari ujung Cooling ke ujung F/Closing, menuang, lalu kembali saat line berganti. Flask kosong tidak dituang.
+- **Pouring**: satu ladle untuk kedua line (pengguna 2026-12-26), selalu di line yang flasknya diam. Ladle bergeser satu mould per takt dari ujung Cooling ke ujung F/Closing dan menuang. Begitu line itu mulai bergerak, ladle pindah lewat rel silang di atas transfer car tengah ke line satunya, kembali ke ujung Cooling, dan menuang mould pertama di takt itu juga. Saat antrean "ulangi line", ladle tetap di line yang diam. Flask kosong tidak dituang.
 - **Transfer car kiri**: puller keluar, menempel, dan menarik flask ke deck; deck turun, lewat kolong, naik di Cooling; pusher mendorong.
 - **Barashi**: gantry memisahkan cope di T11, mengambil flask kosong dari K05, lalu punch mendorong pasir flask berikutnya ke grating.
 - **Pasir** muncul saat Mould M/C mengisi dan hilang saat punch turun, per setengah flask.
@@ -327,8 +327,9 @@ Permintaan: seperti pabrik asli (material, tiang, debu, pasir, asap, dinding, pa
 - Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
 - Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
+- Jalur ladle antar line: rel silang di ujung F/Closing (di atas transfer car tengah) dan tiangnya adalah perkiraan; ladle menyeberang sekitar 8 detik dan sampai di mould pertama sekitar 27 detik sesudah line berganti (takt 48 detik).
 - Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik, dan gundukan pasir. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
 
 ## Pertanyaan terbuka
 
-- Line mana yang dituang ladle: perkiraan tahap 6 = line yang sedang **tidak** diisi (15 mould penuh), satu mould per takt, sehingga mould ujung Cooling yang dituang paling awal juga yang paling dulu keluar ke cooling. Perlu dikonfirmasi.
+- Line mana yang dituang ladle: **terjawab (pengguna 2026-12-26)**, line yang flasknya diam. Arah, satu mould per takt dari ujung Cooling, tetap seperti koreksi 2026-12-14.

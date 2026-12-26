@@ -232,13 +232,19 @@ export function unstep(s) {
   return { ...s, slots, active, count: s.count > 0 ? s.count - 1 : PER_LINE - 1, quota: s.count > 0 ? s.quota : PER_LINE, hold: 0, empty: 0 };
 }
 // Aliran satu takt dari `prev` ke `next`, null bila `next` bukan satu langkah biasa sesudah `prev` (tukar, edit, lompat).
-export function flowOf(D, prev, next) {
+// was = line tempat ladle berada di akhir takt sebelumnya; tanpa itu dianggap line yang sekarang mulai bergerak (pergantian line biasa).
+export function flowOf(D, prev, next, was) {
   const r = step(prev), S = r.state.slots;
   if (Object.keys(S).some((id) => S[id] !== next.slots[id]) || String(prev.outline) !== String(next.outline)) return null;
   const line = prev.active, C = D.cars, R = D.rows;
-  const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x, full = S[pour + String(n + 1).padStart(2, "0")];
+  const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x + PO.xl, full = S[pour + String(n + 1).padStart(2, "0")];
+  // satu ladle, selalu di line yang diam: satu mould per takt dari ujung Cooling ke ujung F/Closing. Begitu line itu mulai bergerak, ladle keluar
+  // lewat rel silang di atas transfer car tengah ke line satunya, kembali ke ujung Cooling, dan menuang mould pertama di takt itu juga.
+  const cross = n === 0 && (was ?? line) !== pour;
+  const ladle = path({ x: pourSlot(n === 0 ? PER_LINE - 1 : n - 1), z: R[cross ? line : pour] },
+    n > 0 ? [[0, 0.08, { x: pourSlot(n) }]] : [...(cross ? [[0, 0.05, { x: C.mid.x }], [0.05, 0.16, { z: R[pour] }]] : []), [0.16, 0.56, { x: pourSlot(0) }]]);
   return {
-    line, next, pour: { line: pour, n: n + 1, x0: pourSlot(Math.max(0, n - 1)), x1: pourSlot(n), back: n === 0, on: n < PER_LINE && full != null && !(prev.kosong ?? []).includes(full) },
+    line, next, pour: { line: pour, n: n + 1, ladle, at: n > 0 ? [0.08, U.end] : [0.56, 1], on: n < PER_LINE && full != null && !(prev.kosong ?? []).includes(full) },
     moves: r.moves.map((m) => ({ no: m.no, from: m.from, to: m.to, press: tNo(m.from) === tNo(byStation(D, "mould")) + 1 && m.from[0] === "T", keys: route(D, m.from, m.to, line) })),
     cars: { // z tiap kereta (lift = tinggi deck kiri); kiri menunggu di line yang akan bergerak, tengah di antara Line A dan B
       left: path({ z: R[line] }, [[...U.leftGo, { z: R.C }], [0.9, 0.97, { z: R[next.active] }]]).z,
@@ -281,10 +287,11 @@ export function machines(D) {
   }
   for (const key of ["drill", "csjig"]) put("rot", at(key).x, R.T, 0, "rot-" + key);
   for (const k of [0, 1, 2, 3]) put("core", at("csjig").x2, R.T, 0, "core" + k); // core di jig, yang dipasang takt ini, dan di drag T02, T01
-  for (const r of ["A", "B"]) { // seluruh baris: hood + monorail 5 bay × 5 m antara rel kedua transfer car, ladle mulai dari ujung Cooling
+  for (const r of ["A", "B"]) { // seluruh baris: hood + monorail 5 bay × 5 m antara rel kedua transfer car
     for (let i = 0; i < 5; i++) put("pbay", (L + 1.1 + M - 1.1) / 2 + (i - 2) * 5, R[r]);
-    put("pouring", D.slots[r + "01"].x - 0.4, R[r], 0, "pour" + r); put("ram", L, R[r], 0, "ram" + r);
+    put("ram", L, R[r], 0, "ram" + r);
   }
+  put("silang", M, R.A); put("pouring", D.slots.A01.x + PO.xl, R.A, 0, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
   put("ram", L, R.C, 0, "ramC"); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
   return out;
 }
@@ -310,12 +317,11 @@ export function machinePose(D, F, u) {
     o["core2.c"] = { x: line };
     o["core3.c"] = { x: -2 * PITCH_M - PITCH_M * keyAt([[uFC(KFC.index[2][0]), 0], [uFC(KFC.index[3][0]), 1]], u), off: u > uFC(KFC.lift[3][0]) }; }
   { const s = fcPose(lin([[U.turn[0], FC_T[0]], [U.turn[1], FC_T[1]]], u)), z = s.jaw * FC.jaw; set("fclosing", { lift: { y: s.lift }, jaw0: { y: s.lift, z: -z }, jaw1: { y: s.lift, z } }); }
-  for (const r of ["A", "B"]) { // ladle: line yang sedang tidak diisi, satu mould per takt dari ujung Cooling ke ujung F/Closing; line yang diisi: kembali dan menunggu
-    const mine = F.pour.line === r, first = D.slots[r + "01"].x, last = D.slots[r + String(PER_LINE).padStart(2, "0")].x;
-    const x = (mine ? keyAt([[0, F.pour.x0], [0.08, F.pour.x1]], u) : F.pour.back ? keyAt([[0, last], [0.8, first]], u) : first) - first;
-    const s = poPose(mine && F.pour.on ? lin([[0.08, 2.2], [U.end, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = -PO.yt;
-    set("pour" + r, { hoist: { x }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x + PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
-    if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { line: r, x, y: y + PO.lip[2] * c - PO.lip[1] * k, z: z - PO.lip[2] * k - PO.lip[1] * c }; }
+  { // ladle: letaknya dari flowOf (monorail ada di sisi operator tiap line, z = -PO.yt)
+    const x = keyAt(F.pour.ladle.x, u) - D.slots.A01.x - PO.xl, dz = keyAt(F.pour.ladle.z, u) - D.rows.A, [p0, p1] = F.pour.at;
+    const s = poPose(F.pour.on ? lin([[p0, 2.2], [p1, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = dz - PO.yt;
+    set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x + PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
+    if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { x: x + D.slots.A01.x + PO.xl, y: y + PO.lip[2] * c - PO.lip[1] * k, z: D.rows.A + z - PO.lip[2] * k - PO.lip[1] * c }; } // x, z di pabrik
   }
   const L = D.cars.left.x; // puller keluar, menempel di flask ujung, menariknya ke deck; pusher mendorong flask ke cooling
   for (const r of ["A", "B"]) o["ram" + r + ".rod"] = { x: r === F.line ? keyAt([[U.leftOut[0], 0], [U.leftOut[1], D.slots[r + "01"].x - L], [U.leftIn[1], 0]], u) : 0 };
@@ -333,7 +339,7 @@ export function machinePose(D, F, u) {
 // jatuh di mesin yang memotong. pose = machinePose(D, F, u). Uap di atas mould panas ditambahkan scene, karena mengikuti flask.
 export function sources(D, F, u, pose) {
   const out = [], T = D.rows.T, at = (key) => D.slots[byStation(D, key)].x2, add = (kind, x, y, z, k = 1, o = {}) => out.push({ kind, x, y, z, k, ...o });
-  if (pose.stream) { const s = pose.stream, x = D.slots[s.line + "01"].x - 0.4 + s.x, y = LINE_Y + 2 * HALF_H, z = D.rows[s.line] + s.z; add("asap", x, y + 0.25, z - 0.2, 1, { s: 1.15 }); add("percik", x, y, z); add("pijar", x, y + 0.15, z, 1, { s: 1.5 }); add("pijar", x, LINE_Y + s.y, z, 0.8, { s: 0.7 }); }
+  if (pose.stream) { const s = pose.stream, { x, z } = s, y = LINE_Y + 2 * HALF_H; add("asap", x, y + 0.25, z - 0.2, 1, { s: 1.15 }); add("percik", x, y, z); add("pijar", x, y + 0.15, z, 1, { s: 1.5 }); add("pijar", x, LINE_Y + s.y, z, 0.8, { s: 0.7 }); }
   { const { s } = mouldAt(u); add("debu", at("mould"), LINE_Y + 1.0, T, s.fillOn ? 1 : 0.15, { s: 0.8 }); if (s.fillOn) add("pasir", at("mould"), LINE_Y + 1.0, T, 1, { w: 2.2 }); }
   for (const [key, node] of [["pouringcup", "spindle"], ["drill", "spindle"]]) { const p = pose[key + "." + node]; if (p.y < HALF_H + 0.02) { add("pasir", at(key) + p.x, LINE_Y + HALF_H + 0.12, T + p.z, 1, { w: 0.7 }); add("debu", at(key) + p.x, LINE_Y + HALF_H, T + p.z, 0.5, { s: 0.5, w: 0.3 }); } }
   { const b = pose["scutter.blade"], v = Math.abs(b.z) < 0.55 && b.y < SC.cutZ + 0.01; if (v) { add("pasir", at("scutter"), LINE_Y + HALF_H, T + b.z, 1, { w: 2.6 }); add("debu", at("scutter"), LINE_Y + HALF_H, T + b.z, 0.5, { s: 0.6 }); } }
@@ -584,7 +590,7 @@ async function buildPabrik(host, layout, live, act) {
   const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z]])));
   const fixedM = add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
   // stasiun pemilik tiap bagian (untuk klik): panel dan lampu ikut mesin sebelumnya di daftar
-  const OWNER = { "rot-drill": "drill", "rot-csjig": "csjig", core: "csjig", pbay: "pouring", ram: "tcar", tunnel: null };
+  const OWNER = { "rot-drill": "drill", "rot-csjig": "csjig", core: "csjig", pbay: "pouring", silang: "pouring", ram: "tcar", tunnel: null };
   let lastKey = null;
   for (const p of MC) p.of = p.m === "panel" || p.m === "lamp" ? lastKey : (lastKey = p.id in OWNER ? OWNER[p.id] : p.m in OWNER ? OWNER[p.m] : p.m);
   const fixedOf = []; // [indeks akhir, stasiun]
@@ -605,9 +611,10 @@ async function buildPabrik(host, layout, live, act) {
       o.visible = !h.off;
       o.position.set(p.x + (h.x ?? 0), LINE_Y + p.y + (h.y ?? 0), p.z + (h.z ?? 0)); o.rotation.set(h.rx ?? 0, h.ry ?? 0, h.rz ?? 0); o.scale.y = h.sy ?? 1;
     }
-    const s = pose.stream, p = s && byId.get("pour" + s.line);
+    { const h = pose["pour.ladle"], p = byId.get("pour"); shade(H + T.line.length + T.cars.length + MC.indexOf(p), p.x + h.x, p.z + h.z, 1, 1); }
+    const s = pose.stream;
     stream.visible = !!s;
-    if (s) { stream.position.set(p.x + s.x, LINE_Y + s.y, p.z + s.z); stream.scale.y = s.y - (2 * HALF_H - PC.cupD); }
+    if (s) { stream.position.set(s.x, LINE_Y + s.y, s.z); stream.scale.y = s.y - (2 * HALF_H - PC.cupD); }
   }
 
   // ---------- gedung (pabrik-suasana.mjs). Potongan terbuka: dinding dan atap hanya terlihat dari dalam (muka belakangnya tidak digambar),
@@ -692,8 +699,8 @@ async function buildPabrik(host, layout, live, act) {
   shM.renderOrder = 3;
   const shade = (i, x, z, w, d) => shM.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(x, 0, z));
   T.line.forEach((t, i) => { const c = (t.a0 + t.a1) / 2, l = t.a1 - t.a0 + 0.6; t.axis === "x" ? shade(H + i, c, t.at, l, 1.7) : shade(H + i, t.at, c, 1.7, l); });
-  const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [1, 1], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan
-  MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z + (p.m === "pouring" ? 0.8 : 0), w, d); });
+  const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [0, 0], silang: [0, 0], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan (ladle: ikut geraknya, di setMachines)
+  MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z, w, d); });
 
   const pose8 = take(H * 8, Float64Array); // per setengah flask, isinya dijelaskan di lay() (src/pabrik.rs)
   const FULL = { cope: true, drag: true, dy: 0 }, NONE = { cope: false, drag: false, dy: 0 };
@@ -761,7 +768,7 @@ async function buildPabrik(host, layout, live, act) {
     wasSim = !!g.sim;
     shown = g.state; paint(g);
     if (!prev || !sameSlots(prev, g.state)) {
-      const next = prev && flowOf(D, prev, g.state), same = !next && prev && prev.active === g.state.active && prev.count === g.state.count; // same: bukan langkah line, tetapi flask ditukar atau dipindah lewat Pengaturan
+      const next = prev && flowOf(D, prev, g.state, flow.pour.line), same = !next && prev && prev.active === g.state.active && prev.count === g.state.count; // same: bukan langkah line, tetapi flask ditukar atau dipindah lewat Pengaturan
       hop = null;
       if (same && !still.matches) {
         const a = spotOf(prev), b = spotOf(g.state), moved = [...b].filter(([no, id]) => a.get(no) !== id);
@@ -783,7 +790,7 @@ async function buildPabrik(host, layout, live, act) {
       if (k >= 1) hop = null;
     }
     const pose = machinePose(D, flow, u), fill = flow.pour.on && flow.next.slots[flow.pour.line + String(flow.pour.n).padStart(2, "0")]; // mould yang sedang dituang memanas selama aliran logam
-    if (fill) { const k = keyAt([[0.12, 0], [0.4, 1]], u); hot[fill - 1] = k; }
+    if (fill) { const k = keyAt([[0.12, 0], [0.4, 1]], lin([[flow.pour.at[0], 0.08], [flow.pour.at[1], U.end]], u)); hot[fill - 1] = k; }
     setCars({ left: keyAt(flow.cars.left, u), mid: keyAt(flow.cars.mid, u), st: D.rows.C }); setMachines(pose); upload();
     drawAir(u, pose, held == null ? performance.now() / 1000 : u * 48);
   }

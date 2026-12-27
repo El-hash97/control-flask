@@ -315,6 +315,7 @@ const ICON = {
   sound: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>').replace('class="icon"', 'class="icon an-on"'),
   mute: svgIcon('<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>').replace('class="icon"', 'class="icon an-off"'),
   top: svgIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>'),
+  blueprint: svgIcon('<path d="M3 5h18v14H3z"/><path d="M3 10h7v9"/><path d="M14 5v5h7"/><path d="M14 15h3"/>'),
   pabrik: svgIcon('<path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
 };
@@ -372,8 +373,11 @@ ${read("./src/style.css")}</style></head>
     <section class="pb-panel" aria-label="Takt, tur, dan legenda">
       <div class="pb-stop" hidden><h3 aria-live="polite"><span data-pb-name></span> <small data-pb-no></small></h3><button type="button" data-tour="end" aria-label="Akhiri tur" title="Akhiri tur">${ICON.close}</button>
         <p data-pb-text></p><button type="button" data-tour="detail">Buka animasi proses${ICON.next}</button></div>
+      <div class="pb-stop pb-biru" hidden><h3 aria-live="polite"><span data-biru-nama></span> <small data-biru-no></small></h3><button type="button" data-biru="tutup" aria-label="Tutup blueprint" title="Tutup blueprint">${ICON.close}</button>
+        <p data-biru-teks></p><div class="pb-geser"><button type="button" data-biru="putar" aria-pressed="false" aria-label="Putar pembangunan" title="Putar atau jeda">${ICON.play}${ICON.pause}</button><input type="range" data-biru="geser" min="0" step="0.05" value="0" aria-label="Langkah pembangunan"></div></div>
       <div class="pb-bar"><div class="pb-takt"><b data-pb-line></b><span data-pb-left></span></div>
         <button type="button" data-tour="prev" aria-label="Stasiun sebelumnya" title="Stasiun sebelumnya">${ICON.prev}</button><button type="button" data-tour="play" aria-pressed="false">${ICON.play}${ICON.pause}<span>Tur pabrik</span></button><button type="button" data-tour="next" aria-label="Stasiun berikutnya" title="Stasiun berikutnya">${ICON.next}</button>
+        <button type="button" data-biru="buka" aria-expanded="false" aria-label="Blueprint" title="Blueprint: denah, lalu pabrik terbangun">${ICON.blueprint}<span>Blueprint</span></button>
         <details class="pb-legend"><summary aria-label="Legenda" title="Legenda">${ICON.legend}</summary><ul>${[["#b9bcbe", "Flask di line, OK"], ["#f2462e", "NG (per cope / drag)"], ["#cbe0cb", "Full out (standby)"], ["#f4dba6", "Out line (perbaikan)"], ["#fcd34d", "Plat nomor: shoot ≥ 900"], ["#f87171", "Plat nomor: shoot ≥ 1000"], ["#143526", "Plat KOSONG: tanpa pasir (dandori)"], ["#9dbb9f", "Lantai: line yang sedang diisi"]].map(([k, t]) => `<li style="--c:${k}">${t}</li>`).join("")}</ul></details></div>
       <i class="pb-line" aria-hidden="true"><i data-pb-bar></i></i>
     </section></div>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
 import { PO } from "../src/anim-pouring.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF, BP, bangunAt, tumbuh } from "../src/pabrik3d.mjs";
 import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
@@ -315,6 +315,17 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
     for (let i = 0; i < n; i++) assert.ok(a.pos[i * 3 + 1] >= 0.02 - 1e-6 && a.size[i] > 0 && [0, 1, 2, 3].every((k) => a.col[i * 4 + k] >= 0 && a.col[i * 4 + k] <= 1)); }
   assert.deepEqual([...seen].sort(), ["asap", "debu", "pasir", "percik", "pijar"]);
   assert.equal(butir(1, Array(99).fill({ kind: "asap", x: 0, y: 1, z: 0, k: 1 }), a), MAX_ASAP);
+}
+// ---------- blueprint: mulai dan berakhir sebagai pabrik biasa, denah kosong di antaranya, dan tiap tahap hanya maju
+{ const T4 = ["jalur", "mesin", "flask", "gedung"], xs = Object.values(D.slots).map((s) => s.x), jadi = (o) => T4.every((k) => o[k] === 1);
+  for (const t of [0, BP.akhir]) { const o = bangunAt(t); assert.ok(jadi(o) && o.gel === BP.jauh, "ujung blueprint = pabrik utuh"); }
+  assert.equal(bangunAt(BP.akhir).hias, 1);
+  for (const t of [BP.balik - 0.01, BP.balik, BP.jalur[0]]) { const o = bangunAt(t); assert.ok(o.gel === 0 && T4.every((k) => o[k] === 0) && o.tinta === 1, "denah lengkap tanpa bangunan"); }
+  let lama = bangunAt(BP.balik);
+  for (let t = BP.balik; t <= BP.akhir; t += 0.05) { const o = bangunAt(t); for (const k of [...T4, "gel", "kamera", "langkah"]) assert.ok(o[k] >= lama[k], k + " mundur"); if (o.gel > 0) assert.ok(jadi(o), "material sebelum selesai dibangun"); lama = o; }
+  assert.equal(lama.langkah, 5);
+  for (const x of xs) { for (const w of [0.1, 0.3]) { assert.equal(tumbuh(x, 0, w), 0); assert.ok(tumbuh(x, 1, w) > 1 - 1e-9); } }
+  assert.ok(tumbuh(20, 0.4) > tumbuh(-20, 0.4), "menyapu dari kiri layar (+x)");
 }
 // ---------- modul Rust (src/pabrik.rs → asset/pabrik.wasm): matriks dan pemilahan sama dengan rumus acuan di sini
 { const X = (await WebAssembly.instantiate(readFileSync(new URL("../asset/pabrik.wasm", import.meta.url)))).instance.exports; // tanpa impor

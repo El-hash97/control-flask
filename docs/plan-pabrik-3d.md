@@ -314,6 +314,17 @@ Permintaan: seperti pabrik asli (material, tiang, debu, pasir, asap, dinding, pa
 - **Tes** menangkap satu kesalahan letak: railing menembus tiang hood. Cek halaman menangkap satu: pabrik tertinggal di tengah gerakan saat simulasi berhenti.
 - **Fps** halaman nyata: 60 disentuh, 30 ditinggal, dengan Intel UHD (skala 1,5) maupun tanpa GPU (skala 1). Tanpa GPU skala 1: 12,4 ms per frame di sudut Semua, 16,7 ms dari dekat; paling banyak 88 draw call dan 62 ribu segitiga. `index.html` 4,32 → 4,42 MB (4,41 MB tanpa operator).
 
+## Blueprint (2026-12-27)
+
+Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah yang lalu terbangun menjadi pabrik, langsung di scene, bukan film Blender.
+
+- **Tombol Blueprint** di panel kiri bawah. Urutan 23 detik: pabrik turun ke kertas biru, denah tergambar, lalu jalur, mesin, flask, dan gedung naik bergantian; terakhir gelombang material menyebar dari ladle. Bisa dijeda dan digeser maju mundur. Kamera turun dari tampak atas ke sudut Semua, kecuali diputar tangan.
+- **Satu jam**: semua keadaan dihitung dari `t` oleh `bangunAt(t)` dan `tumbuh(x, t)` (murni, diuji). Flask memakai posisi dashboard saat itu.
+- **Denah** dilukis `lukisDenah` dari data scene yang sama (`denahMeter`, `tracks`, `gedung`, dan kotak pembatas model mesin), jadi garis dan bangunannya berimpit.
+- **Tanpa beban saat tidak dipakai**: potongan shader hanya dikompilasi dengan define `BANGUN` selama blueprint terbuka. Sesudah ditutup pikselnya sama persis dengan sebelum dibuka.
+- Selama blueprint, label stasiun disembunyikan dan klik mesin/flask mati. Bila sistem meminta gerak dikurangi, blueprint berhenti di denah jadi dan digeser sendiri.
+- Cek: `node tools/pabrik.mjs biru` (gambar `cek/k-biru-*.png`).
+
 ## Yang diperkirakan (perlu dicek orang lapangan)
 
 - Tukar manual (tahap 7): flask digambar melayang 2,4 m di atas line tanpa alat angkat; alat sebenarnya (hoist atau forklift) belum diketahui.

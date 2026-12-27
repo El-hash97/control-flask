@@ -4,6 +4,7 @@
 //   node tools/pabrik.mjs nyata [skala]                      -> fps nyata di layar 60 Hz saat line jalan, disentuh dan ditinggal
 //   node tools/pabrik.mjs klik                               -> uji klik flask/mesin/label, tur, putar tangan, tukar, buka-tutup menu (gambar cek/k-*.png)
 //   node tools/pabrik.mjs menu                               -> uji menu utama setengah lingkaran dan batas zoom (gambar cek/k-menu-*.png, k-zoom-*.png)
+//   node tools/pabrik.mjs biru                               -> uji blueprint: tombol, geseran, putar sampai habis, tutup di tengah (gambar cek/k-biru-*.png)
 // BAGIAN=1 | 2 membagi uji klik menjadi dua, dan BAGIAN=gambar | jalan membagi pemeriksaan pertama menjadi dua yang bisa dijalankan bersamaan.
 // CHROME=... bila Chrome tidak di lokasi standar. ARG="--disable-gpu" untuk meniru laptop tanpa GPU (Chrome di Windows lalu memakai WARP; pakai skala 1 supaya singkat). HALAMAN=../cek/lama.html untuk membandingkan dengan versi lain.
 import { spawn } from "node:child_process";
@@ -46,7 +47,7 @@ try {
   await js(`document.querySelector(".pabrik").pabrik.simulate(false)`); // simulasi tanpa Shikake diuji sendiri di bagian jalan; selain itu pabrik harus sama dengan peta 2D
   const P = `document.querySelector(".pabrik").pabrik`, STEP = `state = step(state).state; render();`;
 
-  if (out === "klik" || out === "menu") {
+  if (out === "klik" || out === "menu" || out === "biru") {
     const ok = (v, what) => { console.log((v ? "ok    " : "GAGAL ") + what); if (!v) process.exitCode = 1; };
     const shot = async (name) => writeFileSync(join("cek", `k-${name}.png`), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).data, "base64"));
     const mouse = (type, [x, y], extra = {}) => cdp("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !extra.buttons ? "none" : "left", clickCount: 1, ...extra });
@@ -54,7 +55,22 @@ try {
     const key = async (k, code = k) => { await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k], text: k === "Enter" ? "\r" : undefined }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[k] }); await wait(150); };
     const at = (expr) => js(`(() => { const p = ${P}, r = document.querySelector(".pabrik canvas").getBoundingClientRect(), [x, y] = p.toScreen(...(${expr})); return [x + r.left, y + r.top]; })()`);
     const flaskAt = (no) => at(`(() => { const q = p.pos.get(${no}).cope; return [q.x, q.y + 0.3, q.z]; })()`), open = () => js(`document.querySelector("dialog[open]")?.id ?? null`), box = (q) => js(`(() => { const r = document.querySelector(${JSON.stringify(q)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-    if (out === "menu") {
+    if (out === "biru") {
+      const geser = (t) => js(`(() => { const r = document.querySelector('[data-biru="geser"]'); r.value = ${t}; r.dispatchEvent(new Event("input", { bubbles: true })); })()`), teks = () => js(`["nama", "no", "teks"].map((k) => document.querySelector("[data-biru-" + k + "]").textContent).join(" | ")`);
+      const buka = () => js(`!document.querySelector(".pb-biru").hidden`), piksel = () => js(`(() => { const p = ${P}; p.renderer.render(p.scene, p.camera); const g = p.renderer.getContext(), b = new Uint8Array(4 * 400), a = []; g.readPixels(0, g.drawingBufferHeight >> 1, 400, 1, g.RGBA, g.UNSIGNED_BYTE, b); for (let i = 0; i < 1600; i += 80) a.push(b[i], b[i + 1], b[i + 2]); return a.join(); })()`);
+      await js(`${P}.cam("all", false); ${P}.hold(0.4)`); await wait(500); await shot("biru-sebelum"); const p0 = await piksel(), t1 = Date.now();
+      await click(await box('[data-biru="buka"]')); ok(await buka(), `tombol Blueprint membuka kartu, ${Date.now() - t1} ms`); await wait(500); await shot("biru-awal");
+      for (const [t, n] of [[4.4, "Denah"], [8, "Jalur"], [11, "Mesin"], [14.5, "Flask"], [17.4, "Gedung"], [20.8, "Material"], [22, "Material"]]) { await geser(t); await wait(250); await shot("biru-" + t); const s = await teks(); ok(s.startsWith(n), `t ${t}: ${s}`); }
+      await geser(4.4); await wait(200); await click([800, 520]); ok((await open()) === null, "klik mesin mati selama blueprint");
+      await js(`(() => { const p = ${P}; window.__f = p.info().frame; window.__a = performance.now(); })()`); await click(await box('[data-biru="putar"]')); await wait(3000); console.log("fps " + (await js(`((${P}.info().frame - __f) / (performance.now() - __a) * 1000).toFixed(0)`)));
+      await geser(20.5); await click(await box('[data-biru="putar"]')); await wait(4500); await shot("biru-sesudah");
+      ok(!(await buka()) && (await piksel()) === p0 && (await js(`document.querySelector('button[data-cam="all"]').getAttribute("aria-pressed")`)) === "true", "habis diputar: kartu tertutup, piksel sama dengan sebelum dibuka");
+      await click(await box('[data-biru="buka"]')); await geser(12); await wait(200); await mouse("mousePressed", [800, 500]); for (let i = 1; i <= 5; i++) await mouse("mouseMoved", [800 + i * 20, 480], { buttons: 1 }); await mouse("mouseReleased", [900, 480]); await wait(800); const c1 = await js(`${P}.camera.position.x`); await geser(13); await wait(300); ok(Math.abs((await js(`${P}.camera.position.x`)) - c1) < 0.5, "kamera yang diputar tangan tidak direbut kembali"); await shot("biru-putar");
+      await click(await box('[data-tour="play"]')); await wait(900); ok(!(await buka()) && (await js(`!document.querySelector(".pb-stop").hidden`)), "tur menutup blueprint"); await shot("biru-tur"); await js(`document.querySelector('[data-tour="end"]').click()`); await wait(900);
+      await click(await box('[data-biru="buka"]')); await geser(10); await js(`setView("top")`); await wait(200); await js(`setView("pabrik")`); await wait(900); ok(!(await buka()) && (await piksel()) === p0, "pindah menu di tengah blueprint: kembali sebagai pabrik biasa");
+      for (const [w, h] of [[390, 700], [1280, 640]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300); await js(`${P}.blueprint(4.4)`); await wait(400); await shot("biru-layar-" + w); await geser(14.5); await wait(300); await shot("biru-layar-" + w + "b"); ok(await js(`(() => { const p = document.querySelector(".pb-panel"), r = p.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && p.scrollWidth <= p.clientWidth; })()`), `panel muat di ${w}x${h}`); }
+      await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); await js(`document.querySelector('[data-biru="tutup"]').click()`); await wait(200); await js(`document.querySelector('[data-biru="buka"]').click()`); await wait(200); ok((await teks()).startsWith("Denah") && (await js(`document.querySelector('[data-biru="putar"]').getAttribute("aria-pressed")`)) === "false", "gerak dikurangi: berhenti di denah jadi");
+    } else if (out === "menu") {
     // menu utama: klik sungguhan di tiap butir, di tiap ukuran layar
     const menu = () => js(`document.querySelector(".menu").dataset.open + " " + document.body.dataset.view + " " + getComputedStyle(document.querySelector(".menu-ring")).visibility`), pilih = async (q) => { await click(await box(".menu-hub")); await wait(500); await click(await box(q)); await wait(400); return menu(); };
     for (const [w, h] of [[390, 700], [844, 390], [W, H]]) { await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await wait(300); const got = []; for (const v of ["top", "iso", "pabrik"]) { got.push(await pilih(`.menu [data-view="${v}"]`)); await shot(`menu-${w}-tutup-${v}`); }

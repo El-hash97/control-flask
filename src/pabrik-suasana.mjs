@@ -131,6 +131,43 @@ export function lukisLantai(g, D, B, T, kotor) {
   for (const [z, a, b, vx, vz] of [[B.z1, w, -1.4, 0, -1], [B.z0, 1.4, d, 1, 0]]) { const q = g.createLinearGradient(B.x0, z, B.x0 + 1.4 * vx, z + 1.4 * vz); q.addColorStop(0, "rgba(24,22,20,.5)"); q.addColorStop(1, "rgba(24,22,20,0)"); g.fillStyle = q; g.fillRect(B.x0, z, a, b); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.33; g.globalCompositeOperation = "overlay"; g.fillStyle = g.createPattern(kotor, "repeat"); g.fillRect(0, 0, 9999, 9999);
 }
+// ---------- blueprint: denah bergaris putih, transparan (kertas biru dan kotak 1 m digambar shader di pabrik3d). Dibaca dari sisi -z: kanan gambar = -x, atas = +z.
+// kotak = tapak mesin dari modelnya [{ x0, x1, z0, z1, tipis }], tapak = setengah flask diam, nama = [teks, x, z titik] stasiun line atas
+export const lembar = (B) => ({ x0: B.x0 - 4.6, x1: B.x1 + 4.6, z0: B.z0 - 4, z1: B.z1 + 5.6 });
+export function lukisDenah(g, s, D, B, T, kotak, tapak, nama) {
+  const K = lembar(B), R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, m1 = (v) => v.toFixed(1).replace(".", ",") + " m";
+  g.setTransform(-s, 0, 0, -s, K.x1 * s, K.z1 * s); g.lineCap = "butt";
+  const pena = (a, w = 0.05, dash = []) => { g.strokeStyle = g.fillStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.setLineDash(dash); };
+  const garis = (...p) => { g.beginPath(); for (const [a, b, c, d] of p) { g.moveTo(a, b); g.lineTo(c, d); } g.stroke(); };
+  const persegi = (a, b, c, d, isi = 0) => { if (isi) { const f = g.fillStyle; g.fillStyle = `rgba(255,255,255,${isi})`; g.fillRect(a, c, b - a, d - c); g.fillStyle = f; } g.strokeRect(a, c, b - a, d - c); };
+  const teks = (t, x, z, h = 0.75, { tegak = false, rata = "center", tebal = 600, hapus = true } = {}) => { g.save(); g.translate(x, z); g.scale(-h / 100, -h / 100); if (tegak) g.rotate(-Math.PI / 2); g.font = `${tebal} 100px 'Segoe UI', system-ui, sans-serif`; g.textAlign = rata; g.textBaseline = "middle";
+    if (hapus) { const w = g.measureText(t).width; g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; g.fillRect(rata === "left" ? -12 : -w / 2 - 12, -58, w + 24, 112); g.globalCompositeOperation = "source-over"; g.fillStyle = "#fff"; } // garis di belakang tulisan diputus, seperti gambar teknik
+    g.fillText(t, 0, 0); g.restore(); };
+  const ukur = (a, b, at, tegak, t = m1(Math.abs(b - a))) => { // garis ukuran dengan tanda miring di kedua ujung
+    pena(0.8, 0.04); garis(tegak ? [at, a, at, b] : [a, at, b, at], ...[a, b].map((v) => (tegak ? [at - 0.25, v - 0.25, at + 0.25, v + 0.25] : [v - 0.25, at - 0.25, v + 0.25, at + 0.25])));
+    pena(0.95); tegak ? teks(t, at + 0.55, (a + b) / 2, 0.62, { tegak }) : teks(t, (a + b) / 2, at + 0.55, 0.62); };
+  // gedung: dinding, as kolom bernomor, pagar dan peralatan
+  pena(0.95, 0.12); persegi(B.x0, B.x1, B.z0, B.z1); pena(0.6, 0.04); persegi(B.x0 + 0.25, B.x1 - 0.25, B.z0 + 0.25, B.z1 - 0.25);
+  B.bays.forEach((x, i) => { pena(0.3, 0.035, [0.6, 0.2, 0.1, 0.2]); garis([x, B.z0 - 1.3, x, B.z1]); pena(0.9, 0.05); for (const z of [B.z0 + 0.36, B.z1 - 0.36]) persegi(x - 0.17, x + 0.17, z - 0.17, z + 0.17, 0.5); g.beginPath(); g.arc(x, B.z0 - 1.9, 0.6, 0, 7); g.stroke(); teks(String(B.bays.length - i), x, B.z0 - 1.9, 0.62, { hapus: false }); });
+  for (const p of B.items) if (/pagar|partisi|rail/.test(p.m)) { const c = p.a ? 0 : 1, l = p.sx ?? 1; pena(0.55, 0.05, p.m === "partisi" ? [] : [0.3, 0.15]); garis([p.x - c * l, p.z - (1 - c) * l, p.x + c * l, p.z + (1 - c) * l]); } else if (/silo|bin|listrik/.test(p.m)) { pena(0.5, 0.04); persegi(p.x - 0.5, p.x + 0.5, p.z - 0.35, p.z + 0.35); }
+  // jalur dan transfer car
+  for (const t of T.line) { const x = t.axis === "x", l = (o) => (x ? [t.a0, t.at + o, t.a1, t.at + o] : [t.at + o, t.a0, t.at + o, t.a1]); pena(0.8, 0.05); garis(l(-0.465), l(0.465)); pena(0.35, 0.03, [0.7, 0.2, 0.1, 0.2]); garis(l(0)); }
+  for (const c of T.cars) { pena(0.7, 0.05, c.pit ? [0.35, 0.2] : []); persegi(c.x - 0.95, c.x + 0.95, c.z0, c.z1); pena(0.95, 0.06); persegi(c.x - 0.8, c.x + 0.8, c.rest - 0.6, c.rest + 0.6, 0.18); }
+  pena(0.7, 0.05, [0.4, 0.2]); { const o = D.outline; persegi(o.x0, o.x1, o.z0, o.z1); }
+  // mesin, lalu flask (tapak 1,56 × 1,0 m)
+  for (const k of kotak) { pena(k.tipis ? 0.4 : 0.95, k.tipis ? 0.035 : 0.07); persegi(k.x0, k.x1, k.z0, k.z1, k.tipis ? 0 : 0.1); }
+  pena(0.8, 0.045); for (const f of tapak) persegi(f.x - 0.78, f.x + 0.78, f.z - 0.5, f.z + 0.5, 0.08);
+  // nama: line atas berselang dua baris dengan garis penunjuk, sisanya di tempat kosong di sebelahnya
+  nama.forEach(([t, x, z], i) => { const y = B.z0 + (i % 2 ? 0.95 : 1.95); pena(0.6, 0.035); garis([x, y + 0.45, x, z]); pena(1); teks(t, x, y, 0.72); });
+  pena(1); for (const [t, x, z, o] of [["Pouring Line A", (L + M) / 2, R.A + 2.45], ["Pouring Line B", (L + M) / 2, R.B + 1.95], ["Cooling Area", M - 4, R.C + 1.9], ["Out line", D.outline.x1 - 4, D.outline.z1 - 0.8], ["Full out", D.fullOut.x1 - 1.6, D.fullOut.z + 1.4], ["Line atas", D.slots.T06.x, R.T + 2.6], ["Transfer car", L - 1.75, 0, { tegak: true }], ["Barashi", D.slots.K05.x + 2.3, D.slots.K05.z, { tegak: true }]]) teks(t, x, z, 0.75, o);
+  // ukuran: gedung di luar dinding, jarak antar line di sisi Transfer car
+  ukur(B.x0, B.x1, B.z1 + 0.9); ukur(B.bays[0], B.bays[1], B.z0 - 3.2); ukur(B.z0, B.z1, B.x1 + 1.2, true); ukur(R.A, R.B, B.x0 - 1.9, true); ukur(R.B, R.C, B.x0 - 1.9, true);
+  pena(0.45, 0.03); garis(...["A", "B", "C"].map((r) => [B.x0 - 2.3, R[r], L, R[r]]));
+  // bingkai, judul, dan skala batang
+  pena(0.8, 0.06); persegi(K.x0 + 0.5, K.x1 - 0.5, K.z0 + 0.2, K.z1 - 0.2);
+  pena(1); teks("Denah pabrik flask", B.x1, B.z1 + 4.1, 1.5, { rata: "left", tebal: 700 }); pena(0.85); teks(`Tampak atas. Line ${m1(D.size.w)} × ${m1(D.size.d)}, 1 kotak = 1 m. Letak line dari Maping Flask.xls, gedung perkiraan.`, B.x1, B.z1 + 2.7, 0.75, { rata: "left", tebal: 400 });
+  for (let i = 0; i < 5; i++) { pena(0.95, 0.05); persegi(B.x0 + 2 * i, B.x0 + 2 * i + 2, B.z1 + 2.7, B.z1 + 3, i % 2 ? 0 : 0.9); } for (const v of [0, 10]) teks(v ? "10 m" : "0", B.x0 + 10 - v, B.z1 + 3.7, 0.62);
+}
 // satu bentang dinding (persegi): beton 1,3 m, seng bergelombang, jendela kisi, lembar tembus cahaya; atap = seng gelap dengan lembar tembus cahaya
 export function lukisDinding(g, n, kotor) {
   const m = n / 7.2, y = (h) => n - h * m, r = acak(5);

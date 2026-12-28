@@ -120,7 +120,7 @@ function setView(v) {
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
   $("#callouts").setAttribute("transform", floorTf());
   placeStage();
-  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view || (b.dataset.view === "top" && view === "iso"))));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving(), status: status().text, kind: status().kind }), { flask: openFlask, machine: showAnim, label: (no) => flaskEls.get(no).getAttribute("aria-label") }); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
@@ -1138,7 +1138,7 @@ function placeStage() {
   $(".stage").style.transform = `matrix(${[ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - m.left, ctm.f - m.top].map((n) => n.toFixed(4)).join(",")})${floor}`;
 }
 
-document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view === "iso" && view === "iso" ? "top" : b.dataset.view))); // 3D isometrik = sakelar di layar Top view: ditekan lagi kembali ke tampak atas
 // menu utama di tepi kiri: buka dengan klik, tutup dengan memilih, klik di luar, atau Escape
 const menuEl = $(".menu"), hubEl = $(".menu-hub");
 function openMenu(on) { menuEl.dataset.open = on; hubEl.setAttribute("aria-expanded", String(on)); hubEl.ariaLabel = hubEl.title = on ? "Tutup menu" : "Menu"; }

@@ -4,7 +4,7 @@ Dibuat 2026-12-14. Melanjutkan [plan-animasi-line.md](plan-animasi-line.md).
 
 ## Tujuan
 
-Menu baru, sejajar **Top view** dan **3D isometrik**: **Pabrik 3D** (sejak 2026-12-26 ketiganya dan Pengaturan ada di menu setengah lingkaran di tepi kiri tengah). Isinya satu scene Three.js berisi seluruh denah dalam skala 1:1:
+Menu baru, sejajar **Top view** dan **3D isometrik**: **Pabrik 3D** (sejak 2026-12-28 Top view, Pabrik 3D, dan Pengaturan ada di menu setengah lingkaran di tepi kiri tengah; 3D isometrik jadi tombol di kanan atas layar Top view). Isinya satu scene Three.js berisi seluruh denah dalam skala 1:1:
 
 - 10 stasiun yang sudah punya animasi (Mould M/C, Pouring cup, Drill, S/Cutter, V/Check, C/S Jig, F/Closing, Pouring Line A/B, Transfer car, Barashi), di posisi label masing-masing di denah.
 - Semua flask: **88 flask** (85 di 86 slot line, F03 kosong, plus 3 di Out line: 34, 59, 72), masing-masing cope + drag = 176 setengah flask, dengan nomor yang sama dengan denah 2D.

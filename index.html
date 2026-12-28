@@ -558,7 +558,7 @@ body[data-view="iso"] .panel { box-shadow: 0 1px 2px rgba(20,53,38,.08); }
 /* kamera 3D interaktif */
 body[data-view="top"] .cam3d, body[data-view="top"] .cam3d-hint { display: none; }
 /* Pabrik 3D (src/pabrik3d.mjs): kanvas three.js menggantikan peta dan konsol; KPI dan tombol tetap di atasnya */
-body[data-view="pabrik"] :is(.map, .stage) { display: none; }
+body[data-view="pabrik"] :is(.map, .stage, .iso-seg) { display: none; }
 .pabrik { position: absolute; inset: 0; } .pabrik canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } .pabrik canvas:active { cursor: grabbing; }
 .pabrik > p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); } .pabrik > p[hidden] { display: none; }
 /* label stasiun melayang: digeser lewat transform hanya saat kamera bergerak; garis ke mesin (--stem) bila bertumpuk */
@@ -815,6 +815,7 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
     </button>
   </nav>
   <div class="tools">
+    <div class="seg iso-seg"><button type="button" data-view="iso" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>3D isometrik</button></div>
     <div class="seg cam" role="group" aria-label="Kamera">
       <button type="button" data-cam="all" aria-pressed="true">Semua</button><button type="button" data-cam="pour" aria-pressed="false">Pouring</button><button type="button" data-cam="top" aria-pressed="false">Line atas</button><button type="button" data-cam="cool" aria-pressed="false">Cooling</button><button type="button" data-cam="st70" aria-pressed="false">St. Full out</button>
     </div>
@@ -833,10 +834,9 @@ body.anim-open > :is(header, main) * { animation-play-state: paused !important; 
   <nav class="menu" aria-label="Menu utama" data-open="false">
     <button type="button" class="menu-hub" aria-expanded="false" aria-controls="menu-ring" aria-label="Menu" title="Menu"><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     <div class="menu-ring" id="menu-ring">
-      <button type="button" data-view="top" aria-pressed="true" style="--x:31.5px;--y:-97.0px;--l:80.4px;--i:0"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg></i><span>Top view</span></button>
-      <button type="button" data-view="iso" aria-pressed="false" style="--x:93.2px;--y:-41.5px;--l:119.0px;--i:1"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></i><span>3D isometrik</span></button>
-      <button type="button" data-view="pabrik" aria-pressed="false" style="--x:93.2px;--y:41.5px;--l:119.0px;--i:2"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></i><span>Pabrik 3D</span></button>
-      <button type="button" data-settings style="--x:31.5px;--y:97.0px;--l:80.4px;--i:3"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i><span>Pengaturan</span></button>
+      <button type="button" data-view="top" aria-pressed="true" style="--x:68.3px;--y:-75.8px;--l:100.6px;--i:0"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg></i><span>Top view</span></button>
+      <button type="button" data-view="pabrik" aria-pressed="false" style="--x:102.0px;--y:0.0px;--l:126.0px;--i:1"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></i><span>Pabrik 3D</span></button>
+      <button type="button" data-settings style="--x:68.3px;--y:75.8px;--l:100.6px;--i:2"><i><svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i><span>Pengaturan</span></button>
     </div>
   </nav>
 </main>
@@ -6244,7 +6244,7 @@ function setView(v) {
   $(".static").setAttribute("transform", view === "iso" ? `matrix(${G.iso.m.join(" ")})` : "");
   $("#callouts").setAttribute("transform", floorTf());
   placeStage();
-  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  document.querySelectorAll("button[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view || (b.dataset.view === "top" && view === "iso"))));
   $(".map").setAttribute("aria-label", view === "iso" ? "Layout flask 3D isometrik" : "Layout flask tampak atas");
   if (view === "pabrik") PABRIK.openPabrik($(".pabrik"), LAYOUT, () => ({ state, shots, takt: taktSec(), left: secLeft(), run: moving(), status: status().text, kind: status().kind }), { flask: openFlask, machine: showAnim, label: (no) => flaskEls.get(no).getAttribute("aria-label") }); else PABRIK.closePabrik($(".pabrik"));
   for (const name in carY) setCar(name, carY[name]);
@@ -7262,7 +7262,7 @@ function placeStage() {
   $(".stage").style.transform = `matrix(${[ctm.a, ctm.b, ctm.c, ctm.d, ctm.e - m.left, ctm.f - m.top].map((n) => n.toFixed(4)).join(",")})${floor}`;
 }
 
-document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+document.querySelectorAll("button[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view === "iso" && view === "iso" ? "top" : b.dataset.view))); // 3D isometrik = sakelar di layar Top view: ditekan lagi kembali ke tampak atas
 // menu utama di tepi kiri: buka dengan klik, tutup dengan memilih, klik di luar, atau Escape
 const menuEl = $(".menu"), hubEl = $(".menu-hub");
 function openMenu(on) { menuEl.dataset.open = on; hubEl.setAttribute("aria-expanded", String(on)); hubEl.ariaLabel = hubEl.title = on ? "Tutup menu" : "Menu"; }

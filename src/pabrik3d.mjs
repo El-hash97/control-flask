@@ -467,15 +467,39 @@ async function buildPabrik(host, layout, live, act) {
   const renderer = new T3.WebGLRenderer({ canvas, antialias: !soft, alpha: true });
   const scene = new T3.Scene(), camera = new T3.PerspectiveCamera(30, 1, 1, 260);
   // lampu atap + pantulan lantai dihitung per titik, bukan per piksel: muka datar hasilnya sama dengan MeshLambertMaterial, jauh lebih murah tanpa GPU
-  const SUN = new T3.Vector3(14, 30, -22).normalize().toArray(), rgb = (hex, k) => new T3.Color(hex).toArray().map((v) => (v * k) / Math.PI), sunC = rgb(0xfff4e2, 2.25), skyC = rgb(0xf4f8ff, 1.75), gndC = rgb(0xa89c88, 1.5);
+  // SUN dari samping agak belakang (penonton di sisi z0): bayangan jatuh ke lantai di depan mesin, bukan tersembunyi di belakangnya
+  const SUN = new T3.Vector3(24, 30, 10).normalize().toArray(), rgb = (hex, k) => new T3.Color(hex).toArray().map((v) => (v * k) / Math.PI), sunC = rgb(0xfff4e2, 2.25), skyC = rgb(0xf4f8ff, 1.75), gndC = rgb(0xa89c88, 1.5);
   const v3 = (a) => `vec3(${a.map((v) => v.toFixed(6))})`;
+  // Bayangan lembut: peta bayangan tampak atas. Tiap titik digeser searah sinar SUN sampai ke lantai (x, z), kedalamannya = tinggi benda,
+  // jadi petanya pas selebar gedung. uBd = tinggi (dibandingkan GPU), uBh = tinggi penghalang yang dirata-rata (mipmap) untuk lebar tepi:
+  // tajam di dekat benda, makin lembut makin jauh. Tanpa GPU tidak dipakai: hanya bercak di lantai seperti sebelumnya.
+  const GD = gedung(D), SB = { ax: SUN[0] / SUN[1], az: SUN[2] / SUN[1], y0: -1.3, h: 9.8 }, uBd = { value: null }, uBh = { value: null };
+  for (const [k, l, a, b, g] of [["x", "w", GD.x0, GD.x1, SB.ax], ["z", "d", GD.z0, GD.z1, SB.az]]) { SB[k] = a - Math.max(0, g * 7.3); SB[l] = b - Math.min(0, g * 7.3) - SB[k]; } // 7,3 m: puncak dinding ikut tergeser
+  const SINAR = `vec3 sinar(vec3 n) { vec3 m = max(dot(n, ${v3(SUN)}), 0.0) * ${v3(sunC)}; return m / (m + mix(${v3(gndC)}, ${v3(skyC)}, 0.5 * n.y + 0.5)); }`; // bagian cahaya yang datang dari lampu, hilang di dalam bayangan
+  const BAYANG = `uniform highp sampler2DShadow uBd; uniform sampler2D uBh;
+float terang(vec3 p, vec3 n) {
+  const vec3 S = vec3(${SB.ax.toFixed(5)}, 1.0, ${SB.az.toFixed(5)}); const vec2 U = vec2(${SB.w.toFixed(4)}, ${SB.d.toFixed(4)});
+  float hadap = dot(n, S); if (hadap < 0.02) return 1.0;
+  vec2 uv = (p.xz - S.xz * p.y - vec2(${SB.x.toFixed(4)}, ${SB.z.toFixed(4)})) / U; float y = (p.y - ${SB.y0.toFixed(2)}) / ${SB.h.toFixed(2)}, ada = 0.0; vec2 q = vec2(0.0);
+  for (int i = 0; i < 5; i++) { vec2 o = i == 4 ? vec2(0.0) : vec2(i < 2 ? -0.24 : 0.24, (i & 1) == 0 ? -0.24 : 0.24), h = textureLod(uBh, uv + o / U, 4.0).ra; float t = h.x / max(h.y, 0.004); ada += h.y; q += vec2(t, 1.0) * h.y * smoothstep(y, y + 0.02, t); }
+  if (ada < 0.004) return 1.0;
+  float lebar = clamp((q.x / max(q.y, 0.004) - y) * ${(SB.h * 0.13).toFixed(3)}, 0.025, 0.42), a = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), s = 0.0;
+#pragma unroll_loop_start
+  for (int i = 0; i < 16; i ++) {{
+    vec2 o = lebar * sqrt((float(UNROLLED_LOOP_INDEX) + 0.5) / 16.0) * vec2(cos(a), sin(a)); a += 2.39996;
+    s += textureLod(uBd, vec3(uv + o / U, 1.0 - y - (0.02 + clamp(-dot(n.xz, o) / max(hadap, 0.2), -0.8, 0.8)) / ${SB.h.toFixed(2)}), 0.0); // bidang penerima yang miring tidak membayangi dirinya sendiri
+  }}
+#pragma unroll_loop_end
+  return s / 16.0;
+}`;
+  const teduh = (n) => (soft ? "" : `diffuseColor.rgb *= 1.0 - 1.5 * vSinar * (1.0 - terang(vW, ${n}));`);
   // lit = cahaya di titik ini; makin dekat lantai makin gelap (pengganti ambient occlusion). vW = titik di scene
   const LIT = `vec3 nW = normal; mat4 mW = modelMatrix;
 #ifdef USE_INSTANCING
   mW = modelMatrix * instanceMatrix;
 #endif
   nW = normalize(mat3(mW) * nW); vW = (mW * vec4(position, 1.0)).xyz;
-  vec3 lit = (max(dot(nW, ${v3(SUN)}), 0.0) * ${v3(sunC)} + mix(${v3(gndC)}, ${v3(skyC)}, 0.5 * nW.y + 0.5)) * mix(0.6, 1.0, smoothstep(0.0, 1.0, vW.y));`;
+  vec3 lit = (max(dot(nW, ${v3(SUN)}), 0.0) * ${v3(sunC)} + mix(${v3(gndC)}, ${v3(skyC)}, 0.5 * nW.y + 0.5)) * mix(0.6, 1.0, smoothstep(0.0, 1.0, vW.y));${soft ? "" : "\n  vSinar = sinar(nW);"}`;
   // Tahap blueprint: [warna kilat saat dibangun, tinggi potong (m) atau -tinggi jatuh]. Hanya dikompilasi (define BANGUN) selama blueprint dibuka.
   const TAHAP = Object.fromEntries(Object.entries({ jalur: [0xf2b52e, 1.6], mesin: [0xf2462e, 5.4], flask: [0x3fa36c, -7], gedung: [0x5aa9e6, 9], tetap: [0xffffff, 99] }).map(([k, [c, h]]) => [k, { uBt: { value: 1 }, uBs: { value: [...new T3.Color(c).toArray(), h] } }]));
   const uGel = { value: new T3.Vector3() }, lits = []; // gelombang material: x, z pusat (ladle), jari-jari
@@ -503,7 +527,7 @@ async function buildPabrik(host, layout, live, act) {
   };
   function litMat(key, opts, edit, tahap) {
     const m = new T3.MeshBasicMaterial(opts); lits.push(m);
-    m.onBeforeCompile = (sh, r) => { edit(sh, r); bangun3(sh, tahap); }; m.customProgramCacheKey = () => key; // edit yang berbeda tidak boleh berbagi program
+    m.onBeforeCompile = (sh, r) => { edit(sh, r); if (!soft) { Object.assign(sh.uniforms, { uBd, uBh }); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vSinar; ${SINAR}`); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vSinar; ${BAYANG}`); } bangun3(sh, tahap); }; m.customProgramCacheKey = () => key; // edit yang berbeda tidak boleh berbagi program
     return m;
   }
   const canvasTex = (w, h, draw, aniso = soft ? 2 : 8) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy()); return t; };
@@ -526,6 +550,7 @@ async function buildPabrik(host, layout, live, act) {
   diffuseColor.rgb *= 0.5 + k.r + 0.22 * k.b;
   float gelap = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.47, 0.37) * gelap, k.g * 0.5);
+  ${teduh("normalize(vN)")}
 #ifdef KILAP
   vec3 e = normalize(vW - cameraPosition), n1 = normalize(vN), r = reflect(e, n1);
   float lampu = smoothstep(0.7, 1.0, sin(r.x / max(r.y, 0.2) * 5.0)) * smoothstep(0.15, 0.6, r.y);
@@ -643,6 +668,7 @@ async function buildPabrik(host, layout, live, act) {
       const [m, m2] = b.kinds, c = rust.cull(b.src.byteOffset, b.n, m.instanceMatrix.array.byteOffset, m2?.instanceMatrix.array.byteOffset ?? 0, b.desc.byteOffset, b.out.length, view.byteOffset, b.r, mx, my, far / b.px);
       b.kinds.forEach((m, k) => { m.count = k ? c >>> 16 : c & 0xffff; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; for (const o of b.out) o[k].needsUpdate = true; });
     }
+    if (teduhan?.old) teduhan.gambar();
     renderer.render(scene, camera);
   }
 
@@ -671,7 +697,7 @@ async function buildPabrik(host, layout, live, act) {
   const RC = T.cars.filter((c) => !c.pit), cars = place(["car_deck", "car_body", "car_wheel"], RC.map((c) => ({ x: c.x, z: c.rest })), keretaM);
 
   // ---------- mesin: semua bagian diam jadi satu mesh; tiap node bergerak satu mesh, digerakkan machinePose
-  const GD = gedung(D), parts2 = (m) => { const out = []; bangun.scene.traverse((o) => { if (o.isMesh && o.name.startsWith(m + "_")) out.push(o.name); }); if (!out.length) throw new Error(`modul ${m} tidak ada di glb`); return out; };
+  const parts2 = (m) => { const out = []; bangun.scene.traverse((o) => { if (o.isMesh && o.name.startsWith(m + "_")) out.push(o.name); }); if (!out.length) throw new Error(`modul ${m} tidak ada di glb`); return out; };
   const MC = machines(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
   mesin.scene.traverse((o) => { if (o.isMesh) { const [m, n] = o.name.split("_"); ((parts[m] ??= {})[n] ??= []).push(o.name); } });
   const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z, 0, 1, p.mz]])));
@@ -713,14 +739,14 @@ async function buildPabrik(host, layout, live, act) {
   // quad tegak: [x, y bawah, z, lebar, tinggi, putar y, ulang u, ulang v]
   function walls(list) {
     const g = quads(list.map(([, y, , w, h, , u, v]) => [0, y + h / 2, 0, w, h, "depan", [0, 0, u, v]])), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const [x, , z, , , a] = list[i >> 2], q = p.getX(i); p.setXYZ(i, x + q * Math.cos(a), p.getY(i), z - q * Math.sin(a)); }
+    for (let i = 0; i < p.count; i++) { const [x, , z, , , a] = list[i >> 2], q = p.getX(i); p.setXYZ(i, x + q * Math.cos(a), p.getY(i), z - q * Math.sin(a)); g.attributes.normal.setXYZ(i, Math.sin(a), 0, Math.cos(a)); }
     return g;
   }
   const lebar = GD.x1 - GD.x0, dalam = GD.z1 - GD.z0, bx = (GD.x0 + GD.x1) / 2, Q = Math.PI / 2, tinggi = 7.24, bentang = GD.bays.length - 1;
   const kain = (key, map, tahap, halus = "", opts = {}) => litMat(key, { map, ...opts }, (sh) => { // bidang bertekstur yang ikut tersinari logam cair
     Object.assign(sh.uniforms, { uApi, uApiAt, uKotor: { value: kotor } });
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; uniform vec3 uApi, uApiAt; uniform sampler2D uKotor;").replace("#include <map_fragment>", `#include <map_fragment>\n${halus}${API}`);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW, vN;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;" + (soft ? "" : "\nvN = normal; vSinar = sinar(normal);"));
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW, vN; uniform vec3 uApi, uApiAt; uniform sampler2D uKotor;").replace("#include <map_fragment>", `#include <map_fragment>\n${halus}${teduh("vN")}${API}`);
   }, tahap);
   add(new T3.Mesh(walls([[bx, 0, GD.z0, lebar, tinggi, 0, bentang, 1], [bx, 0, GD.z1, lebar, tinggi, Math.PI, bentang, 1], [GD.x0, 0, mid, dalam, tinggi, Q, 3, 1], [GD.x1, 0, mid, dalam, tinggi, -Q, 3, 1]]), kain("kain", ulang(canvasTex(512, 512, (g) => lukisDinding(g, 512, abu))), "gedung")));
   { const g = quads([[bx, 8.52, mid, lebar, dalam, "atas", [0, 0, bentang, 3]]]), i = g.index.array; [i[1], i[2], i[4], i[5]] = [i[2], i[1], i[5], i[4]]; add(new T3.Mesh(g, new T3.MeshBasicMaterial({ map: ulang(canvasTex(128, 128, (c) => lukisAtap(c, 128))) }))); } // menghadap ke bawah
@@ -751,7 +777,7 @@ async function buildPabrik(host, layout, live, act) {
     Object.assign(sh.uniforms, { uApi, uApiAt });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aHot; varying float vHot; varying vec3 vW, vL;").replace("#include <uv_vertex>", `#include <uv_vertex>\n${LIT}\nvL = lit; vHot = aHot;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHot; varying vec3 vW, vL; uniform vec3 uApi, uApiAt;").replace("#include <map_fragment>", `#include <map_fragment>
-  diffuseColor.rgb *= vL * 1.15;
+  diffuseColor.rgb *= vL * 1.15; ${teduh("vec3(0.0, 1.0, 0.0)")}
   vec2 c = abs((vMapUv * vec2(2.0, 1.0) - vec2(${((CUP.x + 0.49) / 0.98).toFixed(4)}, ${((0.39 - CUP.z) / 0.78).toFixed(4)})) * vec2(0.98, 0.78));
   float d = max(c.x, c.y), isi = 1.0 - smoothstep(${(CUP.r - 0.012).toFixed(3)}, ${CUP.r.toFixed(3)}, d);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.75, 0.05, 0.01), vec3(1.0, 0.62, 0.2), vHot), isi * smoothstep(0.0, 0.25, vHot)) + vec3(0.5, 0.1, 0.01) * vHot * (1.0 - isi) * exp(-d * 14.0);
@@ -776,19 +802,42 @@ async function buildPabrik(host, layout, live, act) {
   const noMat = litMat("nomor", { map: atlas }, (sh) => {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aNo; attribute vec3 aPlate; varying vec3 vPlate, vW;")
       .replace("#include <uv_vertex>", `#include <uv_vertex>\nvMapUv = vec2(mod(aNo, 10.0) + uv.x, 17.0 - floor(aNo / 10.0 + 0.001) + uv.y) / vec2(10.0, 18.0);\n${LIT}\nvPlate = aPlate * lit;`);
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPlate;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= vPlate;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPlate, vW;").replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.rgb *= vPlate; ${teduh("vec3(0.0, 1.0, 0.0)")}`);
   }, "flask");
   const plates = (list, far = null, px) => batch(quads(list), far && quads(far), noMat, H, { aNo: [noOf, 1], aPlate: [plate, 3] }, { px });
   // dari dekat plat mengecil di pojok supaya cetakan pasirnya terlihat; dari jauh besar supaya nomor terbaca
   const topM = plates([[-0.3, HALF_H + 0.006, 0.25, 0.34, 0.24, "balik"]], [[0, HALF_H + 0.006, 0, 0.8, 0.56, "balik"]], 95), sideM = plates([[-0.33, 0.139, 0.4695, 0.4, 0.2, "depan"], [0.33, 0.139, -0.4695, 0.4, 0.2, "belakang"]]);
-  // bayangan blob di lantai: setengah flask, jalur, kereta (tanpa shadow map)
+  // bayangan blob di lantai: setengah flask, jalur, kereta. Dengan peta bayangan hanya pelengkap: gelap di sekeliling kaki benda
   const blob = canvasTex(64, 64, (g) => { const im = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const f = (v) => Math.min(1, (32 - Math.abs(v - 31.5)) / 14), a = ease(Math.max(0, f(i % 64))) * ease(Math.max(0, f(i >> 6))); im.data[i * 4 + 3] = 255 * a; } g.putImageData(im, 0, 0); }, 1);
-  const shM = instanced(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x14120e, { map: blob, opacity: 0.4 }), H + T.line.length + T.cars.length + MC.length);
+  const BLOB = soft ? 0.4 : 0.14, shM = instanced(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x14120e, { map: blob, opacity: BLOB }), H + T.line.length + T.cars.length + MC.length);
   shM.renderOrder = 3;
   const shade = (i, x, z, w, d) => shM.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(x, 0, z));
   T.line.forEach((t, i) => { const c = (t.a0 + t.a1) / 2, l = t.a1 - t.a0 + 0.6; t.axis === "x" ? shade(H + i, c, t.at, l, 1.7) : shade(H + i, t.at, c, 1.7, l); });
   const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [0, 0], silang: [0, 0], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan (ladle: ikut geraknya, di setMachines)
   MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z, w, d); });
+
+  // peta bayangan: salinan ringan semua benda (flask memakai geometri jauh, semua 176 setengah walau di luar layar), digambar ulang hanya bila ada yang bergerak
+  const teduhan = !soft && (() => {
+    const px = Math.min(4096, renderer.capabilities.maxTextureSize), rt = new T3.WebGLRenderTarget(px, Math.round((px * SB.d) / SB.w), { generateMipmaps: true, minFilter: 1008 }); // LinearMipmapLinear
+    rt.depthTexture = new T3.DepthTexture(rt.width, rt.height); rt.depthTexture.magFilter = rt.depthTexture.minFilter = 1006; rt.depthTexture.compareFunction = 515; // Linear, LessEqual
+    const sc = new T3.Scene(), cm = new T3.PerspectiveCamera(), mat = new T3.MeshBasicMaterial({ side: T3.DoubleSide }), ikut = [];
+    const kx = 2 / SB.w, kz = 2 / SB.d, ky = 2 / SB.h;
+    cm.projectionMatrix.set(kx, -kx * SB.ax, 0, -kx * SB.x - 1, 0, -kz * SB.az, kz, -kz * SB.z - 1, 0, -ky, 0, 1 + ky * SB.y0, 0, 0, 0, 1);
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = "void main() { gl_FragColor = vec4(vec3(1.0 - gl_FragCoord.z), 1.0); }"; };
+    const taruh = (m) => { m.frustumCulled = false; sc.add(m); return m; }, salin = (geo, im, n) => { const m = taruh(new T3.InstancedMesh(geo, mat, 0)); m.instanceMatrix = im; m.count = n; return m.instanceMatrix; };
+    scene.updateMatrixWorld();
+    for (const o of scene.children) if ([relM, body, gedungM, keretaM].includes(o.material) && o !== atas) { if (!o.isInstancedMesh) { ikut.push([taruh(new T3.Mesh(o.geometry, mat)), o]); } else if (!batches.some((b) => b.kinds.includes(o))) salin(o.geometry, o.instanceMatrix, o.count); }
+    for (const [o] of mov.values()) ikut.push([taruh(new T3.Mesh(o.geometry, mat)), o]);
+    for (const [m, o] of ikut) { m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld; }
+    const jauhG = putar(["far_steel", "far_plate"]), gerak = [[jauhG, copeM], [jauhG, dragM], [merge(["sand"]), sandM]].map(([g, b]) => salin(g, new T3.InstancedBufferAttribute(b.src, 16), b.n));
+    uBd.value = rt.depthTexture; uBh.value = rt.texture;
+    return { old: true, gambar() {
+      this.old = false; scene.updateMatrixWorld();
+      for (const [m, o] of ikut) m.visible = o.visible;
+      for (const a of gerak) a.needsUpdate = true;
+      renderer.info.autoReset = false; renderer.setRenderTarget(rt); renderer.render(sc, cm); renderer.setRenderTarget(null); renderer.info.autoReset = true; renderer.info.render.frame--; // hitungan frame dan draw call tetap milik gambar utama
+    } };
+  })();
 
   const pose8 = take(H * 8, Float64Array); // per setengah flask, isinya dijelaskan di lay() (src/pabrik.rs)
   const FULL = { cope: true, drag: true, dy: 0 }, NONE = { cope: false, drag: false, dy: 0 };
@@ -807,7 +856,7 @@ async function buildPabrik(host, layout, live, act) {
   };
   const upload = () => {
     [copeM, dragM].forEach((b, k) => rust.lay(pose8.byteOffset + k * TOTAL * 64, TOTAL, b.src.byteOffset, ...[sandM.src, topM.src, sideM.src, shM.instanceMatrix.array].map((a) => a.byteOffset + k * TOTAL * 64)));
-    for (const b of HALVES) b.old = true; shM.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = true;
+    for (const b of HALVES) b.old = true; shM.instanceMatrix.needsUpdate = cars.instanceMatrix.needsUpdate = true; if (teduhan) teduhan.old = true;
   };
 
   // ---------- warna status = 2D: NG tomat per setengah, Full out hijau, Out line oker; plat kuning ≥ 900, merah ≥ 1000 shoot
@@ -994,7 +1043,7 @@ async function buildPabrik(host, layout, live, act) {
 
   // ---------- blueprint: jam t memajukan bangunAt; kamera turun dari tampak atas ke sudut Semua, kecuali pengguna memutarnya sendiri
   let bp = null, kertas = null; // bp: { t, play, last, cam, asal }
-  const hiasan = [[jaring, 1], [liveM, 0.22], [namaM, 1], [shM, 0.4]], LB = lembar(GD), uKertas = { value: 0 }; // bahan tembus pandang tanpa tahap: muncul di ujung gelombang
+  const hiasan = [[jaring, 1], [liveM, 0.22], [namaM, 1], [shM, BLOB]], LB = lembar(GD), uKertas = { value: 0 }; // bahan tembus pandang tanpa tahap: muncul di ujung gelombang
   function buatKertas() {
     const kotak = new Map(), S = Math.min(50, renderer.capabilities.maxTextureSize / (LB.x1 - LB.x0));
     for (const p of MC) if (!["lamp", "core", "tunnel", "silang", "pouring"].includes(p.m)) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const nama of l) { // tapak = kotak pembatas bagian diam

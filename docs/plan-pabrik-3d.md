@@ -36,7 +36,7 @@ Menu baru, sejajar **Top view** dan **3D isometrik**: **Pabrik 3D** (sejak 2026-
 |---|---|---|
 | Draw call | ≤ 120 | Satu `InstancedMesh` untuk cope, satu untuk drag, satu untuk nomor; bagian diam tiap mesin digabung `fuse()` |
 | Segitiga | ≤ 200 ribu | Mesin pabrik 2–8 ribu segitiga; flask ±1,5 ribu × 176 lewat instancing |
-| Bayangan | Tanpa shadow map real-time | Lantai dengan AO dipanggang + bayangan blob (quad transparan) di bawah tiap flask/mesin, ikut instancing |
+| Bayangan | Tanpa shadow map real-time (sejak 2026-12-28 ada, lihat "Soft shadow") | Lantai dengan AO dipanggang + bayangan blob (quad transparan) di bawah tiap flask/mesin, ikut instancing |
 | Resolusi | `pixelRatio` 1, turun otomatis ke 0,75 bila frame > 22 ms selama 2 dtk | Skala dinamis |
 | Material | `MeshLambertMaterial` + warna per vertex | Lebih murah dari `MeshStandard` per piksel |
 | CPU per frame | < 4 ms | Update 176 matriks instance + node bergerak mesin; tanpa sentuh DOM di render loop |
@@ -347,3 +347,12 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 ## Pertanyaan terbuka
 
 - Line mana yang dituang ladle: **terjawab (pengguna 2026-12-26)**, line yang flasknya diam. Arah, satu mould per takt dari ujung Cooling, tetap seperti koreksi 2026-12-14.
+
+## Soft shadow (2026-12-28)
+
+- **Peta bayangan tampak atas** (`teduhan` di `src/pabrik3d.mjs`): tiap titik digeser searah lampu `SUN` sampai ke lantai, kedalamannya = tinggi benda, jadi petanya (lebar 4096) pas selebar gedung. Digambar ulang hanya bila ada benda bergerak; memutar kamera tidak.
+- **Tepi lembut** (`terang`): tinggi penghalang rata-rata dari mipmap menentukan lebar tepi (2,5–42 cm), lalu 16 sampel. Tajam di kaki benda, melebar makin jauh.
+- **Arah lampu** dipindah ke samping agak belakang, (24, 30, 10). Dengan arah lama (dari sisi kamera) semua bayangan jatuh di belakang benda dan tidak terlihat.
+- Bercak lantai lama tinggal pelengkap (0,4 → 0,14). **Tanpa GPU** peta bayangan tidak dipakai, bercak tetap 0,4.
+- Beban, Intel UHD 1440 × 810 skala 1,5, tanpa batas layar: sudut Semua 137 → 76 fps, dekat 130 → 74. Di layar 60 Hz tetap 60 (disentuh) dan 30 (ditinggal).
+- Bundel three.js dibuat ulang (0.187.0) dengan `WebGLRenderTarget` dan `DepthTexture`.

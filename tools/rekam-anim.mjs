@@ -1,5 +1,6 @@
 // Rekam popup animasi mesin jadi video, frame demi frame (hasil sama di komputer lambat sekalipun).
 //   node build.mjs && node tools/rekam-anim.mjs asset/3d/mould-mc.mp4      (MESIN=fclosing / pouringcup / drill / scutter / vcheck / csjig / pouring / tcar / barashi)
+//   BAGIAN=2/3 merekam sepertiga kedua saja: rekam bagian-bagiannya bersamaan, lalu sambung dengan ffmpeg -f concat -c copy
 //   node tools/rekam-anim.mjs folder/ 1.5 5 9        -> PNG pada detik itu saja, untuk cek cepat (LAYAR=1366x768: popup biasa di ukuran layar itu)
 //   node tools/rekam-anim.mjs fps                    -> beban popup di ukuran laptop (1440x810, skala 1,5), dengan suara
 // Butuh Chrome dan ffmpeg. CHROME=... bila Chrome tidak di lokasi standar.
@@ -81,8 +82,8 @@ try {
   } else {
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", FPS, "-i", "-", "-c:v", "libx264", "-crf", "21", "-preset", "slow", "-vf", "scale=out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
     const done = once(ff, "close");
-    const n = M.A.LOOP * FPS;
-    for (let i = 0; i < n; i++) {
+    const [ke, dari] = (process.env.BAGIAN ?? "1/1").split("/").map(Number), total = M.A.LOOP * FPS, n = Math.round(total * ke / dari);
+    for (let i = Math.round(total * (ke - 1) / dari); i < n; i++) {
       if (!ff.stdin.write(await shot(i / FPS, "jpeg"))) await once(ff.stdin, "drain");
       if (i % 120 === 0) console.log(`${i}/${n}`);
     }

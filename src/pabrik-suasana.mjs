@@ -14,16 +14,18 @@ export function gedung(D) {
   col("partisi", M + 1.0, R.T + 1.15, R.T + 4.75);           // antara daerah pouring dan moulding
   col("pagar", M + 1.0, R.T - 4.25, R.T - 1.25);
   row("rail", L + 8, M + 4, R.C + 1.3);                    // jalan orang di belakang Cooling
+  row("rail", L + 1.6, M - 1.6, R.A - 3.25);               // di belakang operator Line A
+  row("pagar", L + 3.6, L + 7.6, R.C + 1.7);               // sebelah mulut cooling tunnel
   col("rail", L - 1.15, R.A + 0.6, R.B - 0.6); col("rail", L - 1.15, R.B + 0.6, R.C - 0.6); // tepi kolong transfer car kiri
   for (const x of [-27, -20.5, 9, 27.5]) put("listrik", x, z1 - 0.45);
   put("silo", D.stations.find((s) => s.key === "mould").x - 0.6, z1 - 1.3);
   put("pipa", (x0 + x1) / 2, z1 - 0.1, { sx: x1 - x0 - 0.4 });
   for (const x of [-34, -9, 13, 31]) put("apar", x, z1 - 0.2);
-  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T - 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T - 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T - 1.85, 2.7], [L + 9, R.A - 2.3, 1.7], [L + 20, R.B - 2.2, 0.4]]) put("gunduk", x, z, { a });
+  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T - 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T - 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T - 1.85, 2.7], [L + 20, R.B - 2.2, 0.4]]) put("gunduk", x, z, { a });
   for (const [x, a] of [[-6, 0], [-4.2, 0.06], [-2.4, -0.04]]) put("bin", x, D.outline.z1 - 0.9, { a });
   const kipas = [-30.5, -16, 5.5, 18].map((x) => ({ x, y: 5.3, z: z1 - 0.3 }));
   for (const k of kipas) put("kipas", k.x, k.z + 0.1, { y: k.y });
-  const ducts = ["A", "B"].flatMap((r) => [L + 8, L + 20].map((x) => ({ x, z: R[r] + 1.38 })));
+  const ducts = ["A", "B"].flatMap((r) => [L + 8, L + 20].map((x) => ({ x, z: R[r] + 0.825 })));
   return { x0, x1, z0, z1, h, bays, items: out, kipas, ducts };
 }
 
@@ -189,10 +191,21 @@ export function lukisAtap(g, n) {
   g.fillStyle = "#dfe8e4"; g.fillRect(n * 0.42, 0, n * 0.12, n); g.fillStyle = "rgba(60,64,62,.7)"; for (let k = 0; k < 8; k++) g.fillRect(n * 0.42, (k * n) / 8, n * 0.12, n / 90);
 }
 // expanded metal: belah ketupat, transparan di antaranya
-export function lukisJaring(g, n) {
-  g.clearRect(0, 0, n, n); g.lineWidth = n * 0.1; g.strokeStyle = "#3b3a38"; g.beginPath();
+export function lukisJaring(g, n, kawat = "#3b3a38", kilat = "#8d8a82") {
+  g.clearRect(0, 0, n, n); g.lineWidth = n * 0.1; g.strokeStyle = kawat; g.beginPath();
   for (const s of [-1, 0, 1]) { g.moveTo(s * n, 0); g.lineTo((s + 1) * n, n); g.moveTo((s + 1) * n, 0); g.lineTo(s * n, n); }
-  g.stroke(); g.lineWidth = n * 0.03; g.strokeStyle = "#8d8a82"; g.stroke();
+  g.stroke(); g.lineWidth = n * 0.03; g.strokeStyle = kilat; g.stroke();
+}
+// tulisan di mesin, atlas n × n: 64 nomor kapur berlingkar (panel cover cooling), 10 nomor skirt smoke collector, papan suhu (foto coling-area-samping, pouring-line-a, atas-transfecar-a)
+export const TULIS = { kapur: (i) => [(i % 8) / 16, 1 - ((i >> 3) + 1) / 16, ((i % 8) + 1) / 16, 1 - (i >> 3) / 16], skirt: (i) => [0.5 + (i % 5) / 10, 1 - ((i / 5 | 0) + 1) / 16, 0.6 + (i % 5) / 10, 1 - (i / 5 | 0) / 16], papan: [0, 0, 0.75, 0.5] };
+export function lukisTulisan(g, n) {
+  const k = n / 16, r = acak(4), f = (px) => `700 ${px}px 'Segoe UI', system-ui, sans-serif`; g.clearRect(0, 0, n, n); g.textAlign = "center"; g.textBaseline = "middle";
+  g.strokeStyle = g.fillStyle = "rgba(250,249,244,.92)"; g.lineWidth = k * 0.05; g.font = f(k * 0.5);
+  for (let i = 0; i < 64; i++) { const x = ((i % 8) + 0.5) * k, y = ((i >> 3) + 0.5) * k; g.beginPath(); g.ellipse(x, y, k * 0.42, k * 0.4, r(), 0.2, 6.6); g.stroke(); g.fillText(i + 1, x, y + k * 0.03); }
+  g.fillStyle = "#2b2a28"; g.font = f(k * 0.72); for (let i = 0; i < 10; i++) g.fillText(String(i + 1).padStart(2, "0"), n / 2 + ((i % 5) + 0.5) * k * 1.6, ((i / 5 | 0) + 0.54) * k);
+  const w = 0.75 * n, y0 = n / 2; g.fillStyle = "#f6f3e8"; g.fillRect(0, y0, w, n / 2); g.fillStyle = "#c8281e"; g.fillRect(0, y0, w, n * 0.12);
+  g.fillStyle = "#fff"; g.font = f(n * 0.075); g.fillText("POINT PENTING", w / 2, y0 + n * 0.064); g.fillStyle = "#1c1b1a"; g.font = f(n * 0.05); g.fillText("TEMPERATUR AWAL POURING", w / 2, y0 + n * 0.17);
+  g.font = f(n * 0.078); g.fillText("FC   1405–1415 °C", w / 2, y0 + n * 0.28); g.fillText("FCD  1415–1435 °C", w / 2, y0 + n * 0.4);
 }
 // muka pasir cetakan (foto flask isi dan vc input), dua kotak n × n: kiri = punggung cope dengan bekas kaki squeeze dan pouring cup, kanan = rongga blok mesin dengan pin besi
 export const CUP = { x: -0.39, z: -0.26, r: 0.085 }; // pouring cup di cope tegak: sisi operator (-z), ujung hilir

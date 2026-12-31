@@ -15,7 +15,7 @@ import { vcPose } from "./anim-vcheck.mjs";
 import { CS, csPose } from "./anim-csjig.mjs";
 import { PO, poPose } from "./anim-pouring.mjs";
 import { KBR } from "./anim-barashi.mjs";
-import { gedung, heatOf, butir, MAX_ASAP, GRUNGE, LANTAI, CUP, lukisKotor, lukisAbu, lukisLantai, lukisDinding, lukisAtap, lukisJaring, lukisCetakan, lukisDenah, lembar } from "./pabrik-suasana.mjs";
+import { gedung, heatOf, butir, MAX_ASAP, GRUNGE, LANTAI, CUP, lukisKotor, lukisAbu, lukisLantai, lukisDinding, lukisAtap, lukisJaring, lukisTulisan, TULIS, lukisCetakan, lukisDenah, lembar } from "./pabrik-suasana.mjs";
 
 export const PITCH_M = 1.75;                 // jarak setengah flask di line atas (asset/3d/line.py PITCH)
 export const FLASK_M = { x: 1.56, z: 1.0 };  // tapak luar flask (line.py TOP_X × TOP_Y); sumbu panjang selalu searah X denah
@@ -294,8 +294,13 @@ export function machines(D) {
   for (const k of [0, 1, 2, 3]) put("core", at("csjig").x2, R.T, 0, "core" + k); // core di jig, yang dipasang takt ini, dan di drag T02, T01
   for (const r of ["A", "B"]) { // seluruh baris: hood + monorail 5 bay × 5 m antara rel kedua transfer car
     for (let i = 0; i < 5; i++) put("pbay", (L + 1.1 + M - 1.1) / 2 + (i - 2) * 5, R[r]);
-    put("ram", L, R[r], 0, "ram" + r);
+    put("ram", L, R[r], 0, "ram" + r); put("cage", L, R[r], 0, "cage" + r);
+    for (const x of [L + 1.1, M - 1.1]) put("ujung", x, R[r]);
+    put("cerobong", M - 1.1, R[r]);
   }
+  for (let i = 0; i < 5; i++) put("vent", (L + M) / 2 + (i - 2) * 5, R.A); // udara segar di belakang operator Line A
+  for (const i of [-1, 1]) put("blower", (L + M) / 2 + i * 5 + 0.8, R.A);
+  for (const id of ids("C", 31)) for (const m of ["cover", "tutup"]) put(m, D.slots[id].x, R.C); // cover cooling area: satu modul per flask
   put("silang", L, R.B); put("pouring", D.slots.A01.x + PO.xl, R.A, 0, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
   put("ram", L, R.C, 0, "ramC"); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
   return out;
@@ -351,7 +356,8 @@ export function sources(D, F, u, pose) {
   for (const [key, node] of [["pouringcup", "spindle"], ["drill", "spindle"]]) { const p = pose[key + "." + node]; if (p.y < HALF_H + 0.02) { add("pasir", at(key) + p.x, LINE_Y + HALF_H + 0.12, T + p.z, 1, { w: 0.7 }); add("debu", at(key) + p.x, LINE_Y + HALF_H, T + p.z, 0.5, { s: 0.5, w: 0.3 }); } }
   { const b = pose["scutter.blade"], v = Math.abs(b.z) < 0.55 && b.y < SC.cutZ + 0.01; if (v) { add("pasir", at("scutter"), LINE_Y + HALF_H, T + b.z, 1, { w: 2.6 }); add("debu", at("scutter"), LINE_Y + HALF_H, T + b.z, 0.5, { s: 0.6 }); } }
   { const { x, z } = D.slots.K05, on = keyAt([[0.83, 0], [0.86, 1], [0.94, 1], [1, 0]], u); add("debu", x, 0.5, z, on, { s: 1.3, w: 1.4 }); add("debu", x, 1.2, z, on, { s: 1.2 }); if (on > 0.3) add("pasir", x, LINE_Y - 0.1, z, 1, { w: 2.4 }); }
-  add("asap", D.cars.left.x + 1.95, LINE_Y + 1.8, D.rows.C + 0.55, 0.45, { s: 0.7 }); // cerobong cooling tunnel
+  add("asap", D.cars.left.x + 0.8, LINE_Y + 1.1, D.rows.C, 0.45, { s: 0.7 }); // mulut cooling tunnel
+  for (const r of ["A", "B"]) add("asap", D.cars.mid.x - 0.46, LINE_Y + 7.5, D.rows[r] + 0.525, r === F.pour.line && pose.stream ? 0.9 : 0.3, { s: 1.1 }); // cerobong smoke collector
   return out;
 }
 // transfer car kiri: deck di lift (≤ 0), lengan scissor dari jarak kedua sendinya (transfer_car.py CT, DECK_B, PIN_D; lengan 1,6 m)
@@ -368,8 +374,8 @@ export function stations(D) {
     const s = D.slots[byStation(D, key)], x = key === "fclosing" ? s.x : (s.x + s.x2) / 2;
     out.push({ key, name, tags: [[name, x, top, R.T]], view: [x, R.T, 205, 24, 13] });
   }
-  out.push({ key: "pouring", name: "Pouring", tags: ["A", "B"].map((r) => ["Pouring Line " + r, L + 14, 2.5, R[r] + 1.65, true]), // di punggung hood: di atasnya menutupi flask line di belakangnya
-     view: [L + 5, (R.A + R.B) / 2, 212, 30, 17] },
+  out.push({ key: "pouring", name: "Pouring", tags: ["A", "B"].map((r) => ["Pouring Line " + r, L + 14, 3.5, R[r] - 0.6]), // di muka header: tidak menutupi nomor flask line ini maupun line di belakangnya
+     view: [L + 5, (R.A + R.B) / 2, 212, 34, 19] },
     { key: "tcar", name: "Transfer car", tags: [["Transfer car", L, 0.8, (R.B + R.C) / 2 - 0.4]], view: [L + 1.5, 0.5, 215, 32, 18] },
     { key: "barashi", name: "Barashi", tags: [["Barashi", K.x, 4.3, K.z]], view: [K.x - 1.5, K.z, 148, 30, 16] });
   return out;
@@ -501,7 +507,7 @@ float terang(vec3 p, vec3 n) {
   nW = normalize(mat3(mW) * nW); vW = (mW * vec4(position, 1.0)).xyz;
   vec3 lit = (max(dot(nW, ${v3(SUN)}), 0.0) * ${v3(sunC)} + mix(${v3(gndC)}, ${v3(skyC)}, 0.5 * nW.y + 0.5)) * mix(0.6, 1.0, smoothstep(0.0, 1.0, vW.y));${soft ? "" : "\n  vSinar = sinar(nW);"}`;
   // Tahap blueprint: [warna kilat saat dibangun, tinggi potong (m) atau -tinggi jatuh]. Hanya dikompilasi (define BANGUN) selama blueprint dibuka.
-  const TAHAP = Object.fromEntries(Object.entries({ jalur: [0xf2b52e, 1.6], mesin: [0xf2462e, 5.4], flask: [0x3fa36c, -7], gedung: [0x5aa9e6, 9], tetap: [0xffffff, 99] }).map(([k, [c, h]]) => [k, { uBt: { value: 1 }, uBs: { value: [...new T3.Color(c).toArray(), h] } }]));
+  const TAHAP = Object.fromEntries(Object.entries({ jalur: [0xf2b52e, 1.6], mesin: [0xf2462e, 8.4], flask: [0x3fa36c, -7], gedung: [0x5aa9e6, 9], tetap: [0xffffff, 99] }).map(([k, [c, h]]) => [k, { uBt: { value: 1 }, uBs: { value: [...new T3.Color(c).toArray(), h] } }]));
   const uGel = { value: new T3.Vector3() }, lits = []; // gelombang material: x, z pusat (ladle), jari-jari
   const bangun3 = (sh, th) => {
     Object.assign(sh.uniforms, TAHAP[th], { uGel });
@@ -603,7 +609,7 @@ float terang(vec3 p, vec3 n) {
 
   // ---------- geometri: node glb digabung, warna per vertex; aT = 1 untuk baja flask yang boleh diwarnai status (ladle: nomor bahan)
   const N = (n) => { const o = gltf.scene.getObjectByName(n) ?? mesin.scene.getObjectByName(n) ?? jauh.scene.getObjectByName(n) ?? bangun.scene.getObjectByName(n); if (!o?.isMesh) throw new Error(`bagian ${n} tidak ada di glb`); return o; };
-  const KILAP = { chrome: 1, steel: 0.7, galv: 0.6, bronze: 0.6, cast: 0.3, dark: 0.3, black: 0.2, yellow: 0.25, orange: 0.25, blue: 0.25, red: 0.25, green: 0.2, cream: 0.18, ladle: 0.3, white: 0.2, screen: 0.8 }; // sisanya (pasir, beton, kain) tidak mengilap
+  const KILAP = { chrome: 1, steel: 0.7, galv: 0.6, bronze: 0.6, cast: 0.3, dark: 0.3, black: 0.2, yellow: 0.25, orange: 0.25, blue: 0.25, red: 0.25, green: 0.2, cream: 0.18, ladle: 0.3, white: 0.2, screen: 0.8, hood: 0.3, hangus: 0.1, rust: 0.2, olive: 0.2, marun: 0.25, lid: 0.5 }; // sisanya (pasir, beton, kain) tidak mengilap
   const BAHAN = { liner: 1, melt: 2, ladle: 3 };
   function merge(names, at = null) { // at: letak tiap node [x, y, z, putar y, skala x, cermin z] (bagian diam semua mesin jadi satu geometri)
     const ms = names.map(N), nv = ms.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
@@ -615,7 +621,7 @@ float terang(vec3 p, vec3 n) {
       if (at) { const [x, y, z, a = 0, sx = 1, mz = 1] = at[i], id = g.index.array; g.applyMatrix4(new T3.Matrix4().makeRotationY(a).scale(new T3.Vector3(sx, 1, mz)).setPosition(x, y, z));
         if (mz < 0) for (let k = 0; k < id.length; k += 3) [id[k], id[k + 1]] = [id[k + 1], id[k]]; } // cermin membalik arah segitiga
       pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3);
-      for (let k = v; k < v + n; k++) { m.material.color.toArray(col, k * 3); for (let q = 0; q < 3; q++) col[k * 3 + q] *= terang; aM[k] = KILAP[warna] ?? 0; aT[k] = /^(flask|far)_steel$/.test(m.name) ? 1 : m.name.startsWith("pouring_ladle_") ? BAHAN[m.material.name] ?? 0 : 0; }
+      for (let k = v; k < v + n; k++) { m.material.color.toArray(col, k * 3); for (let q = 0; q < 3; q++) col[k * 3 + q] *= terang; aM[k] = KILAP[warna] ?? 0; aT[k] = /^(flask|far)_steel$|_lid$/.test(m.name) ? 1 : m.name.startsWith("pouring_ladle_") ? BAHAN[m.material.name] ?? 0 : 0; }
       for (const k of g.index.array) idx.push(k + v);
       v += n;
     }
@@ -700,14 +706,15 @@ float terang(vec3 p, vec3 n) {
   const parts2 = (m) => { const out = []; bangun.scene.traverse((o) => { if (o.isMesh && o.name.startsWith(m + "_")) out.push(o.name); }); if (!out.length) throw new Error(`modul ${m} tidak ada di glb`); return out; };
   const MC = machines(D), parts = {}, mov = new Map(); // parts: modul → node → [nama bagian glb]
   mesin.scene.traverse((o) => { if (o.isMesh) { const [m, n] = o.name.split("_"); ((parts[m] ??= {})[n] ??= []).push(o.name); } });
-  const fixed = MC.flatMap((p) => Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z, 0, 1, p.mz]])));
+  const LEPAS = ["cover", "tutup"], MF = MC.filter((p) => !LEPAS.includes(p.m)), fixed = MF.flatMap((p) => // cover cooling digambar sendiri: berulang 31 kali, lid-nya bisa dibuka
+     Object.entries(parts[p.m]).filter(([n]) => /^s\d?$/.test(n)).flatMap(([, l]) => l.map((name) => [name, [p.x, LINE_Y + p.y, p.z, 0, 1, p.mz]])));
   const fixedM = add(new T3.Mesh(merge(fixed.map((f) => f[0]), fixed.map((f) => f[1])), body));
   // stasiun pemilik tiap bagian (untuk klik): panel dan lampu ikut mesin sebelumnya di daftar
-  const OWNER = { "rot-drill": "drill", "rot-csjig": "csjig", core: "csjig", pbay: "pouring", silang: "pouring", ram: "tcar", tunnel: null };
+  const OWNER = { "rot-drill": "drill", "rot-csjig": "csjig", core: "csjig", pbay: "pouring", silang: "pouring", ujung: "pouring", cerobong: "pouring", vent: "pouring", blower: "pouring", ram: "tcar", cage: "tcar", tunnel: null, cover: null, tutup: null };
   let lastKey = null;
   for (const p of MC) p.of = p.m === "panel" || p.m === "lamp" ? lastKey : (lastKey = p.id in OWNER ? OWNER[p.id] : p.m in OWNER ? OWNER[p.m] : p.m);
   const fixedOf = []; // [indeks akhir, stasiun]
-  for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const name of l) fixedOf.push([(fixedOf.at(-1)?.[0] ?? 0) + N(name).geometry.index.count, p.of]);
+  for (const p of MF) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const name of l) fixedOf.push([(fixedOf.at(-1)?.[0] ?? 0) + N(name).geometry.index.count, p.of]);
   const geoOf = {}, ladleM = ladleMat(), byId = new Map(MC.map((p) => [p.id, p]));
   for (const p of MC) for (const [n, l] of Object.entries(parts[p.m])) if (!/^s\d?$/.test(n)) {
     const k = p.m + "." + n, o = new T3.Mesh((geoOf[k] ??= merge(k === "tcar.deck" ? ["car_deck", ...l] : l, p.mz < 0 ? l.map(() => [0, 0, 0, 0, 1, -1]) : null)), p.m === "pouring" ? ladleM : moving);
@@ -736,10 +743,10 @@ float terang(vec3 p, vec3 n) {
   satu([...GD.items.flatMap((p) => modul(p.m, [p.x, p.y ?? 0, p.z, p.a ?? 0, p.sx ?? 1, -1])), ...GD.bays.flatMap((x) => [...modul("tiang_bawah", [x, 0, GD.z1 - 0.36]), ...modul("tiang_atas", [x, 0, GD.z1 - 0.36]), ...modul("tiang_bawah", [x, 0, GD.z0 + 0.36])])]);
   const mid = (GD.z0 + GD.z1) / 2, atas = satu([...GD.bays.flatMap((x) => [...modul("tiang_atas", [x, 0, GD.z0 + 0.36]), ...modul("atap", [x, 0, mid])]), ...modul("gording", [(GD.x0 + GD.x1) / 2, 0, mid, 0, GD.x1 - GD.x0]),
     ...GD.bays.slice(1).flatMap((x, i) => [-4.6, 4.6].flatMap((z) => modul("bay", [(x + GD.bays[i]) / 2, 0, mid + z]))), ...GD.ducts.flatMap((d) => modul("duct", [d.x, 0, d.z, 0, 1, -1]))]);
-  // quad tegak: [x, y bawah, z, lebar, tinggi, putar y, ulang u, ulang v]
+  // quad tegak: [x, y bawah, z, lebar, tinggi, putar y, ulang u, ulang v, condong (m, tepi atas ke arah muka)]
   function walls(list) {
     const g = quads(list.map(([, y, , w, h, , u, v]) => [0, y + h / 2, 0, w, h, "depan", [0, 0, u, v]])), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const [x, , z, , , a] = list[i >> 2], q = p.getX(i); p.setXYZ(i, x + q * Math.cos(a), p.getY(i), z - q * Math.sin(a)); g.attributes.normal.setXYZ(i, Math.sin(a), 0, Math.cos(a)); }
+    for (let i = 0; i < p.count; i++) { const [x, , z, , , a, , , c = 0] = list[i >> 2], q = p.getX(i), k = i % 4 > 1 ? c : 0; p.setXYZ(i, x + q * Math.cos(a) + k * Math.sin(a), p.getY(i), z - q * Math.sin(a) + k * Math.cos(a)); g.attributes.normal.setXYZ(i, Math.sin(a), 0, Math.cos(a)); }
     return g;
   }
   const lebar = GD.x1 - GD.x0, dalam = GD.z1 - GD.z0, bx = (GD.x0 + GD.x1) / 2, Q = Math.PI / 2, tinggi = 7.24, bentang = GD.bays.length - 1;
@@ -750,7 +757,11 @@ float terang(vec3 p, vec3 n) {
   }, tahap);
   add(new T3.Mesh(walls([[bx, 0, GD.z0, lebar, tinggi, 0, bentang, 1], [bx, 0, GD.z1, lebar, tinggi, Math.PI, bentang, 1], [GD.x0, 0, mid, dalam, tinggi, Q, 3, 1], [GD.x1, 0, mid, dalam, tinggi, -Q, 3, 1]]), kain("kain", ulang(canvasTex(512, 512, (g) => lukisDinding(g, 512, abu))), "gedung")));
   { const g = quads([[bx, 8.52, mid, lebar, dalam, "atas", [0, 0, bentang, 3]]]), i = g.index.array; [i[1], i[2], i[4], i[5]] = [i[2], i[1], i[5], i[4]]; add(new T3.Mesh(g, new T3.MeshBasicMaterial({ map: ulang(canvasTex(128, 128, (c) => lukisAtap(c, 128))) }))); } // menghadap ke bawah
-  const jaring = (() => { const p = GD.items.filter((p) => p.m === "pagar"), m = add(new T3.Mesh(walls(p.map((p) => [p.x, 0.12, p.z, 1.9 * (p.sx ?? 1), 1.95, p.a ?? 0, 19, 11])), new T3.MeshBasicMaterial({ map: ulang(canvasTex(64, 64, (g) => lukisJaring(g, 64))), transparent: true, depthWrite: false, side: T3.DoubleSide })), 5); m.material.color.setScalar(0.85); return m; })();
+  const jala = (list, ...warna) => { const m = add(new T3.Mesh(walls(list), new T3.MeshBasicMaterial({ map: ulang(canvasTex(64, 64, (g) => lukisJaring(g, 64, ...warna))), transparent: true, depthWrite: false, side: T3.DoubleSide })), 5); m.material.color.setScalar(0.85); return m; };
+  const jaring = jala([...GD.items.filter((p) => p.m === "pagar").map((p) => [p.x, 0.12, p.z, 1.9 * (p.sx ?? 1), 1.95, p.a ?? 0, 19, 11]), ...MC.filter((p) => p.m === "pbay").map((p) => [p.x, LINE_Y + 0.98, p.z + 0.62, 5, 0.8, 0, 40, 7, -0.46])]); // pagar, dan screen miring di dalam smoke collector
+  const jaringK = jala(MC.filter((p) => p.m === "cage").flatMap((p) => [-0.73, 0.73].map((z) => [p.x - 0.05, 0, p.z + z, 1.58, LINE_Y + 0.54, 0, 16, 12])), "#e0a812", "#ffe08a"); // cage di atas transfer car
+  { const TU = [["cover", (p, i) => [-0.43, 0.43].map((x, k) => [p.x + x, LINE_Y + 0.72, p.z - 0.8215, 0.36, 0.36, "belakang", TULIS.kapur(2 * i + k)])], ["pbay", (p, i) => [-1.25, 1.25].map((x, k) => [p.x + x, LINE_Y + 1.85, p.z - 0.0715, 0.64, 0.4, "belakang", TULIS.skirt(2 * (i % 5) + k)])], ["cage", (p) => [[p.x - 1.475, LINE_Y + 1.83, p.z + 0.384, 0.93, 0.6, "belakang", TULIS.papan]]]];
+    add(new T3.Mesh(quads(TU.flatMap(([m, f]) => MC.filter((p) => p.m === m).flatMap(f))), kain("tulisan", canvasTex(1024, 1024, (g) => lukisTulisan(g, 1024)), "mesin", "", { transparent: true, depthWrite: false })), 1); }
   const daunGeo = merge(["kipas_daun_galv"]), daun = GD.kipas.map((k) => { const m = add(new T3.Mesh(daunGeo, daunM)); m.position.set(k.x, k.y, k.z); return m; }); // kipas dinding
 
   // lantai dengan lubang kolong, sorotan line aktif, nama area di lantai (nama stasiun: label melayang)
@@ -807,13 +818,27 @@ float terang(vec3 p, vec3 n) {
   const plates = (list, far = null, px) => batch(quads(list), far && quads(far), noMat, H, { aNo: [noOf, 1], aPlate: [plate, 3] }, { px });
   // dari dekat plat mengecil di pojok supaya cetakan pasirnya terlihat; dari jauh besar supaya nomor terbaca
   const topM = plates([[-0.3, HALF_H + 0.006, 0.25, 0.34, 0.24, "balik"]], [[0, HALF_H + 0.006, 0, 0.8, 0.56, "balik"]], 95), sideM = plates([[-0.33, 0.139, 0.4695, 0.4, 0.2, "depan"], [0.33, 0.139, -0.4695, 0.4, 0.2, "belakang"]]);
+  // cover cooling area: badan (panel samping) tetap, lid bisa dibuka. Lid merah = flask NG di bawahnya, platnya = nomor flask di bawahnya
+  const CV = MC.filter((p) => p.m === "cover"), cvTint = take(CV.length * 3).fill(1), cvPlate = take(CV.length * 3).fill(1), cvNo = take(CV.length), cermin1 = (m, n) => { const l = parts[m][n].concat(n === "s2" ? parts[m].s : []); return merge(l, l.map(() => [0, 0, 0, 0, 1, -1])); };
+  const lidM = surface("lid", false, "mesin", "vColor.rgb *= mix(vec3(1.0), aTint, aT);", "attribute float aT; attribute vec3 aTint;"), R17 = { r: 1.7 };
+  const coverB = batch(cermin1("cover", "s2"), cermin1("cover", "s"), body, CV.length, {}, R17), lidB = batch(cermin1("tutup", "s2"), cermin1("tutup", "s"), lidM, CV.length, { aTint: [cvTint, 3] }, R17);
+  // nomor di separuh belakang lid: dari sudut Semua separuh depannya tertutup platform Line B
+  const lidNo = batch(quads([[0, 1.106, 0.36, 0.62, 0.5, "balik"]]), null, noMat, CV.length, { aNo: [cvNo, 1], aPlate: [cvPlate, 3] }, R17);
+  CV.forEach((p, i) => { for (const b of [coverB, lidB, lidNo]) M4.makeTranslation(p.x, LINE_Y, p.z).toArray(b.src, i * 16); });
+  let lidBuka = false;
+  function bukaLid(on) {
+    lidBuka = on;
+    for (const b of [lidB, lidNo]) { b.n = on ? 0 : CV.length; b.old = true; }
+    if (teduhan) teduhan.old = true;
+    $$("[data-lid]").setAttribute("aria-pressed", String(on)); kick();
+  }
   // bayangan blob di lantai: setengah flask, jalur, kereta. Dengan peta bayangan hanya pelengkap: gelap di sekeliling kaki benda
   const blob = canvasTex(64, 64, (g) => { const im = g.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const f = (v) => Math.min(1, (32 - Math.abs(v - 31.5)) / 14), a = ease(Math.max(0, f(i % 64))) * ease(Math.max(0, f(i >> 6))); im.data[i * 4 + 3] = 255 * a; } g.putImageData(im, 0, 0); }, 1);
   const BLOB = soft ? 0.4 : 0.14, shM = instanced(quads([[0, 0.016, 0, 1, 1, "atas"]]), flat(0x14120e, { map: blob, opacity: BLOB }), H + T.line.length + T.cars.length + MC.length);
   shM.renderOrder = 3;
   const shade = (i, x, z, w, d) => shM.setMatrixAt(i, M4.makeScale(w, 1, d).setPosition(x, 0, z));
   T.line.forEach((t, i) => { const c = (t.a0 + t.a1) / 2, l = t.a1 - t.a0 + 0.6; t.axis === "x" ? shade(H + i, c, t.at, l, 1.7) : shade(H + i, t.at, c, 1.7, l); });
-  const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [0, 0], silang: [0, 0], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan (ladle: ikut geraknya, di setMachines)
+  const FOOT = { mould: [3.4, 2.8], panel: [0.9, 0.6], pbay: [0, 0], lamp: [0, 0], pouring: [0, 0], silang: [0, 0], ram: [0, 0], tunnel: [0, 0], tcar: [0, 0], cover: [1.75, 2], tutup: [0, 0], cage: [0, 0], ujung: [0, 0], cerobong: [0, 0], vent: [5.2, 1.2], blower: [0, 0], rot: [2, 2.4], barashi: [2.4, 2] }; // lebar × dalam bayangan (ladle: ikut geraknya, di setMachines)
   MC.forEach((p, i) => { const [w, d] = FOOT[p.m] ?? [2.6, 2.5]; shade(H + T.line.length + T.cars.length + i, p.x, p.z, w, d); });
 
   // peta bayangan: salinan ringan semua benda (flask memakai geometri jauh, semua 176 setengah walau di luar layar), digambar ulang hanya bila ada yang bergerak
@@ -824,17 +849,19 @@ float terang(vec3 p, vec3 n) {
     const kx = 2 / SB.w, kz = 2 / SB.d, ky = 2 / SB.h;
     cm.projectionMatrix.set(kx, -kx * SB.ax, 0, -kx * SB.x - 1, 0, -kz * SB.az, kz, -kz * SB.z - 1, 0, -ky, 0, 1 + ky * SB.y0, 0, 0, 0, 1);
     mat.onBeforeCompile = (sh) => { sh.fragmentShader = "void main() { gl_FragColor = vec4(vec3(1.0 - gl_FragCoord.z), 1.0); }"; };
-    const taruh = (m) => { m.frustumCulled = false; sc.add(m); return m; }, salin = (geo, im, n) => { const m = taruh(new T3.InstancedMesh(geo, mat, 0)); m.instanceMatrix = im; m.count = n; return m.instanceMatrix; };
+    const taruh = (m) => { m.frustumCulled = false; sc.add(m); return m; }, salin = (geo, im, n) => { const m = taruh(new T3.InstancedMesh(geo, mat, 0)); m.instanceMatrix = im; m.count = n; if (geo === lidB.kinds[1].geometry) lidS = m; return m.instanceMatrix; };
+    let lidS;
     scene.updateMatrixWorld();
     for (const o of scene.children) if ([relM, body, gedungM, keretaM].includes(o.material) && o !== atas) { if (!o.isInstancedMesh) { ikut.push([taruh(new T3.Mesh(o.geometry, mat)), o]); } else if (!batches.some((b) => b.kinds.includes(o))) salin(o.geometry, o.instanceMatrix, o.count); }
     for (const [o] of mov.values()) ikut.push([taruh(new T3.Mesh(o.geometry, mat)), o]);
     for (const [m, o] of ikut) { m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld; }
-    const jauhG = putar(["far_steel", "far_plate"]), gerak = [[jauhG, copeM], [jauhG, dragM], [merge(["sand"]), sandM]].map(([g, b]) => salin(g, new T3.InstancedBufferAttribute(b.src, 16), b.n));
+    const jauhG = putar(["far_steel", "far_plate"]), gerak = [[jauhG, copeM], [jauhG, dragM], [merge(["sand"]), sandM], [coverB.kinds[1].geometry, coverB], [lidB.kinds[1].geometry, lidB]].map(([g, b]) => salin(g, new T3.InstancedBufferAttribute(b.src, 16), b.n));
     uBd.value = rt.depthTexture; uBh.value = rt.texture;
     return { old: true, gambar() {
       this.old = false; scene.updateMatrixWorld();
       for (const [m, o] of ikut) m.visible = o.visible;
       for (const a of gerak) a.needsUpdate = true;
+      lidS.visible = !lidBuka;
       renderer.info.autoReset = false; renderer.setRenderTarget(rt); renderer.render(sc, cm); renderer.setRenderTarget(null); renderer.info.autoReset = true; renderer.info.render.frame--; // hitungan frame dan draw call tetap milik gambar utama
     } };
   })();
@@ -862,6 +889,19 @@ float terang(vec3 p, vec3 n) {
   // ---------- warna status = 2D: NG tomat per setengah, Full out hijau, Out line oker; plat kuning ≥ 900, merah ≥ 1000 shoot
   const lin = (hex) => new T3.Color(hex).toArray(), rel = (hex) => lin(hex).map((v, k) => v / STEEL[k]);
   const TINT = { ng: rel(0xf2462e), F: rel(0xcbe0cb), O: rel(0xf4dba6), in: [1, 1, 1] }, PLATE = { warn: lin(0xfcd34d), max: lin(0xf87171), null: [1, 1, 1] };
+  // lid menampilkan flask yang sedang ada di bawahnya: sebelum didorong pusher isi slot masih yang lama
+  let lidDi = null;
+  function isiLid(u) {
+    const lama = u < (U.cool[0] + U.cool[1]) / 2;
+    if (lidDi === lama) return;
+    lidDi = lama;
+    CV.forEach((_, i) => {
+      const id = "C" + String(i + 1).padStart(2, "0"), no = (lama && flow.moves.find((m) => m.from === id)?.no) || flow.next.slots[id], j = no - 1;
+      if (no == null) return;
+      const ng = condOf(shown, no); cvTint.set(ng.cope === "NG" || ng.drag === "NG" ? TINT.ng : TINT.in, i * 3); cvPlate.set(plate.subarray(j * 3, j * 3 + 3), i * 3); cvNo[i] = noOf[j];
+    });
+    lidB.old = lidNo.old = true;
+  }
   let panas = []; // flask yang masih menyala: [nomor, panas]
   function paint({ state, shots }) {
     const slot = new Map(Object.entries(state.slots).map(([id, no]) => [no, id]));
@@ -873,6 +913,7 @@ float terang(vec3 p, vec3 n) {
       hot[no - 1] = empty.has(no) ? 0 : heatOf(state, id);
       noOf[no - 1] = noOf[no - 1 + TOTAL] = no - 1 + (empty.has(no) ? 90 : 0);
     }
+    lidDi = null;
     panas = Array.from({ length: TOTAL }, (_, i) => i + 1).filter((no) => hot[no - 1] > 0.05);
     for (const b of HALVES) b.old = true;
   }
@@ -910,6 +951,7 @@ float terang(vec3 p, vec3 n) {
       if (same && !still.matches) {
         const a = spotOf(prev), b = spotOf(g.state), moved = [...b].filter(([no, id]) => a.get(no) !== id);
         if (moved.length <= 4) hop = { t0: performance.now(), list: moved.map(([no, id]) => ({ no, from: pos.get(no), at: id[0] === "O" ? [0, 0.55] : [0.45, 1] })) }; // yang keluar dulu, lalu penggantinya
+        if (moved.some(([no, id]) => id[0] === "C" || a.get(no)?.[0] === "C")) bukaLid(true); // flask cooling hanya bisa diangkat kalau lid terbuka
       }
       flow = { ...(next ?? flowOf(D, unstep(g.state), g.state)), u: same ? flow.u : g.run && !still.matches ? 0 : 1 };
       liveM.position.z = D.rows[g.state.active];
@@ -920,6 +962,7 @@ float terang(vec3 p, vec3 n) {
     drawFlow(held ?? flow.u); kick();
   }
   function drawFlow(u) {
+    isiLid(u);
     for (const m of flow.moves) setFlask(m.no, moveAt(m, u), sandAt(D, m, u));
     if (hop) {
       const k = (performance.now() - hop.t0) / HOP.ms;
@@ -939,7 +982,7 @@ float terang(vec3 p, vec3 n) {
   const controls = new T3.OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 4, maxPolarAngle: 1.5, screenSpacePanning: false });
   const xs = (ids) => { const v = ids.flatMap((id) => [D.slots[id].x, D.slots[id].x2 ?? D.slots[id].x]); return [Math.min(...v) - 1.2, Math.max(...v) + 1.2]; };
-  const CAM = { all: [[-W + 3, W - 3], [z0, z1 - 2.6], 186, 46], pour: [[D.cars.left.x - 1, D.cars.mid.x + 1], [D.rows.A - 0.8, D.rows.B + 0.8], 204, 34], top: [xs(["T01", "T11"]), [D.rows.T - 0.8, D.rows.T + 0.8], 204, 30],
+  const CAM = { all: [[-W + 3, W - 3], [z0, z1 - 2.6], 186, 54], pour: [[D.cars.left.x - 1, D.cars.mid.x + 1], [D.rows.A - 0.8, D.rows.B + 0.8], 204, 52], top: [xs(["T01", "T11"]), [D.rows.T - 0.8, D.rows.T + 0.8], 204, 30],
     cool: [xs(["C01", "C31"]), [D.rows.C - 0.8, D.rows.C + 0.8], 190, 60], st70: [xs(["R01", "R06"]), [D.rows.T - 2.5, D.slots.F01.z + 0.8], 204, 38] };
   let camName = "all", fly = null;
   function viewOf([[xa, xb], [za, zb], az, el]) {
@@ -1043,10 +1086,10 @@ float terang(vec3 p, vec3 n) {
 
   // ---------- blueprint: jam t memajukan bangunAt; kamera turun dari tampak atas ke sudut Semua, kecuali pengguna memutarnya sendiri
   let bp = null, kertas = null; // bp: { t, play, last, cam, asal }
-  const hiasan = [[jaring, 1], [liveM, 0.22], [namaM, 1], [shM, BLOB]], LB = lembar(GD), uKertas = { value: 0 }; // bahan tembus pandang tanpa tahap: muncul di ujung gelombang
+  const hiasan = [[jaring, 1], [jaringK, 1], [liveM, 0.22], [namaM, 1], [shM, BLOB]], LB = lembar(GD), uKertas = { value: 0 }; // bahan tembus pandang tanpa tahap: muncul di ujung gelombang
   function buatKertas() {
     const kotak = new Map(), S = Math.min(50, renderer.capabilities.maxTextureSize / (LB.x1 - LB.x0));
-    for (const p of MC) if (!["lamp", "core", "tunnel", "silang", "pouring"].includes(p.m)) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const nama of l) { // tapak = kotak pembatas bagian diam
+    for (const p of MC) if (!["lamp", "core", "tunnel", "silang", "pouring", "cover", "tutup", "cage", "ujung", "cerobong", "blower"].includes(p.m)) for (const [n, l] of Object.entries(parts[p.m])) if (/^s\d?$/.test(n)) for (const nama of l) { // tapak = kotak pembatas bagian diam
       const m = N(nama), b = kotak.get(p) ?? { x0: 99, x1: -99, z0: 99, z1: -99, tipis: ["panel", "pbay", "ram", "rot"].includes(p.m) }; m.updateMatrix(); m.geometry.computeBoundingBox();
       for (const v of [m.geometry.boundingBox.min, m.geometry.boundingBox.max]) { V.copy(v).applyMatrix4(m.matrix); const x = p.x + V.x, z = p.z + p.mz * V.z; Object.assign(b, { x0: Math.min(b.x0, x), x1: Math.max(b.x1, x), z0: Math.min(b.z0, z), z1: Math.max(b.z1, z) }); }
       kotak.set(p, b);
@@ -1114,6 +1157,7 @@ float kisi(vec2 p, float lebar) { vec2 w = fwidth(p), g = abs(fract(p - 0.5) - 0
     else if (k === "putar") { bp.play = !bp.play; bp.last = performance.now(); if (bp.play && bp.t >= BP.akhir - 0.05) bp.t = BP.balik; }
     if (k) { hud(); kick(); }
   });
+  $$("[data-lid]").addEventListener("click", () => bukaLid(!lidBuka));
   $$('[data-biru="geser"]').max = BP.akhir;
   $$('[data-biru="geser"]').addEventListener("input", (e) => { bp.play = false; bp.t = +e.target.value; hud(); kick(); });
 
@@ -1170,11 +1214,11 @@ float kisi(vec2 p, float lebar) { vec2 w = fwidth(p), g = abs(fract(p - 0.5) - 0
   }
   new ResizeObserver(([e]) => resize(e.contentRect.width, e.contentRect.height)).observe(host);
   // dipakai tools/pabrik.mjs untuk gambar dan ukuran beban
-  host.pabrik = { D, pos, cam, camera, controls, scene, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio, soft }), flowing: () => ticking(), simulate: (on) => { simOn = on; sim = null; sync(); }, pick, toScreen, blueprint: (t) => bukaBiru(t, false), hopping: () => !!hop, hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); render(); },
+  host.pabrik = { D, pos, cam, camera, controls, scene, renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frame: renderer.info.render.frame, ratio, soft }), flowing: () => ticking(), simulate: (on) => { simOn = on; sim = null; sync(); }, pick, toScreen, lid: bukaLid, lidNo: () => Array.from(cvNo, (n) => (n % 90) + 1), blueprint: (t) => bukaBiru(t, false), hopping: () => !!hop, hold: (u) => { held = u; drawFlow(held ?? flow.u); kick(); }, draw: () => { drawFlow(held ?? 0.4); render(); },
     orbit: (az, el, dist, x = 0, z = 0) => { fly = null; camName = null; const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; controls.target.set(x, 0.6, z); camera.position.set(x + dist * Math.sin(a) * Math.cos(e), 0.6 + dist * Math.sin(e), z + dist * Math.cos(a) * Math.cos(e)); controls.update(); } };
   return {
     start() { if (sim) sim.t0 = performance.now(); running = true; resize(host.clientWidth, host.clientHeight); sync(); clearInterval(poll); hud(); poll = setInterval(() => { if (!busy()) simStep(); hud(); if (mouse && !busy()) hoverOld = true; if (ticking() || hoverOld) kick(); }, 250); }, // line jalan lagi sesudah berhenti
     stop() { tutupBiru(); running = false; shown = null; cancelAnimationFrame(raf); raf = 0; clearInterval(poll); },
-    sync, cam(name) { endTour(); if (bp) bp.cam = false; cam(name); },
+    sync, cam(name) { endTour(); if (bp) bp.cam = false; if (name === "cool") bukaLid(true); cam(name); },
   };
 }

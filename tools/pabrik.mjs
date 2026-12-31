@@ -98,6 +98,10 @@ try {
       await click(p); const h = await js(`document.querySelector("#dlg-flask h2").textContent`);
       ok((await open()) === "dlg-flask" && h === `Flask ${String(no).padStart(2, "0")}` && tip.startsWith(h), `klik flask ${no} di ${slot}: ${h}; keterangan "${tip}"`); await key("Escape");
     }
+    // lid cooling: tombol membuka dan menutup; sudut Cooling membukanya sendiri
+    { const lid = () => js(`document.querySelector("[data-lid]").getAttribute("aria-pressed")`), a = [await lid()]; await click(await box("[data-lid]")); a.push(await lid()); await click(await box("[data-lid]")); a.push(await lid()); await js(`document.querySelector('button[data-cam="cool"]').click()`); await wait(900); a.push(await lid()); await shot("lid"); await js(`document.querySelector('button[data-cam="all"]').click()`); await wait(900);
+      ok(a.join() === "false,true,false,true", "tombol lid cooling: " + a.join()); }
+    { const beda = await js(`(() => { const p = ${P}, out = []; for (const u of [0, 0.4, 0.75, 0.9, 1]) { p.hold(u); p.lidNo().forEach((no, i) => { const s = p.D.slots["C" + String(i + 1).padStart(2, "0")], q = p.pos.get(no).drag; if (Math.hypot(q.x - s.x, q.z - s.z) > 0.01) out.push("u " + u + " C" + (i + 1) + ": " + no); }); } p.hold(null); return out.join(", "); })()`); ok(!beda, "nomor di lid = flask di bawahnya sepanjang takt" + (beda && ": " + beda)); }
     // mesin: tiap label, dan badan mesin (Mould M/C, hood pouring, kolom Barashi)
     const seen = [];
     for (let i = 0; i < n; i++) { const on = await js(`(() => { const b = document.querySelectorAll(".pb-tags button")[${i}]; return b.style.visibility !== "hidden" && (b.focus(), true); })()`); if (!on) continue; await key("Enter"); seen.push(await open()); await key("Escape"); await wait(50); }
@@ -161,13 +165,13 @@ try {
     console.log("awal:", await cocok());
     if (process.env.BAGIAN !== "jalan") {
     await js(`state = { ...state, cond: { ...state.cond, [state.slots.A08]: { cope: "NG" }, [state.slots.C20]: "NG", [state.slots.T04]: { drag: "NG" } }, kosong: [state.slots.B05, state.slots.B06] }; render(); ${P}.cam("all", false)`);
-    // warna status dari piksel: flens tiap flask Cooling merah bila dan hanya bila cope-nya NG, juga pada geometri jauh (C01 tertutup tunnel)
-    const warna = () => js(`(() => { const p = ${P}, g = p.renderer.getContext(), b = new Uint8Array(4), k = g.drawingBufferWidth / g.canvas.clientWidth, bad = []; let n = 0, ng = 0; const uap = p.scene.children.filter((o) => o.isPoints); uap.forEach((o) => (o.visible = false)); p.draw(); /* uap flask panas memucatkan piksel */
-      for (let i = 2; i <= 31; i++) { const no = state.slots["C" + String(i).padStart(2, "0")], q = p.pos.get(no).cope, [x, y] = p.toScreen(q.x - 0.65, q.y + 0.297, q.z + 0.3); if (x < 0 || y < 0 || x > g.canvas.clientWidth || y > g.canvas.clientHeight) continue;
+    // warna status dari piksel: flens tiap flask Cooling merah bila dan hanya bila cope-nya NG, juga pada geometri jauh (C01 tertutup tunnel). Lid terpasang: lid-nya yang merah
+    const warna = (lid) => js(`(() => { const p = ${P}; p.lid(${!lid}); const g = p.renderer.getContext(), b = new Uint8Array(4), k = g.drawingBufferWidth / g.canvas.clientWidth, bad = []; let n = 0, ng = 0; const uap = p.scene.children.filter((o) => o.isPoints); uap.forEach((o) => (o.visible = false)); p.draw(); /* uap flask panas memucatkan piksel */
+      for (let i = 2; i <= 31; i++) { const no = state.slots["C" + String(i).padStart(2, "0")], q = p.pos.get(no).cope, [x, y] = p.toScreen(q.x - 0.65, ${lid ? 1.8 : 1.297}, q.z + 0.3); if (x < 0 || y < 0 || x > g.canvas.clientWidth || y > g.canvas.clientHeight) continue;
         g.readPixels(Math.round(x * k), g.drawingBufferHeight - Math.round(y * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); n++; const merah = b[0] > 1.8 * b[1], harus = condOf(state, no).cope === "NG"; ng += harus; if (merah !== harus) bad.push(no + " " + [...b]); }
       uap.forEach((o) => (o.visible = true)); return n + " flask, " + ng + " NG" + (bad.length ? " SALAH WARNA " + bad.join("; ") : ", warna benar"); })()`);
-    console.log("warna dari jauh:", await warna()); await shot("semua");
-    await js(`${P}.orbit(180, 45, 14, ${P}.D.slots.C20.x, 2)`); console.log("warna dari dekat:", await warna());
+    console.log("warna dari jauh:", await warna()); await shot("semua-lid-buka"); console.log("warna lid dari jauh:", await warna(true)); await shot("semua");
+    await js(`${P}.orbit(180, 45, 14, ${P}.D.slots.C20.x, 2)`); console.log("warna lid dari dekat:", await warna(true)); console.log("warna dari dekat:", await warna());
     for (const c of ["pour", "top", "cool", "st70"]) { await js(`${P}.cam("${c}", false)`); await shot(c); }
     await js(`${P}.orbit(205, 28, 13, 8, -4)`); await shot("dekat");
     await js(`${STEP} ${P}.orbit(220, 35, 26, -4, -2)`);

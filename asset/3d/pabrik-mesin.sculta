@@ -140,12 +140,62 @@ fclosing_lift_orange = orange(union([az(0,0.78,0.86,0.15,0.118,10), az(0,-0.86,-
 fclosing_jaw0_chrome = chrome(az(0,0.6,0.74,0.15,0.03,6))
 fclosing_jaw1_chrome = chrome(az(0,-0.74,-0.6,0.15,0.03,6))
 
-# ---------- Pouring (pouring.py): bay 5 m hood + monorail, diulang sepanjang line; ladle di chain hoist (origin = sumbu trunnion)
+# warna dari foto lapangan 2026-12-29: pelat hood abu krem, sisi dalam hangus, railing oranye berkarat, dinding belakang bergaris merah
+def hood(p)=p|mat("hood", color=(0.70,0.69,0.66), roughness=0.6)
+def hangus(p)=p|mat("hangus", color=(0.33,0.27,0.24), roughness=0.8)
+def rust(p)=p|mat("rust", color=(0.80,0.47,0.20), roughness=0.6)
+def olive(p)=p|mat("olive", color=(0.47,0.50,0.43), roughness=0.6)
+def marun(p)=p|mat("marun", color=(0.62,0.17,0.19), roughness=0.5)
+def lampu(p)=p|mat("lampu", color=(1,0.98,0.92), roughness=1)
+# ex: penampang [(-z, h), ...] ditarik di sumbu x dari x0 ke x1
+def ex(pts,x0,x1)=extrude2d(pts,x0,x1) | rot(90,0,90)
+
+# ---------- Pouring (pouring.py + foto pouring-line-a, -a2, -a belakang): bay 5 m smoke collector + monorail, diulang sepanjang line; ladle di chain hoist (origin = sumbu trunnion)
 # Tiang monorail di z = 1,37 (model popup 1,0): di pabrik ladle berjalan sepanjang line, tiang tidak boleh di jalurnya.
-pbay_s_dark = dark(extrude2d([(0.39,1.0),(1.3,2.35),(1.268,2.372),(0.358,1.022)],-2.5,2.5) | rot(90,0,90))
-pbay_s2_dark = dark(union([q(-2.5,2.5,-1.5,-1.27,2.36,2.4), q(-2.5,2.5,-1.5,-1.46,0.3,2.35), q(-2.5,2.5,-0.4,-0.38,0.76,0.99)]))
-pbay_s_cream = cream(union([q(-2.3,-2.2,-1.45,-1.35,-0.7,2.35), q(2.2,2.3,-1.45,-1.35,-0.7,2.35), q(-0.08,0.08,1.29,1.45,-0.7,3.56), q(-0.06,0.06,0.72,1.28,3.5,3.56)]))
+# Urut dari bawah: skirt berpenopang miring dan screen miring di belakang flask, neck berflens (2 per bay), header duct berusuk. Puncak header
+# 3,5 (4,2 m dari lantai, di lapangan lebih tinggi): lebih dari itu header menutupi flask line di belakangnya dari sudut Semua.
+pbay_s_hood = hood(union([q(-2.5,2.5,0.03,0.07,1.6,2.1), q(-2.5,2.5,-1.46,0.03,2.06,2.1), q(-1.95,-0.55,-1.15,-0.15,2.1,2.7), q(0.55,1.95,-1.15,-0.15,2.1,2.7), q(-2.5,2.5,-1.35,0.3,2.7,3.5)]))
+pbay_s2_hood = hood(union([q(-2.03,-0.47,-1.23,-0.07,2.33,2.37), q(0.47,2.03,-1.23,-0.07,2.33,2.37), q(-2.5,2.5,0.3,0.38,3.08,3.1), q(-2.5,2.5,0.3,0.38,2.7,2.72), q(-2.5,2.5,0.3,0.38,3.48,3.5), q(-2.5,-2.46,0.3,0.38,2.72,3.48), q(-0.02,0.02,0.3,0.38,2.72,3.48), q(-2.5,-2.46,-1.35,0.38,3.5,3.55), q(-0.02,0.02,-1.35,0.38,3.5,3.55), q(-1.52,-1.48,-0.15,-0.08,2.1,2.7), q(-1.02,-0.98,-0.15,-0.08,2.1,2.7), q(0.98,1.02,-0.15,-0.08,2.1,2.7), q(1.48,1.52,-0.15,-0.08,2.1,2.7)]))
 pbay_s_steel = steel(union([q(-2.5,2.5,0.72,0.9,3.3,3.32), q(-2.5,2.5,0.8,0.816,3.32,3.48), q(-2.5,2.5,0.72,0.9,3.48,3.5)]))
+pbay_s2_steel = steel(union([union([q(-1.87+2.5*j+0.3*i,-1.83+2.5*j+0.3*i,-0.11,-0.075,2.37,2.4) for i in range(5)]) for j in range(2)]))
+# sisi dalam: pelat miring, dinding bawah, dan penopang miring di tiap 2,5 m
+_sekat = [(-0.05,1.6),(0.45,1.0),(0.45,0.68),(0.7,0.68),(0.7,1.0),(0.22,1.78),(-0.05,1.78)]
+pbay_s_hangus = hangus(union([ex([(0.2,1.8),(0.68,1.02),(0.68,0.3),(0.72,0.3),(0.72,1.03),(0.24,1.82)],-2.5,2.5), ex(_sekat,-2.5,-2.45), ex(_sekat,-0.025,0.025)]))
+pbay_s2_hangus = hangus(union([q(-2.45,-0.025,-0.12,-0.08,1.3,1.34), q(0.025,2.5,-0.12,-0.08,1.3,1.34)]))
+# penutup depan di bawah flask, sisi operator
+pbay_s3_hood = hood(union([q(-2.48,-0.85,0.56,0.6,-0.62,-0.1), q(-0.82,0.81,0.56,0.6,-0.62,-0.1), q(0.84,2.47,0.56,0.6,-0.62,-0.1)]))
+pbay_s_green = green(q(-2.5,2.5,0.6,0.608,-0.44,-0.32))
+pbay_s_marun = marun(union([q(-2.5,2.5,0.6,0.608,-0.6,-0.47), q(-2.5,2.5,-1.53,-1.5,1.84,2.1), q(-2.5,2.5,-1.53,-1.5,0.0,0.22)]))
+# dinding belakang: pelat hijau abu bergaris merah, dua vent box berkisi, tiang krem, lampu di bawah platform
+pbay_s_olive = olive(union([q(-2.5,2.5,-1.5,-1.46,0.0,2.1), q(-1.7,-1.15,-1.8,-1.53,0.75,1.4), q(0.8,1.35,-1.8,-1.53,0.75,1.4), q(-0.3,0.05,-1.47,-1.35,2.75,3.12)]))
+pbay_s_cream = cream(union([q(-2.3,-2.14,-1.72,-1.56,-0.7,1.94), q(0.2,0.36,-1.72,-1.56,-0.7,1.94), q(-0.08,0.08,1.29,1.45,-0.7,3.56), q(-0.06,0.06,0.72,1.28,3.5,3.56)]))
+pbay_s2_cream = cream(union([q(-1.15,-1.135,-1.77,-1.56,0.82,1.33), q(1.35,1.365,-1.77,-1.56,0.82,1.33)]))
+pbay_s_black = black(union([q(-1.135,-1.13,-1.755+0.05*i,-1.73+0.05*i,0.86,1.29) for i in range(4)]) | add(union([q(1.365,1.37,-1.755+0.05*i,-1.73+0.05*i,0.86,1.29) for i in range(4)])))
+pbay_s_lampu = lampu(q(-1.6,-0.4,-1.98,-1.86,1.8,1.82))
+# kotak oranye di antara neck, dengan kabel ke bawah
+pbay_s_orange = rust(q(-0.44,0.44,-1.44,-0.55,2.16,2.66))
+pbay_s2_black = black(union([q(-0.3,0.05,-0.55,-0.54,2.25,2.42), tube([(-0.12,1.41,2.78),(-0.12,1.48,2.5),(0.05,1.48,2.02)], r=0.035, segs=6)]))
+# platform di belakang header, dengan railing oranye
+pbay_s_dark = dark(union([q(-2.5,2.5,-2.3,-1.53,1.94,2.0), q(-2.5,2.5,-2.35,-2.29,1.84,2.04), q(-2.27,-2.17,-2.29,-1.72,1.84,1.94), q(0.23,0.33,-2.29,-1.72,1.84,1.94)]))
+pbay_s_rust = rust(union([q(-2.5,2.5,-2.34,-2.3,3.02,3.06), q(-2.5,2.5,-2.335,-2.305,2.14,2.17), q(-2.5,-2.45,-2.345,-2.295,2.04,3.02), q(-0.025,0.025,-2.345,-2.295,2.04,3.02)]))
+pbay_s2_rust = rust(union([q(-2.26+0.24*i,-2.24+0.24*i,-2.33,-2.31,2.17,3.02) for i in range(9)]) | add(union([q(0.24+0.24*i,0.26+0.24*i,-2.33,-2.31,2.17,3.02) for i in range(9)])))
+# pipi hood di kedua ujung line (origin = ujung bay, menghadap keluar -x; ujung satunya diputar dengan skala)
+ujung_s_hood = hood(union([ex([(0.72,0.68),(0.72,2.1),(-0.03,2.1),(-0.03,1.6),(0.45,0.68)],-0.03,0.03), q(-0.03,0.03,-1.5,-0.72,0.05,2.1)]))
+ujung_s_hangus = hangus(ex([(-0.07,1.6),(0.45,0.98),(0.45,0.66),(0.62,0.66),(0.62,1.03),(0.14,1.62),(0.14,2.1),(-0.07,2.1)],-0.05,0.05))
+ujung_s_rust = rust(union([q(-0.02,0.02,-2.3,-1.4,3.02,3.06), q(-0.015,0.015,-2.3,-1.4,2.54,2.57)]))
+# cerobong (origin = ujung header sisi transfer car tengah): elbow dari ujung header, naik menembus atap, bercincin, bertopi
+cerobong_s_hood = hood(tube([(-0.05,0.525,3.1),(0.2,0.525,3.1),(0.42,0.525,3.16),(0.58,0.525,3.32),(0.64,0.525,3.54),(0.64,0.525,7.2)], r=0.38, segs=16))
+cerobong_s_steel = steel(union([v(0.64,-0.525,3.6,3.64,0.44,16), v(0.64,-0.525,4.8,4.84,0.44,16), v(0.64,-0.525,6.0,6.04,0.44,16), v(0.64,-0.525,7.16,7.2,0.44,16)]))
+cerobong_s_dark = dark(union([cone(0.54,0.05,0.2,segs=16,z0=7.36) | move(0.64,0.525,0), q(0.27,0.31,-0.545,-0.505,7.2,7.4), q(0.97,1.01,-0.545,-0.505,7.2,7.4), v(0.64,-0.525,7.195,7.205,0.33,16)]))
+# udara segar untuk operator di belakang lorong Line A (foto pouring-line-a belakang): plenum miring, tiga vent box berkisi per bay, blower
+vent_s_hood = hood(union([ex([(-2.4,-0.7),(-2.4,-0.6),(-2.8,-0.06),(-3.0,-0.06),(-3.0,-0.7)],-2.5,2.5), ex([(-2.3,-0.7),(-2.3,-0.5),(-2.72,0.02),(-2.8,0.02),(-2.8,-0.7)],-2.1,-1.25), ex([(-2.3,-0.7),(-2.3,-0.5),(-2.72,0.02),(-2.8,0.02),(-2.8,-0.7)],-0.43,0.42), ex([(-2.3,-0.7),(-2.3,-0.5),(-2.72,0.02),(-2.8,0.02),(-2.8,-0.7)],1.24,2.09)]))
+vent_s_marun = marun(q(-2.5,2.5,2.79,3.01,-0.06,-0.02))
+_kisi = [(-2.35,-0.438),(-2.64,-0.079),(-2.628,-0.069),(-2.338,-0.428)]
+vent_s_cream = cream(union([ex(_kisi,-1.95,-1.4), ex(_kisi,-0.28,0.27), ex(_kisi,1.39,1.94)]))
+def _bilah(i)=[(-2.38-0.048*i,-0.401+0.0594*i),(-2.405-0.048*i,-0.37+0.0594*i),(-2.397-0.048*i,-0.362+0.0594*i),(-2.372-0.048*i,-0.393+0.0594*i)]
+vent_s_black = black(union([union([ex(_bilah(i),-1.895+1.67*j,-1.455+1.67*j) for i in range(5)]) for j in range(3)]))
+blower_s_orange = orange(pipe(0.23,0.215,0.36,segs=16) | rot(90,0,0) | move(0,-2.84,0.24))
+blower_s_black = black(union([cyl(0.21,0.02,segs=16,axis=y) | move(0,-2.8,0.24), q(-0.17,-0.13,2.7,2.98,-0.02,0.06), q(0.13,0.17,2.7,2.98,-0.02,0.06), q(-0.03,0.03,2.72,2.96,0.48,0.51)]))
 # rel silang (perkiraan): menyambung monorail Line A dan B di depan, di atas transfer car kiri, supaya satu ladle melayani kedua line. Origin = kereta kiri, Line A; Line B di z = 5.064
 silang_s_steel = steel(union([q(-0.09,0.09,0.6,6.084,3.3,3.32), q(-0.008,0.008,0.6,6.084,3.32,3.48), q(-0.09,0.09,0.6,6.084,3.48,3.5), q(0.09,1.11,0.72,0.9,3.3,3.32), q(0.008,1.11,0.8,0.816,3.32,3.48), q(0.09,1.11,0.72,0.9,3.48,3.5), q(0.09,1.11,5.784,5.964,3.3,3.32), q(0.008,1.11,5.864,5.88,3.32,3.48), q(0.09,1.11,5.784,5.964,3.48,3.5)]))
 silang_s_cream = cream(union([q(-1.1,-1.0,1.1,1.22,-0.7,3.5), q(-1.1,-1.0,4.0,4.12,-0.7,3.5), q(-1.1,-1.0,5.9,6.02,-0.7,3.5), q(-1.1,0.09,1.1,1.22,3.5,3.56), q(-1.1,0.09,4.0,4.12,3.5,3.56), q(-1.1,0.09,5.9,6.02,3.5,3.56)]))
@@ -207,9 +257,36 @@ ram_s_steel = steel(ax(-0.94,-0.88,0,0.3,0.12,10))
 ram_s_cream = cream(union([q(-2.51,-2.39,-0.14,0.14,-0.7,0.21), q(-1.21,-1.09,-0.14,0.14,-0.7,0.21)]))
 ram_rod_chrome = chrome(ax(-2.56,-0.84,0,0.3,0.045,8))
 ram_rod_steel = steel(q(-0.84,-0.8,-0.16,0.16,0.23,0.37))
-# mulut cooling tunnel di C01; atap hanya setengah belakang supaya nomor flask tetap terbaca dari atas
-tunnel_s_dark = dark(union([q(1.24,2.57,-0.79,-0.73,-0.7,1.05), q(1.2,2.65,-0.79,-0.3,1.05,1.11), v(1.95,-0.55,1.11,1.75,0.16,12), v(1.95,-0.55,1.75,1.79,0.22,12)]))
-tunnel_s_steel = steel(union([q(1.16,1.24,0.72,0.8,-0.7,1.05), q(2.57,2.65,0.72,0.8,-0.7,1.05), q(1.16,1.24,-0.8,0.8,1.05,1.13), q(2.57,2.65,-0.8,0.8,1.05,1.13), q(1.16,1.24,-0.8,-0.72,-0.7,1.05), q(2.57,2.65,-0.8,-0.72,-0.7,1.05)]))
+# mulut cooling tunnel (foto cooling-area): portal gelap berbaut, lengan pengarah beroller (satu merah), tiang beacon, duct ke dinding, panel
+tunnel_s_dark = dark(union([q(0.84,0.91,-0.88,0.88,0.76,1.0), q(0.84,0.91,-0.88,-0.8,-0.7,0.76), q(0.84,0.91,0.8,0.88,-0.7,0.76), q(0.86,0.91,-0.84,0.84,1.0,1.08), v(0.86,0.98,-0.7,1.45,0.03,8), ax(0.5,0.84,0,0.71,0.018,6)]))
+tunnel_s_steel = steel(union([q(0.835,0.84,-0.77+0.5*j,-0.73+0.5*j,0.92,0.96) for j in range(4)]) | add(union([q(0.36,0.84,-0.6,-0.56,0.64,0.74), az(0.38,-0.58,-0.5,0.68,0.045,8)])))
+tunnel_s_red = red(union([q(0.36,0.84,0.56,0.6,0.64,0.74), az(0.38,0.5,0.58,0.68,0.045,8), v(0.86,0.98,1.47,1.68,0.07,10)]))
+tunnel_s_marun = marun(q(1.0,1.24,-1.36,-1.12,-0.7,1.05))
+tunnel_s_hood = hood(tube([(1.65,1.6,-0.7),(1.65,1.6,2.5),(1.65,1.68,2.8),(1.65,1.9,3.02),(1.65,2.2,3.1),(1.65,5.5,3.1)], r=0.29, segs=14))
+tunnel_s_cream = cream(q(2.25,3.0,-1.9,-1.52,-0.7,1.2))
+# cover cooling area (foto cooling-area dan coling-area-samping): satu modul per flask (1,704 m), dua pintu bernomor per modul di kedua sisi, hatch kuning
+# di tiap pintu kedua, lid bergagang di atas (modul tutup: bisa dibuka). s2 = detail yang hanya digambar dari dekat. Lid = warna baja flask, supaya flask NG di bawahnya bisa ditandai.
+def lid(p)=p|mat("lid", color=(0.665,0.68,0.694), roughness=0.5)
+# k = 0: sisi depan (z > 0), 1: sisi belakang
+def zz(x0,x1,a,b,h0,h1,k)=q(x0,x1,a-k*(a+b),b-k*(a+b),h0,h1)
+cover_s_dark = dark(union([zz(-0.852,0.852,0.76,0.86,0.99,1.05,k) for k in range(2)]) | add(union([zz(-0.852,0.852,0.82,0.85,0.21,0.27,k) for k in range(2)])) | add(union([union([zz(-0.8+0.852*j,-0.75+0.852*j,0.8,0.85,-0.7,0.99,k) for k in range(2)]) for j in range(2)])))
+cover_s_hood = hood(union([zz(-0.852,0.852,0.8,0.82,-0.44,0.99,k) for k in range(2)]))
+cover_s_yellow = yellow(union([zz(-0.852,0.852,0.8,0.825,-0.68,-0.46,k) for k in range(2)]) | add(union([zz(0.27,0.73,0.82,0.84,-0.33,0.09,k) for k in range(2)])))
+tutup_s_lid = lid(union([q(-0.845,-0.007,-0.84,0.84,1.06,1.1), q(0.007,0.845,-0.84,0.84,1.06,1.1)]))
+cover_s2_black = black(union([union([union([zz(-0.72+0.86*j+0.68*m,-0.7+0.86*j+0.68*m,0.82,0.87,0.42,0.62,k) for k in range(2)]) for m in range(2)]) for j in range(2)]) | add(union([zz(0.36,0.38,0.84,0.87,-0.2,-0.02,k) for k in range(2)])))
+tutup_s2_steel = steel(union([union([q(-0.54+0.86*j,-0.32+0.86*j,-0.61+1.2*m,-0.59+1.2*m,1.15,1.17) for m in range(2)]) for j in range(2)]) | add(union([union([union([q(-0.54+0.86*j+0.2*a,-0.52+0.86*j+0.2*a,-0.61+1.2*m,-0.59+1.2*m,1.1,1.15) for a in range(2)]) for m in range(2)]) for j in range(2)])))
+
+# ---------- cage kuning di atas transfer car, ujung Line A dan B (foto atas-transfecar-a): rangka (jaringnya di src/pabrik3d.mjs), tray thermocouple, pyrometer,
+# tiang kontrol dengan papan suhu. Ladle menyeberang di atasnya (dasar ladle 0,62): tidak ada yang lebih tinggi dari puncak flask (0,6) di x > -0,58.
+cage_s_yellow = yellow(union([q(-0.9,0.8,0.7,0.76,0.54,0.6), q(-0.9,0.8,-0.76,-0.7,0.54,0.6), q(-0.9,-0.84,0.7,0.76,-0.7,0.54), q(0.74,0.8,0.7,0.76,-0.7,0.54), q(-0.9,-0.84,-0.76,-0.7,-0.7,0.54), q(0.74,0.8,-0.76,-0.7,-0.7,0.54), q(-0.9,0.8,1.06,1.1,-0.4,-0.35), q(-0.9,-0.86,1.06,1.1,-0.7,-0.4), q(0.76,0.8,1.06,1.1,-0.7,-0.4), q(-0.05,0.75,0.76,0.775,-0.1,0.45), q(-0.9,-0.84,-0.7,0.7,0.72,0.78), q(-0.9,-0.84,0.7,0.76,0.6,0.78), q(-0.9,-0.84,-0.76,-0.7,0.6,0.78), q(-0.86,-0.8,-0.32,-0.26,0.78,1.15), q(-0.86,-0.62,-0.31,-0.27,1.1,1.14)]))
+cage_s2_yellow = yellow(union([q(-0.84,-0.6,0.13,0.15,0.76,0.785), q(-0.84,-0.6,0.57,0.59,0.76,0.785)]))
+cage_s_dark = dark(union([q(-0.88,-0.6,0.12,0.6,0.785,0.8), q(-0.88,-0.6,0.59,0.61,0.8,0.86), q(-0.88,-0.6,0.11,0.13,0.8,0.86), v(-0.7,0.4,0.8,1.0,0.02,6), v(-0.7,0.28,0.8,1.0,0.02,6), v(-1.35,-0.42,-0.7,2.2,0.035,8), q(-1.5,-1.2,-0.5,-0.38,1.1,1.42)]))
+cage_s_cream = cream(union([v(-0.7,0.4,1.0,1.26,0.032,8), v(-0.7,0.28,1.0,1.26,0.032,8), q(-1.5,-1.22,-0.38,-0.26,0.62,0.98), q(-1.86,-1.54,-0.46,-0.32,1.1,1.42), q(-1.95,-1.0,-0.4,-0.385,1.52,2.14)]))
+cage_s_green = green(union([v(-0.84,0.52,0.8,1.05,0.009,5), v(-0.78,0.52,0.8,1.05,0.009,5), q(-1.45,-1.42,-0.26,-0.25,0.7,0.73), q(-1.71,-1.68,-0.32,-0.31,1.24,1.27)]))
+cage_s_bronze = bronze(union([v(-0.72,0.52,0.8,1.05,0.009,5), v(-0.66,0.52,0.8,1.05,0.009,5)]))
+cage_s_red = red(union([az(-1.42,-0.38,-0.27,1.26,0.06,10), q(-0.72,-0.6,-0.36,-0.2,1.14,1.18)]))
+cage_s_steel = steel(union([q(-0.76,-0.6,-0.4,-0.18,1.18,1.36), az(-1.27,-0.38,-0.29,1.26,0.06,10), v(-1.12,0.32,-0.7,-0.05,0.09,10)]))
+cage_s_screen = screen(union([q(-0.75,-0.61,-0.18,-0.172,1.24,1.32), q(-1.42,-1.3,-0.26,-0.252,0.84,0.93)]))
 
 # ---------- Barashi (barashi.py), disesuaikan dengan denah: origin = slot K05, x = kanan denah, z = ke bawah denah. Punch C-frame
 # di kanan, grid keluar ke kanan (di kiri ada kolom flask), gantry searah z membawa flask dari K05 ke T11. Lifter berbentuk U

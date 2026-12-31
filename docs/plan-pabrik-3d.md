@@ -331,7 +331,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 
 - Gerak (tahap 6): F/Closing dan pembalik cope bekerja di awal takt; gantry Barashi yang sama memisahkan cope di T11 dan mengangkat flask dari K05; pasir jatuh ke grating lalu hilang.
 
-- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; atap tunnel cooling hanya setengah belakang supaya nomor C01 terbaca; tiang monorail pouring digeser ke 1,37 m dari tengah line supaya ladle bisa lewat; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
+- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; tiang monorail pouring digeser ke 1,37 m dari tengah line supaya ladle bisa lewat; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
 
 - Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,25 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
@@ -343,6 +343,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 - Ladle: ukuran sabuk, rusuk, baut, tebal refraktori, serta letak kabel dan pendant dari foto, belum diukur.
 - Jalur ladle antar line di depan (ujung Cooling) dari pengguna; bentuk rel silang di atas transfer car kiri dan tiangnya perkiraan. Ladle sampai di mould pertama sekitar 9 detik sesudah line berganti (takt 48 detik).
 - Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik (sejak dibalik: di sisi Out line), dan gundukan pasir. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
+- Smoke collector, cover cooling, dan cage (2026-12-31): bentuk, warna, nomor, dan isi papan suhu dari foto; semua ukuran dan letaknya belum diukur. Puncak header sengaja dibatasi 4,2 m dari lantai (di lapangan lebih tinggi) supaya tidak menutupi flask line di belakangnya. Cerobong ditaruh di ujung sisi F/Closing, satu per line; jumlah aslinya belum diketahui. Line B dianggap sama dengan Line A. Lebar panel cover = setengah jarak flask, jadi nomornya sampai 62.
 
 ## Pertanyaan terbuka
 
@@ -356,3 +357,14 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 - Bercak lantai lama tinggal pelengkap (0,4 → 0,14). **Tanpa GPU** peta bayangan tidak dipakai, bercak tetap 0,4.
 - Beban, Intel UHD 1440 × 810 skala 1,5, tanpa batas layar: sudut Semua 137 → 76 fps, dekat 130 → 74. Di layar 60 Hz tetap 60 (disentuh) dan 30 (ditinggal).
 - Bundel three.js dibuat ulang (0.187.0) dengan `WebGLRenderTarget` dan `DepthTexture`.
+
+## Smoke collector, cover cooling, dan cage transfer car (2026-12-31)
+
+Dari foto lapangan `cooling-area`, `coling-area-samping`, `pouring-line-a`, `pouring-line-a2`, `pouring-line-a belakang`, `atas-transfecar-a` (foto tidak ikut di repo karena memuat orang).
+
+- **Smoke collector** (`pbay`, `ujung`, `cerobong`): skirt bernomor 01–10, screen miring dan sekat di belakang flask, neck berflens, header berusuk, kotak oranye, platform dengan railing, dinding belakang bergaris merah dengan vent box, dan cerobong menembus atap. Asap cerobong menebal saat line itu dituang.
+- **Belakang operator Line A** (`vent`, `blower`): plenum udara segar berkisi, dua blower oranye, railing kuning.
+- **Cover cooling** (`cover`, `tutup`): satu modul per flask, 62 panel bernomor kapur, hatch kuning di tiap panel kedua. Lid menampilkan nomor flask di bawahnya dan merah bila NG. Klik menembus cover ke flask. Lid dibuka dengan tombol di panel kiri bawah, dan terbuka sendiri di sudut Cooling serta saat flask cooling ditukar.
+- **Mulut cooling** (`tunnel`) dan **cage di atas transfer car** (`cage`): lengan pengarah, duct, panel pusher; jaring kuning, tray thermocouple, pyrometer, papan suhu. Tidak ada bagian cage yang lebih tinggi dari puncak flask di jalur ladle menyeberang.
+- Kamera Semua 46° → 54° dan Pouring 34° → 52°, supaya flask di belakang header tetap terlihat.
+- Beban: mesin 15,5 → 51,3 ribu segitiga (batas tes 60). Layar 60 Hz, Intel UHD skala 1,5: disentuh 58 fps (sebelumnya 60); tanpa GPU skala 1: 57 (60); ditinggal tetap 30.

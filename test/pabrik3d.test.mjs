@@ -161,7 +161,7 @@ for (const [, k, b] of solid) assert.ok(b[2] >= -0.03, `${k} menembus lantai (${
 assert.equal(new Set(PLACES.map((q) => q.m)).size, new Set(MG.nodes.filter((n) => n.mesh != null).map((n) => n.name.split("_")[0])).size);
 // mesin stasiun berbeda tidak saling menembus (bagian satu stasiun, mis. drill + rot + panel, boleh bersentuhan)
 const near2 = (a, b, e) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e && a[4] < b[5] - e && b[4] < a[5] - e;
-const groupOf = (() => { let g = 0; return PLACES.map((q) => (["panel", "lamp"].includes(q.m) ? g : q.m === "rot" ? "rot" + q.x : ["pbay", "pouring", "silang"].includes(q.m) ? "pour" : q.m === "tunnel" || q.m === "tcar" ? "tcar" : ++g)); })();
+const groupOf = (() => { let g = 0; return PLACES.map((q) => (["panel", "lamp"].includes(q.m) ? g : q.m === "rot" ? "rot" + q.x : ["pbay", "ujung", "cerobong", "vent", "blower", "pouring", "silang"].includes(q.m) ? "pour" : ["tunnel", "cover", "tutup", "tcar", "ram", "cage"].includes(q.m) ? "tcar" : ++g)); })();
 const clash = new Set();
 const ord = [...solid].sort((a, b) => a[2][0] - b[2][0]);
 for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length && ord[j][2][0] < ord[i][2][1]; j++) if (groupOf[ord[i][0]] !== groupOf[ord[j][0]]) {

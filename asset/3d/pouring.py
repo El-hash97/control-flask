@@ -121,12 +121,11 @@ put(S, "dark", box(-2650, 2650, 1270, 1500, 2350, 2400), box(-2650, 2650, 1460, 
 put(S, "dark", box(-2650, 2650, 380, 400, 760, 1010))                                                  # rok depan
 put(S, "steel", *[box(x - 6, x + 6, 366, 380, 770, 1000) for x in range(-2600, 2601, 100)])            # jaring
 put(S, "steel", cyl(-2650, 330, 1060, 30, 5300, "x", 16))                                               # pipa depan
-S = "s_mono"  # I-beam monorail di atas sisi operator, digantung dua tiang di ujung lantai
+S = "s_mono"  # I-beam monorail di atas sisi operator, digantung dari atas; tidak ada tiang di line (pengguna 2026-12-31), bentuk hanger perkiraan
 put(S, "steel", box(-2650, 2650, Y_T - 90, Y_T + 90, BEAM_Z, BEAM_Z + 20), box(-2650, 2650, Y_T - 8, Y_T + 8, BEAM_Z + 20, BEAM_Z + 180),
     box(-2650, 2650, Y_T - 90, Y_T + 90, BEAM_Z + 180, BEAM_Z + 200))
 for x in (-2450, 2450):
-    put(S, "cream", box(x - 80, x + 80, -1080, -920, FLOOR, BEAM_Z + 260, 4), cbox(x, -1000, FLOOR + 12, 300, 300, 24, 4),
-        box(x - 60, x + 60, -1080, Y_T + 90, BEAM_Z + 200, BEAM_Z + 260, 3))
+    put(S, "steel", box(x - 90, x + 90, Y_T - 110, Y_T + 110, BEAM_Z + 200, BEAM_Z + 224, 3), *[cyl(x, Y_T + y, BEAM_Z + 224, 14, 300, seg=16) for y in (-70, 70)])  # hanger
 S = "s_hoist"  # chain hoist listrik di trolley monorail
 put(S, "yellow", box(X_L - 230, X_L + 230, Y_T - 170, Y_T + 170, HOIST_Z, HOIST_Z + 240, 10),
     cyl(X_L + 230, Y_T, HOIST_Z + 120, 110, 190, "x", 32, 6), cyl(X_L - 290, Y_T, HOIST_Z + 120, 100, 60, "x", 32, 6))

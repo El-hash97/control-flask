@@ -151,12 +151,12 @@ def lampu(p)=p|mat("lampu", color=(1,0.98,0.92), roughness=1)
 def ex(pts,x0,x1)=extrude2d(pts,x0,x1) | rot(90,0,90)
 
 # ---------- Pouring (pouring.py + foto pouring-line-a, -a2, -a belakang): bay 5 m smoke collector + monorail, diulang sepanjang line; ladle di chain hoist (origin = sumbu trunnion)
-# Tiang monorail di z = 1,37 (model popup 1,0): di pabrik ladle berjalan sepanjang line, tiang tidak boleh di jalurnya.
+# Monorail tidak bertiang (pengguna 2026-12-31): digantung bracket dari puncak header, dua per bay.
 # Urut dari bawah: skirt berpenopang miring dan screen miring di belakang flask, neck berflens (2 per bay), header duct berusuk. Puncak header
 # 3,5 (4,2 m dari lantai, di lapangan lebih tinggi): lebih dari itu header menutupi flask line di belakangnya dari sudut Semua.
 pbay_s_hood = hood(union([q(-2.5,2.5,0.03,0.07,1.6,2.1), q(-2.5,2.5,-1.46,0.03,2.06,2.1), q(-1.95,-0.55,-1.15,-0.15,2.1,2.7), q(0.55,1.95,-1.15,-0.15,2.1,2.7), q(-2.5,2.5,-1.35,0.3,2.7,3.5)]))
 pbay_s2_hood = hood(union([q(-2.03,-0.47,-1.23,-0.07,2.33,2.37), q(0.47,2.03,-1.23,-0.07,2.33,2.37), q(-2.5,2.5,0.3,0.38,3.08,3.1), q(-2.5,2.5,0.3,0.38,2.7,2.72), q(-2.5,2.5,0.3,0.38,3.48,3.5), q(-2.5,-2.46,0.3,0.38,2.72,3.48), q(-0.02,0.02,0.3,0.38,2.72,3.48), q(-2.5,-2.46,-1.35,0.38,3.5,3.55), q(-0.02,0.02,-1.35,0.38,3.5,3.55), q(-1.52,-1.48,-0.15,-0.08,2.1,2.7), q(-1.02,-0.98,-0.15,-0.08,2.1,2.7), q(0.98,1.02,-0.15,-0.08,2.1,2.7), q(1.48,1.52,-0.15,-0.08,2.1,2.7)]))
-pbay_s_steel = steel(union([q(-2.5,2.5,0.72,0.9,3.3,3.32), q(-2.5,2.5,0.8,0.816,3.32,3.48), q(-2.5,2.5,0.72,0.9,3.48,3.5)]))
+pbay_s_steel = steel(union([q(-2.5,2.5,0.72,0.9,3.3,3.32), q(-2.5,2.5,0.8,0.816,3.32,3.48), q(-2.5,2.5,0.72,0.9,3.48,3.5), q(-1.31,-1.19,-0.1,0.9,3.5,3.56), q(1.19,1.31,-0.1,0.9,3.5,3.56)]))
 pbay_s2_steel = steel(union([union([q(-1.87+2.5*j+0.3*i,-1.83+2.5*j+0.3*i,-0.11,-0.075,2.37,2.4) for i in range(5)]) for j in range(2)]))
 # sisi dalam: pelat miring, dinding bawah, dan penopang miring di tiap 2,5 m
 _sekat = [(-0.05,1.6),(0.45,1.0),(0.45,0.68),(0.7,0.68),(0.7,1.0),(0.22,1.78),(-0.05,1.78)]
@@ -168,7 +168,7 @@ pbay_s_green = green(q(-2.5,2.5,0.6,0.608,-0.44,-0.32))
 pbay_s_marun = marun(union([q(-2.5,2.5,0.6,0.608,-0.6,-0.47), q(-2.5,2.5,-1.53,-1.5,1.84,2.1), q(-2.5,2.5,-1.53,-1.5,0.0,0.22)]))
 # dinding belakang: pelat hijau abu bergaris merah, dua vent box berkisi, tiang krem, lampu di bawah platform
 pbay_s_olive = olive(union([q(-2.5,2.5,-1.5,-1.46,0.0,2.1), q(-1.7,-1.15,-1.8,-1.53,0.75,1.4), q(0.8,1.35,-1.8,-1.53,0.75,1.4), q(-0.3,0.05,-1.47,-1.35,2.75,3.12)]))
-pbay_s_cream = cream(union([q(-2.3,-2.14,-1.72,-1.56,-0.7,1.94), q(0.2,0.36,-1.72,-1.56,-0.7,1.94), q(-0.08,0.08,1.29,1.45,-0.7,3.56), q(-0.06,0.06,0.72,1.28,3.5,3.56)]))
+pbay_s_cream = cream(union([q(-2.3,-2.14,-1.72,-1.56,-0.7,1.94), q(0.2,0.36,-1.72,-1.56,-0.7,1.94)]))
 pbay_s2_cream = cream(union([q(-1.15,-1.135,-1.77,-1.56,0.82,1.33), q(1.35,1.365,-1.77,-1.56,0.82,1.33)]))
 pbay_s_black = black(union([q(-1.135,-1.13,-1.755+0.05*i,-1.73+0.05*i,0.86,1.29) for i in range(4)]) | add(union([q(1.365,1.37,-1.755+0.05*i,-1.73+0.05*i,0.86,1.29) for i in range(4)])))
 pbay_s_lampu = lampu(q(-1.6,-0.4,-1.98,-1.86,1.8,1.82))
@@ -198,7 +198,6 @@ blower_s_orange = orange(pipe(0.23,0.215,0.36,segs=16) | rot(90,0,0) | move(0,-2
 blower_s_black = black(union([cyl(0.21,0.02,segs=16,axis=y) | move(0,-2.8,0.24), q(-0.17,-0.13,2.7,2.98,-0.02,0.06), q(0.13,0.17,2.7,2.98,-0.02,0.06), q(-0.03,0.03,2.72,2.96,0.48,0.51)]))
 # rel silang (perkiraan): menyambung monorail Line A dan B di depan, di atas transfer car kiri, supaya satu ladle melayani kedua line. Origin = kereta kiri, Line A; Line B di z = 5.064
 silang_s_steel = steel(union([q(-0.09,0.09,0.6,6.084,3.3,3.32), q(-0.008,0.008,0.6,6.084,3.32,3.48), q(-0.09,0.09,0.6,6.084,3.48,3.5), q(0.09,1.11,0.72,0.9,3.3,3.32), q(0.008,1.11,0.8,0.816,3.32,3.48), q(0.09,1.11,0.72,0.9,3.48,3.5), q(0.09,1.11,5.784,5.964,3.3,3.32), q(0.008,1.11,5.864,5.88,3.32,3.48), q(0.09,1.11,5.784,5.964,3.48,3.5)]))
-silang_s_cream = cream(union([q(-1.1,-1.0,1.1,1.22,-0.7,3.5), q(-1.1,-1.0,4.0,4.12,-0.7,3.5), q(-1.1,-1.0,5.9,6.02,-0.7,3.5), q(-1.1,0.09,1.1,1.22,3.5,3.56), q(-1.1,0.09,4.0,4.12,3.5,3.56), q(-1.1,0.09,5.9,6.02,3.5,3.56)]))
 # Ladle detail (foto pouring 2026-12-12, koreksi 2026-12-26): spout ke z = -1 (mould), tutup setengah di sisi sebaliknya (z > 0), setir dan
 # gearbox di lengan +X. Popup memakai -X; pabrik memasang modul ini tercermin di z, jadi lengannya ditukar supaya sama dengan foto.
 def liner(p)=p|mat("liner", color=(0.72,0.66,0.57), roughness=1)

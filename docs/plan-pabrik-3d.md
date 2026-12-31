@@ -331,7 +331,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 
 - Gerak (tahap 6): F/Closing dan pembalik cope bekerja di awal takt; gantry Barashi yang sama memisahkan cope di T11 dan mengangkat flask dari K05; pasir jatuh ke grating lalu hilang.
 
-- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; tiang monorail pouring digeser ke 1,37 m dari tengah line supaya ladle bisa lewat; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
+- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
 
 - Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,25 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
@@ -341,7 +341,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
 - Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
 - Ladle: ukuran sabuk, rusuk, baut, tebal refraktori, serta letak kabel dan pendant dari foto, belum diukur.
-- Jalur ladle antar line di depan (ujung Cooling) dari pengguna; bentuk rel silang di atas transfer car kiri dan tiangnya perkiraan. Ladle sampai di mould pertama sekitar 9 detik sesudah line berganti (takt 48 detik).
+- Jalur ladle antar line di depan (ujung Cooling) dari pengguna; bentuk rel silang di atas transfer car kiri perkiraan. Monorail dan rel silang tidak bertiang (pengguna 2026-12-31); bracket gantungnya ke header smoke collector perkiraan. Ladle sampai di mould pertama sekitar 9 detik sesudah line berganti (takt 48 detik).
 - Gedung: ukuran, jarak tiang, tinggi atap, jendela, serta letak pagar, railing, silo, panel listrik (sejak dibalik: di sisi Out line), dan gundukan pasir. Bentuk dan warnanya dari foto lapangan, letaknya tidak ada di denah.
 - Smoke collector, cover cooling, dan cage (2026-12-31): bentuk, warna, nomor, dan isi papan suhu dari foto; semua ukuran dan letaknya belum diukur. Puncak header sengaja dibatasi 4,2 m dari lantai (di lapangan lebih tinggi) supaya tidak menutupi flask line di belakangnya. Cerobong ditaruh di ujung sisi F/Closing, satu per line; jumlah aslinya belum diketahui. Line B dianggap sama dengan Line A. Lebar panel cover = setengah jarak flask, jadi nomornya sampai 62.
 

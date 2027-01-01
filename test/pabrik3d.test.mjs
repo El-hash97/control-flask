@@ -270,6 +270,8 @@ assert.ok(takts >= 5, "pergantian line ikut diuji");
   assert.ok((mid("pouring_ladle_liner2")[2] - z) * kemould > 0.3, "spout menghadap mould");
   assert.ok((mid("pouring_ladle_steel")[2] - z) * kemould < -0.1, "tutup setengah di belakang, menjauhi spout");
   assert.ok(mid("pouring_hwheel_dark")[0] - x > 0.6 && mid("pouring_bail_cast")[0] - x > 0.4, "setir dan gearbox di lengan +X");
+  { const box = (name) => N.find((n) => n.name === name).bx, p = box("pouring_bail_orange"), w = box("pouring_hwheel_dark"), k = box("pouring_kabel_black"), c = box("pouring_bail_cream"); // pendant di dudukan: kanan setir = menjauhi mould, setinggi setir, tersambung kabel
+    assert.ok((kemould > 0 ? w[4] - p[5] : p[4] - w[5]) > 0.02 && p[2] < w[3] && p[3] > w[2], "pendant di sebelah kanan setir"); assert.ok(near2(k, c, 0) && near2(c, p, 0), "kabel sampai ke pendant"); }
   near(mid("pouring_hwheel_chrome")[1], mid("pouring_bail_cast")[1] + 0.13, 0.03); }
 const sw = { ...st4, outline: [...st4.outline].reverse() };
 assert.equal(flowOf(D, st4, sw), null, "edit/tukar bukan aliran");

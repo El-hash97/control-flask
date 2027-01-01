@@ -211,9 +211,6 @@ def bautx(x,z,h)=cyl(0.012, 0.014, segs=6, axis="x") | move(x, -z, h)
 def paruh(y,w,b,c,f,t)=(y, [(-w,-t),(-c,-t),(-c*0.7,-f),(c*0.7,-f),(c,-t),(w,-t),(w*0.62,-b),(-w*0.62,-b)])
 pouring_hoist_yellow = yellow(union([q(-0.23,0.23,0.66,0.96,2.98,3.18), ax(-0.3,0.3,0.81,3.08,0.12,14)]))
 pouring_hoist_dark = dark(union([ax(0.3,0.44,0.81,3.08,0.1,12), ax(-0.36,-0.3,0.81,3.08,0.09,12), q(-0.15,0.15,0.68,0.94,3.2,3.29), q(-0.05,0.05,0.76,0.86,2.93,2.98)]))
-pouring_hoist_cream = cream(tube([(0.34,-0.9,3.0),(0.5,-0.96,2.78),(0.7,-1.06,2.3),(0.83,-1.1,1.7),(0.86,-1.11,1.0)], r=0.02))
-pouring_hoist_orange = orange(q(0.82,0.9,1.06,1.16,0.74,1.02))
-pouring_hoist_black = black(union([q(0.835,0.885,1.158,1.172,0.78+0.055*i,0.805+0.055*i) for i in range(4)]))
 pouring_chain_steel = steel(union([v(-0.03,0,-1,0,0.011,5), v(0.03,0,-1,0,0.011,5)]))
 # bail baja: dua lengan pelat, palang dari dua pelat berbaut, mata hook, hook dan mata rantai
 pouring_bail_steel = steel(union([q(0.442,0.482,-0.07,0.07,-0.1,1.06), q(-0.482,-0.442,-0.07,0.07,-0.1,1.06), q(-0.52,0.52,0.05,0.07,0.86,1.07), q(-0.52,0.52,-0.07,-0.05,0.86,1.07), q(-0.09,0.09,-0.05,0.05,1.0,1.1)]))
@@ -226,6 +223,13 @@ pouring_bail_black = black(union([n15(-0.06,-0.042,0.915,1.015), n15(-0.076,-0.0
 # gearbox worm gear: rumah, tutup berbaut, dudukan poros, pegangan
 pouring_bail_cast = cast(union([q(0.5,0.6,-0.14,0.14,-0.17,0.3), q(0.515,0.585,-0.11,0.11,0.3,0.33), q(0.5,0.62,-0.16,0.16,-0.19,-0.17), q(0.6,0.614,-0.12,0.12,-0.15,0.28), ax(0.614,0.64,0,0.2,0.06,14), az(0.55,0.14,0.18,0.2,0.05,12)]))
 pouring_bail_bronze = steel(union([bautx(0.618,-0.1,0.195*i-0.13) for i in range(3)]) | add(union([bautx(0.618,0.1,0.195*i-0.13) for i in range(3)]) | add(ax(0.64,0.7,0,0.2,0.02,10)) | add(tube([(0.612,-0.05,-0.04),(0.65,-0.05,-0.04),(0.65,0.05,-0.04),(0.612,0.05,-0.04)], r=0.007))))
+# pendant hoist (foto pouring1 ke-1 dan ke-4, pengguna 2027-01-01): tidak menggantung, duduk di dudukan pada gearbox di kanan setir (sisi lorong operator),
+# tombol menghadap operator. Kabel dari hoist (node kabel, tinggi 1 m, diregang ikut naik-turun) lewat ujung palang, lalu berbalut kain tahan panas ke pendant
+pouring_bail_cast2 = cast(union([q(0.535,0.55,0.13,0.49,0.21,0.27), q(0.535,0.55,0.37,0.49,0.18,0.42), q(0.55,0.645,0.37,0.49,0.18,0.195), q(0.55,0.645,0.37,0.38,0.195,0.3), q(0.55,0.645,0.48,0.49,0.195,0.3), q(0.635,0.645,0.38,0.48,0.195,0.235)]))
+pouring_bail_orange = orange(q(0.555,0.63,0.385,0.475,0.198,0.5))
+pouring_bail_black2 = black(union([q(0.63,0.642,0.412,0.448,0.25+0.055*i,0.28+0.055*i) for i in range(4)]))
+pouring_bail_cream = cream(tube([(0.42,0.03,1.12),(0.5,-0.03,1.12),(0.56,-0.1,1.0),(0.58,-0.25,0.8),(0.593,-0.4,0.64),(0.593,-0.43,0.49)], r=0.024))
+pouring_kabel_black = black(tube([(0.37,0,0.05),(0.34,0.06,-0.35),(0.24,0.12,-0.8),(0.22,0.13,-1.08),(0.32,0.1,-1.1),(0.42,0.03,-1.0)], r=0.022))
 # setir: rim bulat, 5 jari-jari sedikit cekung ke hub, mur poros
 pouring_hwheel_dark = dark(torus(0.33, 0.016) | rot(0,90,0) | move(0.02,0,0))
 pouring_hwheel_steel = steel(union([ax(-0.03,0.03,0,0,0.045,12)]) | add(union([tube([(0,0,0.035),(0.02,0,0.322)], r=0.011) | rot(72*i,0,0) for i in range(5)])))

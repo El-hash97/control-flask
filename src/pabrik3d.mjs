@@ -340,7 +340,7 @@ export function machinePose(D, F, u) {
     // Setir di lengan +X, berlawanan dengan popup (-X): di pabrik modul ini tercermin, dan begitulah letaknya di foto (dekat operator, spout ke mould)
     const x = keyAt(F.pour.ladle.x, u) - D.slots.A01.x - PO.xl, dz = D.rows.A - keyAt(F.pour.ladle.z, u), [p0, p1] = F.pour.at;
     const s = poPose(F.pour.on ? lin([[p0, 2.2], [p1, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = dz - PO.yt;
-    set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x - PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
+    set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, kabel: { x, y: 2.96, z, sy: 2.96 - y - 1.12 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x - PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
     if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { x: x + D.slots.A01.x + PO.xl, y: y + PO.lip[2] * c - PO.lip[1] * k, z: D.rows.A - (z - PO.lip[2] * k - PO.lip[1] * c) }; } // x, z di pabrik
   }
   const L = D.cars.left.x; // puller keluar, menempel di flask ujung, menariknya ke deck; pusher mendorong flask ke cooling

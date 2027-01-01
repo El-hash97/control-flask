@@ -5,14 +5,14 @@ import { PER_LINE } from "./engine.mjs";
 
 // ---------- letak gedung (meter, sumbu scene). Penonton di sisi z0, dinding belakang berisi pipa, kipas, panel di z1. Dinding di tepi lantai; a = putaran sumbu y (radian), sx = panjang untuk modul 1 m
 export function gedung(D) {
-  const W = D.size.w / 2 + 4, x0 = -W - 1.2, x1 = W, z0 = -D.size.d / 2 - 4, z1 = D.outline.z1 + 1.6, n = 10, h = 7.2, R = D.rows, L = D.cars.left.x, M = D.cars.mid.x, K = D.slots.K05, Q = Math.PI / 2;
+  const W = D.size.w / 2 + 4, x0 = -W - 1.2, x1 = W, R = D.rows, z0 = R.A - 4, z1 = D.outline.z1 + 1.6, n = 10, h = 7.2, L = D.cars.left.x, M = D.cars.mid.x, K = D.slots.K05, Q = Math.PI / 2;
   const bays = Array.from({ length: n + 1 }, (_, i) => +(x0 + 0.35 + ((x1 - x0 - 0.7) * i) / n).toFixed(3)), out = [], put = (m, x, z, o = {}) => out.push({ m, x: +x.toFixed(3), z: +z.toFixed(3), ...o });
   const row = (m, a, b, z) => { const k = Math.round((b - a) / 2); for (let i = 0; i < k; i++) put(m, a + 1 + 2 * i, z); }; // panel 2 m berderet
   const col = (m, x, a, b) => { const k = Math.max(1, Math.round((b - a) / 2)); for (let i = 0; i < k; i++) put(m, x, a + ((i + 0.5) * (b - a)) / k, { a: Q, sx: (b - a) / k / 2 }); };
   row("pagar", M + 2.8, K.x - 3.6, R.T + 1.95);            // belakang mesin line atas
   col("pagar", K.x + 3.2, K.z - 3.4, K.z + 2.6);           // sisi luar Barashi
   col("partisi", M + 1.0, R.T + 1.15, R.T + 4.75);           // antara daerah pouring dan moulding
-  col("pagar", M + 1.0, R.T - 4.25, R.T - 1.25);
+  col("pagar", M + 1.0, R.A - 3.1, R.T - 1.25);
   row("rail", L + 8, M + 4, R.C + 1.3);                    // jalan orang di belakang Cooling
   row("rail", L + 1.6, M - 1.6, R.A - 3.25);               // di belakang operator Line A
   row("pagar", L + 3.6, L + 7.6, R.C + 1.7);               // sebelah mulut cooling tunnel
@@ -21,7 +21,7 @@ export function gedung(D) {
   put("silo", D.stations.find((s) => s.key === "mould").x - 0.6, z1 - 1.3);
   put("pipa", (x0 + x1) / 2, z1 - 0.1, { sx: x1 - x0 - 0.4 });
   for (const x of [-34, -9, 13, 31]) put("apar", x, z1 - 0.2);
-  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T - 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T - 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T - 1.85, 2.7], [L + 20, R.B - 2.2, 0.4]]) put("gunduk", x, z, { a });
+  for (const [x, z, a] of [[K.x + 1.9, K.z + 2.1, 0.5], [K.x + 2.3, K.z - 2.6, 2.2], [D.slots.T05.x2 - 0.9, R.T - 1.9, 1.1], [D.slots.T09.x2 - 1.4, R.T - 1.75, 0.2], [D.slots.T06.x2 - 1.1, R.T - 1.85, 2.7]]) put("gunduk", x, z, { a });
   for (const [x, a] of [[-6, 0], [-4.2, 0.06], [-2.4, -0.04]]) put("bin", x, D.outline.z1 - 0.9, { a });
   const kipas = [-30.5, -16, 5.5, 18].map((x) => ({ x, y: 5.3, z: z1 - 0.3 }));
   for (const k of kipas) put("kipas", k.x, k.z + 0.1, { y: k.y });
@@ -167,7 +167,7 @@ export function lukisDenah(g, s, D, B, T, kotak, tapak, nama) {
   pena(0.45, 0.03); garis(...["A", "B", "C"].map((r) => [B.x0 - 2.3, R[r], L, R[r]]));
   // bingkai, judul, dan skala batang
   pena(0.8, 0.06); persegi(K.x0 + 0.5, K.x1 - 0.5, K.z0 + 0.2, K.z1 - 0.2);
-  pena(1); teks("Denah pabrik flask", B.x1, B.z1 + 4.1, 1.5, { rata: "left", tebal: 700 }); pena(0.85); teks(`Tampak atas. Line ${m1(D.size.w)} × ${m1(D.size.d)}, 1 kotak = 1 m. Letak line dari Maping Flask.xls, gedung perkiraan.`, B.x1, B.z1 + 2.7, 0.75, { rata: "left", tebal: 400 });
+  pena(1); teks("Denah pabrik flask", B.x1, B.z1 + 4.1, 1.5, { rata: "left", tebal: 700 }); pena(0.85); teks(`Tampak atas. Line ${m1(D.size.w)} × ${m1(D.size.d)}, 1 kotak = 1 m. Letak line dari Maping Flask.xls, jarak Line A dan gedung perkiraan.`, B.x1, B.z1 + 2.7, 0.75, { rata: "left", tebal: 400 });
   for (let i = 0; i < 5; i++) { pena(0.95, 0.05); persegi(B.x0 + 2 * i, B.x0 + 2 * i + 2, B.z1 + 2.7, B.z1 + 3, i % 2 ? 0 : 0.9); } for (const v of [0, 10]) teks(v ? "10 m" : "0", B.x0 + 10 - v, B.z1 + 3.7, 0.62);
 }
 // satu bentang dinding (persegi): beton 1,3 m, seng bergelombang, jendela kisi, lembar tembus cahaya; atap = seng gelap dengan lembar tembus cahaya

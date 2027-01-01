@@ -19,6 +19,7 @@ import { gedung, heatOf, butir, MAX_ASAP, GRUNGE, LANTAI, CUP, lukisKotor, lukis
 
 export const PITCH_M = 1.75;                 // jarak setengah flask di line atas (asset/3d/line.py PITCH)
 export const FLASK_M = { x: 1.56, z: 1.0 };  // tapak luar flask (line.py TOP_X × TOP_Y); sumbu panjang selalu searah X denah
+export const LEBAR_AB = 2;                   // Line A digeser keluar sejauh ini dari letaknya di Excel: di sana Line A dan B terlalu rapat (pengguna 2027-01-01), meter, perkiraan
 export const OUTLINE_PT = { x0: 1072.6, y0: 503, x1: 1691.6, y1: 592 }; // kotak Out line peta 2D (G.outline) dikembalikan ke pt
 
 // stasiun → kunci mesin (MESIN di build.mjs), sama dengan label yang bisa diklik di build.mjs
@@ -51,10 +52,12 @@ export function denahMeter(layout) {
   const cx = (Math.min(...pts) + Math.max(...pts)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const X = (x) => +((x - cx) * s).toFixed(3), Z = (y) => +((y - cy) * s).toFixed(3);
 
+  const geser = (id, y) => +(Z(y) - (id[0] === "A" ? LEBAR_AB : 0)).toFixed(3);
   const slots = {};
-  for (const [id, p] of Object.entries(P.slots)) slots[id] = { x: X(p.x), z: Z(p.y), ...(p.x2 ? { x2: X(p.x2) } : {}) };
-  const rows = Object.fromEntries(Object.entries(P.rows).map(([k, y]) => [k, Z(y)]));
-  const c = layout.cars, car = (k) => ({ x: X(c[k].x), z0: Z(c[k].y0), z1: Z(c[k].y1), rest: Z(c[k].y) });
+  for (const [id, p] of Object.entries(P.slots)) slots[id] = { x: X(p.x), z: geser(id, p.y), ...(p.x2 ? { x2: X(p.x2) } : {}) };
+  const rows = Object.fromEntries(Object.entries(P.rows).map(([k, y]) => [k, geser(k, y)]));
+  const c = layout.cars, car = (k) => ({ x: X(c[k].x), z0: geser(k === "st70" ? k : "A", c[k].y0), // rel kiri dan tengah ikut memanjang sampai Line A
+    z1: Z(c[k].y1), rest: Z(c[k].y) });
 
   // mesin: stasiun line atas di tengah pasangan cope/drag terdekat; transfer car di rel kiri; Barashi di posisi 43 (K05, label
   // slot di peta 2D). Pouring Line A/B = seluruh baris, dari rel transfer car kiri (ke cooling) sampai rel transfer car tengah
@@ -79,7 +82,7 @@ export function denahMeter(layout) {
     cars: { left: car("left"), mid: car("mid"), st: car("st70") },
     fullOut: { z: Z(layout.fullOutTrack.y), x0: X(layout.fullOutTrack.x0), x1: X(layout.fullOutTrack.x1) },
     outline: { x0: X(o.x0), z0: Z(o.y0), x1: X(o.x1), z1: Z(o.y1) },
-    size: { w: +((Math.max(...pts) - Math.min(...pts)) * s).toFixed(2), d: +((Math.max(...ys) - Math.min(...ys)) * s).toFixed(2) },
+    size: { w: +((Math.max(...pts) - Math.min(...pts)) * s).toFixed(2), d: +((Math.max(...ys) - Math.min(...ys)) * s + LEBAR_AB).toFixed(2) },
   };
 }
 
@@ -741,7 +744,8 @@ float terang(vec3 p, vec3 n) {
   // rangka atap, tiang depan, dan ducting di atas line hanya tampil saat kamera ada di dalam gedung
   const satu = (list) => add(new T3.Mesh(merge(list.map((l) => l[0]), list.map((l) => l[1])), gedungM)), modul = (m, at) => parts2(m).map((n) => [n, at]);
   satu([...GD.items.flatMap((p) => modul(p.m, [p.x, p.y ?? 0, p.z, p.a ?? 0, p.sx ?? 1, -1])), ...GD.bays.flatMap((x) => [...modul("tiang_bawah", [x, 0, GD.z1 - 0.36]), ...modul("tiang_atas", [x, 0, GD.z1 - 0.36]), ...modul("tiang_bawah", [x, 0, GD.z0 + 0.36])])]);
-  const mid = (GD.z0 + GD.z1) / 2, atas = satu([...GD.bays.flatMap((x) => [...modul("tiang_atas", [x, 0, GD.z0 + 0.36]), ...modul("atap", [x, 0, mid])]), ...modul("gording", [(GD.x0 + GD.x1) / 2, 0, mid, 0, GD.x1 - GD.x0]),
+  const mid = (GD.z0 + GD.z1) / 2, sz = (GD.z1 - GD.z0) / 18.68, atas = satu( // 18,68 m: panjang truss di pabrik-gedung.sculta
+    [...GD.bays.flatMap((x) => [...modul("tiang_atas", [x, 0, GD.z0 + 0.36]), ...modul("atap", [x, 0, mid, 0, 1, sz])]), ...modul("gording", [(GD.x0 + GD.x1) / 2, 0, mid, 0, GD.x1 - GD.x0, sz]),
     ...GD.bays.slice(1).flatMap((x, i) => [-4.6, 4.6].flatMap((z) => modul("bay", [(x + GD.bays[i]) / 2, 0, mid + z]))), ...GD.ducts.flatMap((d) => modul("duct", [d.x, 0, d.z, 0, 1, -1]))]);
   // quad tegak: [x, y bawah, z, lebar, tinggi, putar y, ulang u, ulang v, condong (m, tepi atas ke arah muka)]
   function walls(list) {

@@ -53,6 +53,7 @@ assert.ok(D.cars.mid.x > D.slots.A15.x + FLASK_M.x / 2 && D.cars.mid.x < D.slots
 assert.ok(D.cars.left.x < D.slots.A01.x - FLASK_M.x / 2 && D.cars.left.x < D.slots.C01.x - FLASK_M.x / 2);
 for (const r of ["A", "B", "T"]) assert.ok(D.rows[r] >= D.cars.mid.z0 && D.rows[r] <= D.cars.mid.z1, `rel tengah mencapai baris ${r}`);
 for (const r of ["A", "B", "C"]) assert.ok(D.rows[r] >= D.cars.left.z0 && D.rows[r] <= D.cars.left.z1, `rel kiri mencapai baris ${r}`);
+assert.ok(D.rows.B - D.rows.A >= 7, "Line A dan B berjarak lebar (pengguna 2027-01-01)");
 
 // 11 stasiun: 7 di line atas berurutan F/Closing → Mould M/C, satu Pouring per line, transfer car, Barashi
 const st = D.stations;

@@ -196,8 +196,8 @@ def _bilah(i)=[(-2.38-0.048*i,-0.401+0.0594*i),(-2.405-0.048*i,-0.37+0.0594*i),(
 vent_s_black = black(union([union([ex(_bilah(i),-1.895+1.67*j,-1.455+1.67*j) for i in range(5)]) for j in range(3)]))
 blower_s_orange = orange(pipe(0.23,0.215,0.36,segs=16) | rot(90,0,0) | move(0,-2.84,0.24))
 blower_s_black = black(union([cyl(0.21,0.02,segs=16,axis=y) | move(0,-2.8,0.24), q(-0.17,-0.13,2.7,2.98,-0.02,0.06), q(0.13,0.17,2.7,2.98,-0.02,0.06), q(-0.03,0.03,2.72,2.96,0.48,0.51)]))
-# rel silang (perkiraan): menyambung monorail Line A dan B di depan, di atas transfer car kiri, supaya satu ladle melayani kedua line. Origin = kereta kiri, Line A; Line B di z = 5.064
-silang_s_steel = steel(union([q(-0.09,0.09,0.6,6.084,3.3,3.32), q(-0.008,0.008,0.6,6.084,3.32,3.48), q(-0.09,0.09,0.6,6.084,3.48,3.5), q(0.09,1.11,0.72,0.9,3.3,3.32), q(0.008,1.11,0.8,0.816,3.32,3.48), q(0.09,1.11,0.72,0.9,3.48,3.5), q(0.09,1.11,5.784,5.964,3.3,3.32), q(0.008,1.11,5.864,5.88,3.32,3.48), q(0.09,1.11,5.784,5.964,3.48,3.5)]))
+# rel silang (perkiraan): menyambung monorail Line A dan B di depan, di atas transfer car kiri, supaya satu ladle melayani kedua line. Origin = kereta kiri, Line A; Line B di z = 7.064 (5,064 dari Excel + LEBAR_AB)
+silang_s_steel = steel(union([q(-0.09,0.09,0.6,8.084,3.3,3.32), q(-0.008,0.008,0.6,8.084,3.32,3.48), q(-0.09,0.09,0.6,8.084,3.48,3.5), q(0.09,1.11,0.72,0.9,3.3,3.32), q(0.008,1.11,0.8,0.816,3.32,3.48), q(0.09,1.11,0.72,0.9,3.48,3.5), q(0.09,1.11,7.784,7.964,3.3,3.32), q(0.008,1.11,7.864,7.88,3.32,3.48), q(0.09,1.11,7.784,7.964,3.48,3.5)]))
 # Ladle detail (foto pouring 2026-12-12, koreksi 2026-12-26): spout ke z = -1 (mould), tutup setengah di sisi sebaliknya (z > 0), setir dan
 # gearbox di lengan +X. Popup memakai -X; pabrik memasang modul ini tercermin di z, jadi lengannya ditukar supaya sama dengan foto.
 def liner(p)=p|mat("liner", color=(0.72,0.66,0.57), roughness=1)

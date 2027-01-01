@@ -337,7 +337,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
 - Letak mesin di dalam stasiun line atas: di tengah pasangan cope/drag.
 
-- Jarak antar baris (Line A, line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan.
+- Jarak antar baris (line atas, Line B, Cooling) dalam meter: dari denah Excel, belum diukur di lapangan. Line A → Line B **7,06 m**, bukan 5,06 m seperti di Excel: terlalu rapat menurut pengguna (2027-01-01), jadi Line A digeser 2 m ke arah operator (`LEBAR_AB` di `src/pabrik3d.mjs`; angkanya perkiraan). Line lain tetap. Rel kedua transfer car, rel silang ladle (`silang` di `pabrik-mesin.sculta`, ikut diubah bila angkanya berubah), dinding depan, dan atap menyesuaikan.
 - Footprint tiap mesin di lantai: dari model Blender, yang sendiri sebagian diperkirakan.
 - Tinggi line 0,7 m di seluruh denah; jenis kereta tengah dan st70 (carriage di rel lantai) dan kolom Barashi (rantai melintang).
 - Ladle: ukuran sabuk, rusuk, baut, tebal refraktori, serta letak kabel dan pendant dari foto, belum diukur.

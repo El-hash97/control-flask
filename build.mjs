@@ -284,7 +284,7 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     ask: "Bagaimana pasir dan casting dikeluarkan dari flask?",
     intro: "Punch hidrolik menekan blok pasir keluar lewat dasar drag ke vibrating grid. Pasir lolos lewat grid, casting dibawa keluar ke kiri. Gantry lalu mengangkat flask kosong ke line atas dan memisahkan cope dari drag di sana.",
     aria: "Animasi 3D Barashi: kolom flask, punch C-frame, vibrating grid, casting, gantry dengan lifter, dan line atas",
-    note: "Dipercepat: 16 detik per flask. Letak sama dengan Pabrik 3D. Belum ada foto Barashi: punch-out dari atas dan pemisahan cope dari jawaban pengguna; grid, gantry, lifter, roller, dan cross chain disimpulkan. Ukuran dan waktu adalah perkiraan." }),
+    note: "Dipercepat: 16 detik per flask. Letak sama dengan 3D View. Belum ada foto Barashi: punch-out dari atas dan pemisahan cope dari jawaban pengguna; grid, gantry, lifter, roller, dan cross chain disimpulkan. Ukuran dan waktu adalah perkiraan." }),
   tcar: animDlg("tcar", { title: "Transfer car",
     legend: [["Frame", "#d6d2c1"], ["Car", "#f5b52a"], ["Scissor", "#e98a4f"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
     ask: "Bagaimana mould pindah dari pouring line ke cooling tunnel?",
@@ -321,7 +321,7 @@ const ICON = {
   pabrik: svgIcon('<path d="M3 21V9l6 4V9l6 4V4h4l1 17Z"/><path d="M3 21h18"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'),
   iso: svgIcon('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
 };
-const MENU = [['data-view="top" aria-pressed="true"', "top", "Top view"], ['data-view="pabrik" aria-pressed="false"', "pabrik", "Pabrik 3D"], ["data-settings", "settings", "Pengaturan"]];
+const MENU = [['data-view="top" aria-pressed="true"', "top", "Top view"], ['data-view="pabrik" aria-pressed="false"', "pabrik", "3D View"], ["data-settings", "settings", "Pengaturan"]];
 const SWATCH = (st) => `<svg class="sw" data-st="${st}" viewBox="0 0 24 22" width="24" height="22" aria-hidden="true"><rect class="sw-frame" x="1" y="1" width="22" height="20" rx="3"/><rect class="sw-sand" x="6" y="6" width="12" height="10" rx="1.5"/></svg>`;
 const html = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -369,7 +369,7 @@ ${read("./src/style.css")}</style></head>
       </div>
     </section>
   </div>
-  <div class="pabrik" hidden><canvas role="img" aria-label="Pabrik 3D: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p>
+  <div class="pabrik" hidden><canvas role="img" aria-label="3D View: seluruh line dan 88 flask, skala sebenarnya"></canvas><p data-pabrik-msg role="status" hidden></p>
     <div class="pb-tags" role="group" aria-label="Stasiun di pabrik"></div>
     <div class="pb-tip" aria-hidden="true" hidden></div>
     <section class="pb-panel" aria-label="Takt, tur, dan legenda">

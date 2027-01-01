@@ -1,5 +1,7 @@
 # Planning: Menu "Pabrik 3D" (semua mesin dalam satu halaman)
 
+Nama menunya di aplikasi **3D View** sejak 2027-01-01 (permintaan pengguna); catatan dan kode tetap memakai nama "Pabrik 3D".
+
 Dibuat 2026-12-14. Melanjutkan [plan-animasi-line.md](plan-animasi-line.md).
 
 ## Tujuan

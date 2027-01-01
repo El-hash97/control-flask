@@ -1,4 +1,4 @@
-// Pabrik 3D: seluruh denah dalam satu scene (docs/plan-pabrik-3d.md).
+// Pabrik 3D (menu "3D View", nama dari pengguna 2027-01-01): seluruh denah dalam satu scene (docs/plan-pabrik-3d.md).
 // Bagian awal murni (tanpa DOM), diuji di test/pabrik3d.test.mjs: denah Excel (pt) → meter, jalur, gerak satu takt.
 // openPabrik di akhir berkas = scene three.js, hanya jalan di browser.
 //
@@ -444,8 +444,8 @@ export async function openPabrik(host, layout, get, act) {
   const msg = host.querySelector("[data-pabrik-msg]");
   host.hidden = false;
   if (!scene3) {
-    msg.hidden = false; msg.textContent = "Memuat pabrik 3D…";
-    try { scene3 = await (building ??= buildPabrik(host, layout, get, act)); } catch (e) { building = null; msg.textContent = `Pabrik 3D tidak bisa dimuat: ${e.message}`; return; }
+    msg.hidden = false; msg.textContent = "Memuat 3D View…";
+    try { scene3 = await (building ??= buildPabrik(host, layout, get, act)); } catch (e) { building = null; msg.textContent = `3D View tidak bisa dimuat: ${e.message}`; return; }
     msg.hidden = true;
   }
   if (!host.hidden) scene3.start();

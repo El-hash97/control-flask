@@ -9,6 +9,10 @@
 # Walkway grating di atas kolong. Dari pengguna (2026-12-13): flask didorong pusher ke transfer car, turun ke kolong, bergeser,
 # naik, lalu didorong ke cooling area; pusher pouring line ada di hulu line (mendorong deretan satu pitch); cooling tunnel
 # sejajar pouring line dengan arah aliran berlawanan (U-turn).
+# Pengguna 2026-12-14 dan 2027-01-01, sama dengan Pabrik 3D (asset/3d/pabrik-mesin.sculta, foto atas-transfecar-a): puller di ujung pouring
+# line menarik mould ke deck; pouring line 0,5 m lebih rendah dari cooling line; cage berjaring di atas transfer car di ujung pouring line
+# (tray thermocouple, pyrometer, tiang kontrol, papan suhu); puller dan pusher tertutup plat kuning, celahnya ditutup jaring; samping flask
+# tertutup pelat bercelah nomor; pouring cup di kiri bawah dilihat operator pouring line (+Y), juga begitu di video.
 # Disimpulkan/diperkirakan: deck diangkat scissor lift di atas carriage beroda di rail dasar kolong; semua ukuran dan waktu.
 import json
 import os
@@ -21,7 +25,8 @@ from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/d
 FLOOR = -700
 PITCH = 1600                            # pouring line dan cooling tunnel: closed mould hampir bersentuhan
 YP = 1300                               # pouring line di y = +YP, cooling line di y = -YP; kereta menyeberang 2 * YP
-DROP = 1450                             # deck turun: atas flask di bawah walkway grating
+DROP = 1450                             # deck turun dari cooling line: atas flask di bawah walkway grating
+TURUN = 500                             # pouring line lebih rendah dari cooling line (= TURUN_AB di src/pabrik3d.mjs): rel langsung di lantai
 DECK_B = -260                           # dasar deck di bawah dasar flask (rail deck = rail line)
 H_MIN = 150                             # jarak carriage-deck saat scissor terlipat
 CT = -DROP + DECK_B - H_MIN             # atas carriage (tetap)
@@ -31,6 +36,7 @@ PUSH_Z = 300                            # sumbu pusher = parting line (video)
 PLATE_X = -800                          # muka pelat pusher saat mundur: 20 mm di depan flens flask (x = -780)
 PIT_X, PIT_Y = 950, 2000                # lubang kolong
 PIT_Z = CT - 200 - 80                   # atas lantai kolong (rel 80 mm, roda r 110 dari sumbu di CT - 90)
+CAGE_X0, CAGE_X1 = -960, 900              # cage: di luar deck (x = -880..880)
 WALK = YP - 700                         # walkway grating |y| < WALK di atas kolong
 MELT_TOP = 2 * FLASK_H - 16
 FLIP = Matrix.Translation(Vector((0, 0, 2 * FLASK_H)) * MM) @ Matrix.Rotation(math.pi, 4, "Y")
@@ -73,6 +79,10 @@ put("melt", "lamp_melt", cut(fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D),
                                   flipped(sprue(cx, CUP_D - 10, FLASK_H - RUNNER_Z - CUP_D + 20)), flipped(cup(cx, 0, -1))),
                              core, box(-600, 600, -600, 600, MELT_TOP, 2 * FLASK_H + 100)))
 
+for n in (M, "melt"):  # cup di kiri bawah dilihat operator pouring line (+Y): (+400, +260)
+    for b, _ in PARTS[n]:
+        b.transform(Matrix.Rotation(math.pi, 4, "Z"))
+
 # ---------- transfer car: deck (origin = dasar flask di atasnya), scissor, carriage (origin = atas carriage)
 rollers("deck", -880, 880, FLOOR, ())
 put("deck", "yellow", box(-880, 880, -680, 680, DECK_B, -200, 4))
@@ -94,19 +104,102 @@ for n, ys in (("arm_a", (-440, 440)), ("arm_b", (-370, 370))):  # lengan scissor
         put(n, "steel", cyl(0, y - 30, 0, 30, 60, "y", 20), cyl(ARM, y - 30, 0, 30, 60, "y", 20))
     put(n, "steel", cyl(ARM / 2, ys[0] - 20, 0, 22, ys[1] - ys[0] + 40, "y", 16))                        # pena silang
 
-# ---------- pusher cooling: tabung hidrolik di lantai sisi -X, batang + pelat (node rod, origin = posisi mundur)
-put("rod", "chrome", cyl(-2560, -YP, PUSH_Z, 45, 1720, "x", 24))
-put("rod", "steel", box(PLATE_X - 40, PLATE_X, -YP - 160, -YP + 160, PUSH_Z - 70, PUSH_Z + 70, 6))
-put("rod", "rubber", box(PLATE_X - 2, PLATE_X, -YP - 140, -YP + 140, PUSH_Z - 55, PUSH_Z + 55))
-S = "s_pusher"
-put(S, "cast", cut(cyl(-2640, -YP, PUSH_Z, 95, 1760, "x", 32, 6), cyl(-2600, -YP, PUSH_Z, 52, 1760, "x", 24)))
-put(S, "steel", cut(cyl(-900, -YP, PUSH_Z, 120, 40, "x", 32, 3), cyl(-910, -YP, PUSH_Z, 52, 60, "x", 24)))  # kepala silinder
-for x in (-2450, -1150):
-    put(S, "cream", box(x - 60, x + 60, -YP - 140, -YP + 140, FLOOR, PUSH_Z - 95, 4), cbox(x, -YP, FLOOR + 10, 260, 380, 20, 4))
-put(S, "dark", cyl(-2700, -YP + 120, PUSH_Z - 40, 14, 200, "x", 12), cyl(-1100, -YP + 120, PUSH_Z - 40, 14, 200, "x", 12))  # selang
+# ---------- pusher cooling dan puller pouring: tabung hidrolik di lantai sisi -X, batang + pelat (node rod/rod_p, origin = posisi mundur)
+def px(pts, x0, x1):  # penampang [(y, z), ...] ditarik di sumbu X
+    k = len(pts)
+    return solid([(x, y, z) for x in (x0, x1) for y, z in pts], [tuple(range(k)), tuple(range(k, 2 * k)), *[(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]])
+
+
+def jaring(n, o, u, v, w, h, a=100, b=62, t=3):  # expanded metal kuning: kawat miring dua arah di bidang o + [0, w] u + [0, h] v
+    o, u, v = Vector(o), Vector(u), Vector(v)
+    for flip in (0, 1):
+        for k in range(-math.ceil(h / b), math.ceil(w / a)):
+            s0, s1 = max(0, k * a), min(w, k * a + h * a / b)
+            if s1 - s0 < 12:
+                continue
+            p, q = [o + u * s + v * ((h - c) if flip else c) for s in (s0, s1) for c in [(s - k * a) * b / a]]
+            m = u.cross(v) * t
+            e = (q - p).normalized().cross(u.cross(v)) * t
+            put(n, "yellow", solid([c + i * m + j * e for c in (p, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                                   [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]))
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+TOPI = [(-420, 300), (-260, 500), (260, 500), (420, 300)]                                                # penampang atas cover
+
+
+def pusher(S, rod, y, dz):  # dz = dasar flask di line itu
+    z, fl = PUSH_Z + dz, FLOOR - dz  # fl = lantai terhadap dasar flask
+    put(rod, "chrome", cyl(-2560, y, z, 45, 1720, "x", 24))
+    put(rod, "steel", box(PLATE_X - 40, PLATE_X, y - 160, y + 160, z - 70, z + 70, 6))
+    put(rod, "rubber", box(PLATE_X - 2, PLATE_X, y - 140, y + 140, z - 55, z + 55))
+    put(S, "cast", cut(cyl(-2640, y, z, 95, 1760, "x", 32, 6), cyl(-2600, y, z, 52, 1760, "x", 24)))
+    put(S, "steel", cut(cyl(-900, y, z, 120, 40, "x", 32, 3), cyl(-910, y, z, 52, 60, "x", 24)))          # kepala silinder
+    for x in (-2450, -1150):
+        put(S, "cream", box(x - 60, x + 60, y - 140, y + 140, FLOOR, z - 95, 4), cbox(x, y, FLOOR + 10, 260, 380, 20, 4))
+    put(S, "dark", cyl(-2700, y + 120, z - 40, 14, 200, "x", 12), cyl(-1100, y + 120, z - 40, 14, 200, "x", 12))  # selang
+
+    def at(pts):
+        return [(y + a, dz + b) for a, b in pts]
+
+    def b(x0, x1, y0, y1, h0, h1):
+        return box(x0, x1, y + y0, y + y1, dz + h0, dz + h1)
+    # cover plat kuning: atap bersisi miring, ujung luar, pelat sisi luar, jendela berjaring, muka dalam berlubang untuk terowongan
+    put(S, "yellow", px(at([(-420, 200), *TOPI, (420, 200), (405, 200), (405, 295), (253, 485), (-253, 485), (-405, 295), (-405, 200)]), -2750, -1560),
+        px(at([(-420, fl), *TOPI, (420, fl)]), -2765, -2750),
+        px(at([(-420, fl), *TOPI, (420, fl), (210, fl), (210, 450), (-210, 450), (-210, fl)]), -1560, -1545))
+    for s in (-1, 1):
+        put(S, "yellow", b(-2750, -2150, s * 405, s * 420, fl, 200), b(-1600, -1560, s * 395, s * 425, fl, 200), b(-2150, -1600, s * 405, s * 420, fl, -150))
+        jaring(S, (-2150, y + s * 412, dz - 150), X, Z, 550, 350)
+        # terowongan jaring di sekeliling ram, dari cover sampai tepi kolong
+        put(S, "yellow", b(-1545, -935, s * 200, s * 220, 440, 460), b(-1545, -950, s * 200, s * 220, fl, fl + 25), *[b(x, x + 20, s * 203, s * 217, fl + 25, 440) for x in (-1260, -970)])
+        jaring(S, (-1545, y + s * 210, dz + fl), X, Z, 600, 450 - fl)
+    put(S, "yellow", *[b(x, x + 20, -200, 200, 443, 457) for x in (-1260, -970)])
+    jaring(S, (-1545, y - 205, dz + 450), X, Y, 600, 410)
+
+
+pusher("s_pusher", "rod", -YP, 0)
+pusher("s_puller", "rod_p", YP, -TURUN)
+for s in (-1, 1):  # Cooling tanpa cage: layar jaring di kiri kanan ram di tepi kolong
+    y0, y1 = sorted((-YP + s * 220, -YP + s * 700))
+    put("s_pusher", "yellow", box(-980, -950, y0, y0 + 25, FLOOR, 500), box(-980, -950, y1 - 25, y1, FLOOR, 500), box(-975, -955, y0 + 25, y1 - 25, 475, 498), box(-975, -955, y0 + 25, y1 - 25, FLOOR, FLOOR + 25))
+    jaring("s_pusher", (-965, y0, FLOOR), Y, Z, y1 - y0, 490 - FLOOR)
+
+# ---------- cage kuning di atas transfer car di ujung pouring line (foto atas-transfecar-a): terbuka ke line (+X)
+S = "s_cage"
+
+
+def b(x0, x1, y0, y1, h0, h1, r=3):  # y dari tengah pouring line (+ = operator), h dari dasar flask
+    return box(x0, x1, YP + y0, YP + y1, h0 - TURUN, h1 - TURUN, r)
+
+
+fl = FLOOR + TURUN
+for s in (-1, 1):
+    put(S, "yellow", b(CAGE_X0, CAGE_X1, s * 700, s * 760, 540, 600), *[b(x, x + 60, s * 700, s * 760, fl, 540) for x in (CAGE_X0, CAGE_X1 - 60)], b(CAGE_X0, CAGE_X0 + 60, s * 700, s * 760, 600, 780))
+    jaring(S, (CAGE_X0, YP + s * 730, FLOOR), X, Z, CAGE_X1 - CAGE_X0, 740)                               # sisi
+    jaring(S, (CAGE_X0 + 30, YP + (220 if s > 0 else -700), FLOOR), Y, Z, 480, 920)                      # muka di sekeliling puller
+jaring(S, (CAGE_X0 + 30, YP - 220, 460 - TURUN), Y, Z, 440, 260)
+put(S, "yellow", b(CAGE_X0, CAGE_X0 + 60, -700, 700, 720, 780), b(CAGE_X1 - 50, CAGE_X1, -760, 760, 616, 630))
+jaring(S, (CAGE_X0, YP - 740, 623 - TURUN), X, Y, CAGE_X1 - CAGE_X0, 1480)                               # atap
+put(S, "yellow", b(-50, 750, 760, 775, -100, 450), b(CAGE_X0, CAGE_X1, 1060, 1100, 100, 150), *[b(x, x + 40, 1060, 1100, fl, 100) for x in (CAGE_X0, CAGE_X1 - 40)])
+put(S, "dark", b(-940, -660, 120, 600, 785, 800), *[b(-940, -660, y, y + 20, 800, 860) for y in (110, 590)], *[cyl(-760, YP + y, 800 - TURUN, 20, 200) for y in (280, 400)])   # tray thermocouple
+put(S, "yellow", *[b(-900, -660, y, y + 20, 760, 785) for y in (130, 570)])
+put(S, "cream", *[cyl(-760, YP + y, 1000 - TURUN, 32, 260) for y in (280, 400)])                         # selongsong thermocouple
+put(S, "green", *[cyl(x, YP + 520, 800 - TURUN, 9, 250, seg=12) for x in (-900, -840)])
+put(S, "bronze", *[cyl(x, YP + 520, 800 - TURUN, 9, 250, seg=12) for x in (-780, -720)])
+put(S, "yellow", b(-920, -860, -320, -260, 780, 1150), b(-920, -680, -310, -270, 1100, 1140))            # dudukan pyrometer
+put(S, "steel", b(-820, -660, -400, -180, 1180, 1360, 8))
+put(S, "red", b(-780, -660, -360, -200, 1140, 1180))
+put(S, "screen", b(-810, -670, -180, -172, 1240, 1320, 0))
+put(S, "dark", cyl(-1350, YP - 420, FLOOR, 35, 2400), b(-1500, -1200, -500, -380, 1100, 1420, 8))         # tiang kontrol: klakson, lampu, panel
+put(S, "cream", b(-1500, -1220, -380, -260, 620, 980, 8), b(-1860, -1540, -460, -320, 1100, 1420, 8), b(-1950, -1000, -400, -385, 1520, 2140))
+put(S, "screen", b(-1420, -1300, -260, -252, 840, 930, 0))
+put(S, "green", cyl(-1435, YP - 260, 715 - TURUN, 15, 10, "y", 16), cyl(-1695, YP - 320, 1255 - TURUN, 15, 10, "y", 16))
+put(S, "red", cyl(-1420, YP - 380, 1260 - TURUN, 60, 110, "y", 28))
+put(S, "steel", cyl(-1270, YP - 380, 1260 - TURUN, 60, 90, "y", 28), cyl(-1120, YP + 330, FLOOR, 90, 250, seg=28))
 
 # ---------- bagian diam
-floor = prism(rrect(5300, 5400, 60), FLOOR - 70, FLOOR)
+floor = prism(rrect(5700, 5400, 60), FLOOR - 70, FLOOR)
 put("s_floor", "floor", cut(floor, box(-PIT_X, PIT_X, -PIT_Y, PIT_Y, FLOOR - 100, FLOOR + 10)))
 put("s_floor", "yellow", *[box(-PIT_X - 60, PIT_X + 60, s * (PIT_Y + 20), s * (PIT_Y + 60), FLOOR, FLOOR + 3) for s in (-1, 1)],
     *[box(s * (PIT_X + 20), s * (PIT_X + 60), -PIT_Y - 20, PIT_Y + 20, FLOOR, FLOOR + 3) for s in (-1, 1)])
@@ -120,8 +213,12 @@ put(G, "white", *[box(-PIT_X, PIT_X, s * (WALK - 40), s * WALK, FLOOR - 40, FLOO
     *[box(-PIT_X + 40, PIT_X - 40, y - 4, y + 4, FLOOR - 32, FLOOR) for y in range(-WALK + 60, WALK - 40, 60)])
 put(G, "white", *[box(-PIT_X, PIT_X, y - 30, y + 30, FLOOR - 120, FLOOR - 40, 2) for y in (-WALK + 30, 0, WALK - 30)])  # balok penyangga
 for n, s in (("s_rollP", 1), ("s_rollC", -1)):  # pouring line (+Y) dan cooling line (-Y), mulai di ujung kolong
-    rollers("tmp", 900, 2650, FLOOR, (1300, 2400))
-    moved("tmp", n, dy=s * YP)
+    rollers("tmp", 900, 2650, FLOOR, (1300, 2400) if s < 0 else ())  # pouring line: rel langsung di lantai
+    moved("tmp", n, dy=s * YP, dz=-TURUN if s > 0 else 0)
+SLIT = (-300, 300, 0, 272, 305)         # celah nomor per flask, sama dengan pouring.py
+for x0, x1 in ((PITCH - 690, PITCH + SLIT[0]), (PITCH + SLIT[1], 2 * PITCH + SLIT[0] - 250)):  # penutup samping pouring line sisi operator, mulai di cage
+    put("s_rollP", "plate", box(x0, x1, YP + 545, YP + 565, FLOOR, 555 - TURUN))
+put("s_rollP", "plate", box(PITCH + SLIT[0], PITCH + SLIT[1], YP + 545, YP + 565, FLOOR, SLIT[2] - TURUN), box(PITCH + SLIT[0], PITCH + SLIT[1], YP + 545, YP + 565, SLIT[3] - TURUN, SLIT[4] - TURUN))
 S = "s_tunnel"  # cooling tunnel: hood baja di atas cooling line mulai x = TUN_X; sisi operator hanya tiang (isi tunnel terlihat)
 TUN_X = 1200
 put(S, "dark", box(TUN_X, 2650, -YP + 730, -YP + 790, FLOOR, 1050), box(TUN_X, 2650, -YP - 790, -YP + 790, 1050, 1110, 4),
@@ -152,15 +249,16 @@ def vs(lab, A, B):
             clear(f"{lab} [{i},{j}]", p, q)
 
 
-rod0 = tree("rod")
-for x in range(0, PITCH + 1, 100):  # mould dari pouring line ke deck (atas), dan dari deck ke cooling line didorong pelat
-    vs(f"masuk deck x={x}", mould_at(x, YP, 0), [static, rod0, *car_at(YP, 0)])
+rod0, rodp0, LA = tree("rod"), tree("rod_p"), TURUN / DROP  # LA = lift di tinggi pouring line
+for x in range(0, PITCH + 1, 100):  # mould ditarik puller dari pouring line ke deck, dan dari deck ke cooling line didorong pelat
+    vs(f"masuk deck x={x}", mould_at(x, YP, -TURUN), [static, rod0, tree("rod_p", x), *car_at(YP, LA)])
+    vs(f"puller x={x}", [tree("rod_p", x)], [static, *car_at(YP, LA)])
     vs(f"ke cooling x={x}", mould_at(x, -YP, 0), [static, *car_at(-YP, 0)])
     vs(f"pelat x={x}", [tree("rod", x)], [static, *car_at(-YP, 0)])
-for k in range(0, 21):  # turun di sisi pouring, naik di sisi cooling (dengan dan tanpa mould)
-    for y in (YP, -YP):
-        z = -DROP * k / 20
-        vs(f"lift y={y} {k}/20", [*mould_at(0, y, z), *car_at(y, k / 20)], [static, rod0])
+for k in range(0, 21):  # turun di sisi pouring (dari tinggi pouring line), naik di sisi cooling (dengan dan tanpa mould)
+    for y, a in ((YP, LA), (-YP, 0)):
+        q = a + (1 - a) * k / 20
+        vs(f"lift y={y} {k}/20", [*mould_at(0, y, -DROP * q), *car_at(y, q)], [static, rod0, rodp0])
 for y in range(-YP, YP + 1, 100):  # kereta di kolong, di bawah walkway grating
     vs(f"kolong y={y}", [*mould_at(0, y, -DROP), *car_at(y, 1)], [static])
 assert not hits, "tabrakan:\n" + "\n".join(hits)
@@ -174,8 +272,8 @@ export_glb(f"{OUT}/transfer-car.glb")
 print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tris} segitiga; atas carriage {CT}, lantai kolong {PIT_Z}")
 
 if "--sheet" in argv:
-    th = math.asin((H_MIN + DROP - 2 * PIN_D) / ARM)
-    sheet(objs, (), [("mould", PITCH, YP, 0), ("mould", 0, YP, 0), ("mould", PITCH, -YP, 0), ("mould", 0, 0, -DROP),
-                     ("melt", 0, YP, 0), ("deck", 0, YP, 0), ("carriage", 0, YP, CT), ("deck", 0, 0, -DROP), ("carriage", 0, 0, CT),
-                     ("arm_a", ARM_X, YP, CT + PIN_D, -th), ("arm_b", ARM_X, YP, DECK_B - PIN_D, th), ("rod", 0, 0, 0)],
+    th = math.asin((H_MIN + DROP - TURUN - 2 * PIN_D) / ARM)
+    sheet(objs, (), [("mould", PITCH, YP, -TURUN), ("mould", 0, YP, -TURUN), ("mould", PITCH, -YP, 0), ("mould", 0, 0, -DROP),
+                     ("melt", 0, YP, -TURUN), ("deck", 0, YP, -TURUN), ("carriage", 0, YP, CT), ("deck", 0, 0, -DROP), ("carriage", 0, 0, CT),
+                     ("arm_a", ARM_X, YP, CT + PIN_D, -th), ("arm_b", ARM_X, YP, DECK_B - PIN_D - TURUN, th), ("rod", 0, 0, 0), ("rod_p", 0, 0, 0)],
           scale=6.4, center_z=-.5)

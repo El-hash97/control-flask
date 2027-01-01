@@ -12,7 +12,7 @@ import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
 import { POURING, poPose, PO, ANIM_PO } from "../src/anim-pouring.mjs";
 import { TCAR, tcPose, TC, ANIM_TC } from "../src/anim-tcar.mjs";
 import { BARASHI, brPose, BR, ANIM_BR } from "../src/anim-barashi.mjs";
-import { AB_Y } from "../src/pabrik3d.mjs";
+import { AB_Y, TURUN_AB } from "../src/pabrik3d.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -254,21 +254,22 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
     if (ns.length === vs.length) ns.forEach((k, i) => { try { env[k] = Function(...Object.keys(env), `return ${vs[i]}`)(...Object.values(env)); } catch { /* bukan angka */ } });
   }
   const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
-  for (const [v, k] of [[TC.pitch, "PITCH"], [TC.yp, "YP"], [TC.drop, "DROP"], [TC.deckB, "DECK_B"], [TC.hMin, "H_MIN"], [TC.ct, "CT"], [TC.arm, "ARM"], [TC.armX, "ARM_X"],
+  for (const [v, k] of [[TC.pitch, "PITCH"], [TC.yp, "YP"], [TC.drop, "DROP"], [TC.turun, "TURUN"], [TURUN_AB, "TURUN"], [TC.deckB, "DECK_B"], [TC.hMin, "H_MIN"], [TC.ct, "CT"], [TC.arm, "ARM"], [TC.armX, "ARM_X"],
     [TC.pinD, "PIN_D"], [TC.pushZ, "PUSH_Z"], [TC.plateX, "PLATE_X"], [TC.pitZ, "PIT_Z"]])
     assert.ok(near(v, n(k)), `Transfer car ${k} ≠ model`);
-  const mid = (v) => v > 1e-9 && v < 1 - 1e-9;
+  const mid = (v) => v > 1e-9 && v < 1 - 1e-9, LA = TC.turun / TC.drop; // LA = deck setinggi pouring line
   for (let t = 0; t < ANIM_TC.T; t += 0.01) {
     const s = tcPose(t), at = `Transfer car t=${t.toFixed(2)}`;
     if (mid(s.car)) assert.ok(s.lift === 1, `kereta berjalan dengan deck di atas lantai: ${at}`);
     if (mid(s.lift)) assert.ok(s.car === 0 || s.car === 1, `deck naik-turun di tengah kolong: ${at}`);
-    if (mid(s.inP)) assert.ok(s.car === 0 && s.lift === 0, `mould masuk deck yang tidak siap: ${at}`);
+    if (mid(s.inP)) assert.ok(s.car === 0 && near(s.lift, LA) && near(s.pull, 1 - s.inP), `mould masuk deck yang tidak siap atau tidak ditarik puller: ${at}`);
+    if (s.pull > 1e-9) assert.ok(s.car === 0 && near(s.lift, LA), `puller menjulur tanpa deck di depannya: ${at}`);
     if (mid(s.inC) || (mid(s.push) && tcPose(t + 0.01).push > s.push)) assert.ok(s.car === 1 && s.lift === 0, `pusher mendorong tanpa deck di sisi cooling: ${at}`);
     if (mid(s.push)) assert.ok(s.car === 1, `pusher bergerak saat kereta pergi: ${at}`); // mundur boleh sambil deck turun: pelat di atas deck kosong
-    if (mid(s.lift) && s.inC === 0) assert.ok(s.inP === 1, `deck turun sebelum mould naik penuh: ${at}`);
+    if (mid(s.lift) && !near(s.lift, LA) && s.inC === 0) assert.ok(s.inP === 1, `deck turun sebelum mould naik penuh: ${at}`);
   }
   const a = tcPose(0), b = tcPose(ANIM_TC.T);
-  assert.ok(a.lift === b.lift && a.car === b.car && a.push === b.push && a.inP === 0 && b.inP === 1 && b.inC === 1, "Transfer car loop: satu mould pindah per siklus");
+  assert.ok(a.lift === b.lift && a.car === b.car && a.push === b.push && a.pull === b.pull && a.inP === 0 && b.inP === 1 && b.inC === 1, "Transfer car loop: satu mould pindah per siklus");
   const tl = timeline(TCAR), cues = TCAR.cues(tl);
   assert.ok(cues.every((c, i) => c.t >= 0 && c.t < ANIM_TC.LOOP && (!i || cues[i - 1].t <= c.t)), "Transfer car cue berurutan");
 }

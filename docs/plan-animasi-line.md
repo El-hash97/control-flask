@@ -305,6 +305,7 @@ Perkiraan: semua ukuran (pitch 1,6 m, sumbu trunnion 848 mm di luar sumbu line d
 Hasil (2026-12-12):
 - Model: `asset/3d/pouring.py` + `asset/3d/line.py` menghasilkan `pouring.glb` (census ok, 276 solid; cek tabrakan: mould lewat di samping ladle tegak, jalur miring-turun-miring terhadap mould dan rangka, ladle terhadap bail; badan ladle tidak pernah di atas flask; bibir spout di atas pouring cup). Logam cair dirakit dari bentuk rongga yang sama dengan pasir (`pocket`, runner, sprue, cup) dikurangi core.
 - Gerak dan popup: `src/anim-pouring.mjs`. Popup dibuka dengan klik label "Pouring Line A" atau "Pouring Line B" di peta.
+- Disamakan dengan Pabrik 3D (pengguna 2027-01-01): dasar flask 0,2 m di atas lantai dengan rel langsung di lantai (`FLOOR`), samping flask sisi operator tertutup pelat bercelah nomor (`SLIT`, disembunyikan di adegan penampang), bail baja, dan pendant hoist duduk di dudukan di kanan handwheel dengan kabel lewat ujung palang. Kamera langkah 3 dan 4 pindah ke sisi handwheel supaya pendant terlihat. Bentuk pelat dan dudukan adalah perkiraan.
 - Video: `asset/3d/pouring.mp4` (`MESIN=pouring`), suara dari `asset/3d/pouring-timeline.json` dengan bunyi baru `pour`.
 
 ## Transfer car Pouring → cooling tunnel (ditambahkan 2026-12-13)

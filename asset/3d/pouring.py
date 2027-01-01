@@ -12,6 +12,8 @@
 # Koreksi berikutnya (foto cope): pouring cup kotak di pojok sisi operator (line.py CUP_Y), jadi spout pendek cukup menjangkaunya.
 # Koreksi berikutnya lagi: handwheel langsung di gearbox pada lengan bail yang berlawanan (-X), tanpa lengan ke samping; ladle
 # terbuka di atas, tutupnya hanya setengah belakang (badan ladle berongga, bukan pejal).
+# Pengguna 2027-01-01, sama dengan Pabrik 3D (asset/3d/pabrik-mesin.sculta): flask rendah (rel di lantai), samping flask tertutup pelat
+# bercelah nomor, bail baja, dan pendant hoist duduk di dudukan di kanan handwheel (dilihat operator yang menghadap handwheel), tidak menggantung.
 # Penyederhanaan: line maju satu pitch per mould dan ladle tetap di satu tempat (di lapangan ladle digeser di monorail).
 # Ukuran, sudut, dan waktu = perkiraan.
 import json
@@ -22,7 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/drag (sama dengan stasiun sebelumnya)
 
 # ---------- parameter (mm)
-FLOOR = -700
+FLOOR = -200                            # = -AB_Y di src/pabrik3d.mjs: dasar flask 0,2 m di atas lantai, rel langsung di lantai
+PLATE_TOP, PLATE_Y = 555, 545           # penutup samping: lebih tinggi menyentuh ladle yang miring; muka dalam 17 mm di luar baut bos bush
+SLIT = (-300, 300, 0, 272, 305)         # celah nomor per flask: x0, x1, dasar celah drag, lalu bilah z0..z1 di bawah celah cope (terbuka ke atas)
 PITCH = 1600                            # pouring line: closed mould hampir bersentuhan (foto)
 X_L = CUP_X                             # ladle sebaris dengan pouring cup mould di stasiun
 Y_T, Z_T, DROP = -808, 1208, 400        # sumbu trunnion di lorong operator (badan ladle di luar flask); hoist menurunkannya DROP
@@ -30,6 +34,7 @@ TILT_PRE, TILT = 25, 40                 # ladle dimiringkan di atas (belum menua
 LIP = (0, 489, 270)                     # bibir spout di bingkai ladle (origin = sumbu trunnion)
 HW = (-690, 0, 200)                     # pusat handwheel di bingkai bail, di luar lengan -X; sumbunya X (searah line)
 RATIO = 12                              # putaran handwheel per putaran trunnion (worm gear)
+CABLE_Z = 1120                          # kabel pendant bertemu ujung palang (bingkai bail)
 HOOK_TOP, HOIST_Z, BEAM_Z = 1420, 3000, 3300   # ujung atas hook (bingkai bail), dasar badan hoist, dasar I-beam monorail
 MELT_TOP = 2 * FLASK_H - 16             # logam cair penuh: 16 mm di bawah bibir pouring cup
 MELT_BOT = FLASK_H - DRAG_D             # dasar cavity drag: logam naik dari sini
@@ -93,14 +98,21 @@ put(L, "steel", box(-150, 150, -194, -166, 370, 386, 3), *[box(x - 10, x + 10, -
 
 # bail + hook + gearbox (tidak ikut miring); handwheel = node sendiri, berputar pada sumbunya
 B = "bail"
-put(B, "orange", box(442, 482, -60, 60, -90, 1000, 4), box(-482, -442, -60, 60, -90, 1000, 4))           # lengan
-put(B, "orange", box(-540, 540, -70, 70, 950, 1060, 6))                                                 # palang atas
-put(B, "orange", cut(cyl(-18, 0, 1110, 55, 36, "x", 28), cyl(-30, 0, 1110, 32, 60, "x", 20)))           # mata hook
+put(B, "steel", box(442, 482, -60, 60, -90, 1000, 4), box(-482, -442, -60, 60, -90, 1000, 4))           # lengan
+put(B, "steel", box(-540, 540, -70, 70, 950, 1060, 6))                                                 # palang atas
+put(B, "steel", cut(cyl(-18, 0, 1110, 55, 36, "x", 28), cyl(-30, 0, 1110, 32, 60, "x", 20)))           # mata hook
 put(B, "dark", cyl(482, 0, 0, 72, 38, "x", 28, 3), cyl(-520, 0, 0, 72, 38, "x", 28, 3))                 # rumah bantalan trunnion
 put(B, "cast", box(-600, -482, -120, 120, -140, 300, 8))                                                # gearbox worm gear langsung di lengan -X
 put(B, "chrome", cyl(HW[0], HW[1], HW[2], 22, -600 - HW[0], "x", 16))                                   # poros handwheel
 put(B, "steel", tube([(0, 0, HOOK_TOP), (0, 0, 1210), (-40, 0, 1135), (0, 0, 1092), (42, 0, 1130), (48, 0, 1180)], 13, 12))  # hook
 put(B, "steel", cyl(0, 0, HOOK_TOP - 10, 34, 60, seg=20))                                               # blok hook
+# pendant di dudukan pada gearbox, tombol menghadap operator; kabelnya lewat ujung palang, berbalut kain tahan panas sampai pendant
+put(B, "cast", box(-550, -535, -490, -115, 210, 270), box(-550, -535, -490, -370, 180, 420, 2), box(-645, -549, -490, -370, 180, 195, 2),
+    box(-645, -549, -380, -370, 194, 300), box(-645, -549, -490, -480, 194, 300), box(-645, -635, -481, -379, 194, 235))
+put(B, "orange", box(-630, -555, -475, -385, 198, 500, 6))
+put(B, "black", *[box(-642, -629, -448, -412, z, z + 30, 3) for z in (250, 305, 360, 415)])
+put(B, "cream", tube([(-420, 30, CABLE_Z), (-500, -30, CABLE_Z), (-570, -100, 1000), (-585, -250, 800), (-593, -400, 640), (-593, -430, 490)], 24, 12))
+put("kabel", "black", tube([(-180, 0, 30), (-195, 60, -350), (-240, 120, -800), (-220, 130, -1080), (-320, 100, -1100), (-420, 30, -1000)], 20, 10))  # hoist ke palang, 1 m (diregang)
 H = "hwheel"
 put(H, "steel", cut(cyl(-14, 0, 0, 270, 28, "x", 56), cyl(-20, 0, 0, 250, 40, "x", 56)), cyl(-20, 0, 0, 45, 40, "x", 20))
 for a in (0, 60, 120):
@@ -113,7 +125,22 @@ put("chain", "steel", cyl(0, 0, -1000, 14, 1000, seg=12))                       
 # ---------- bagian diam (urutan muncul di pembuka: anim-pouring.mjs)
 put("s_floor", "floor", prism(rrect(5300, 3300, 60), FLOOR - 70, FLOOR))
 put("s_floor", "yellow", *[box(-2500, 2500, y - 22, y + 22, FLOOR, FLOOR + 3) for y in (-1480, 1480)], *[box(x - 22, x + 22, -1457, 1457, FLOOR, FLOOR + 3) for x in (-2500, 2500)])
-rollers("s_roll", -2600, 2600, FLOOR, (-2200, -1000, 1000, 2200))
+rollers("s_roll", -2600, 2600, FLOOR, ())  # tanpa kaki: rel di lantai
+
+
+def side_plate(n, x):  # penutup samping satu flask di sisi operator, bercelah di nomor drag (bawah) dan cope (atas), dengan pintu kecil
+    a, b, z0, z1, z2 = SLIT
+    Y0, Y1 = -PLATE_Y - 20, -PLATE_Y
+    put(n, "plate", fuse(box(x - 790, x + a, Y0, Y1, FLOOR, PLATE_TOP), box(x + b, x + 790, Y0, Y1, FLOOR, PLATE_TOP),
+                         box(x + a - 10, x + b + 10, Y0, Y1, FLOOR, z0), box(x + a - 10, x + b + 10, Y0, Y1, z1, z2)))
+    put(n, "plate", box(x + 350, x + 710, Y0 - 12, Y0, 120, 420, 3))
+    put(n, "steel", box(x + 660, x + 690, Y0 - 35, Y0 - 11, 220, 320, 4), *[box(x + 370, x + 410, Y0 - 22, Y0 - 11, z, z + 40) for z in (150, 350)])
+
+
+side_plate("s_side0", 0)  # node sendiri: disembunyikan di adegan penampang
+for x in (-PITCH, PITCH):
+    side_plate("s_side", x)
+put("s_side", "plate", *[box(min(s * 2410, s * 2600), max(s * 2410, s * 2600), -PLATE_Y - 20, -PLATE_Y, FLOOR, PLATE_TOP) for s in (-1, 1)])
 S = "s_hood"  # hood exhaust berjaring di sisi belakang line, miring ke arah operator (foto)
 A0, B0, N0 = Vector((390, 1000)), Vector((1300, 2350)), Vector((-1350, 910)).normalized() * 40
 put(S, "dark", yz_prism([tuple(A0), tuple(B0), tuple(B0 + N0), tuple(A0 + N0)], -2650, 2650))
@@ -234,4 +261,4 @@ print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tr
 if "--sheet" in argv:
     sheet(objs, (), [("mould", 0, 0, 0), ("mould", PITCH, 0, 0), ("mould", -PITCH, 0, 0), ("melt", -PITCH, 0, 0),
                      ("ladle", X_L, Y_T, Z_T), ("bail", X_L, Y_T, Z_T), ("hwheel", X_L + HW[0], Y_T + HW[1], Z_T + HW[2]),
-                     ("chain", X_L, Y_T, HOIST_Z)], scale=6.2, center_z=1.3)
+                     ("chain", X_L, Y_T, HOIST_Z), ("kabel", X_L, Y_T, HOIST_Z)], scale=6.2, center_z=1.3)

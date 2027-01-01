@@ -12,6 +12,7 @@ import { CSJIG, csPose, CS, KCS, ANIM_CS } from "../src/anim-csjig.mjs";
 import { POURING, poPose, PO, ANIM_PO } from "../src/anim-pouring.mjs";
 import { TCAR, tcPose, TC, ANIM_TC } from "../src/anim-tcar.mjs";
 import { BARASHI, brPose, BR, ANIM_BR } from "../src/anim-barashi.mjs";
+import { AB_Y } from "../src/pabrik3d.mjs";
 
 assert.equal(keyAt([[1, 0], [3, 10]], 0), 0);
 assert.equal(keyAt([[1, 0], [3, 10]], 2), 5);
@@ -226,9 +227,10 @@ for (const [k, n] of Object.entries({ pitch: "PITCH", low: "TABLE_LOW", high: "T
   const n = (k) => { assert.equal(typeof env[k], "number", `konstanta ${k} tidak ada`); return env[k] / 1000; };
   const tup = (k) => py.match(new RegExp(`^${k} = \\(([-\\d, ]+)\\)`, "m"))[1].split(",").map((v) => +v);
   for (const [v, k] of [[PO.pitch, "PITCH"], [PO.xl, "CUP_X"], [PO.cupY, "CUP_Y"], [PO.yt, "Y_T"], [PO.zt, "Z_T"], [PO.drop, "DROP"], [PO.hoistZ, "HOIST_Z"], [PO.hookTop, "HOOK_TOP"],
-    [PO.tilt / 1000, "TILT"], [PO.pre * PO.tilt / 1000, "TILT_PRE"], [PO.ratio / 1000, "RATIO"], [PO.flaskH, "FLASK_H"], [PO.melt[0], "MELT_BOT"], [PO.melt[1], "MELT_TOP"], [PO.runner, "RUNNER_TOP"]])
+    [PO.cableZ, "CABLE_Z"], [-AB_Y, "FLOOR"], [PO.tilt / 1000, "TILT"], [PO.pre * PO.tilt / 1000, "TILT_PRE"], [PO.ratio / 1000, "RATIO"], [PO.flaskH, "FLASK_H"], [PO.melt[0], "MELT_BOT"], [PO.melt[1], "MELT_TOP"], [PO.runner, "RUNNER_TOP"]])
     assert.ok(near(v, n(k)), `Pouring ${k} ≠ model`);
   assert.deepEqual([PO.lip, PO.hw].map((a) => a.map((v) => Math.round(v * 1000))), [tup("LIP"), tup("HW")], "bibir spout / handwheel ≠ model");
+  { const [a, b, z0, z1, z2] = tup("SLIT"); assert.ok(a <= -240 && b >= 240 && z0 < 80 && z1 > 210 && z2 < 380, "celah penutup samping menutupi nomor drag/cope (label() di anim3d.mjs)"); }
   for (let t = 0; t < ANIM_PO.T; t += 0.01) {
     const s = poPose(t), u = poPose(t + 0.01), at = `Pouring t=${t.toFixed(2)}`;
     if (s.index > 1e-9 && s.index < 1 - 1e-9) assert.ok(s.hoist === 0 && s.tilt === 0, `line maju di bawah ladle yang turun/miring: ${at}`);

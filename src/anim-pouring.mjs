@@ -7,7 +7,7 @@ import { keyAt, clamp, svgPath, cueList } from "./anim3d.mjs";
 
 // ukuran gerak (m, °), sama dengan parameter di pouring.py / line.py
 export const PO = { pitch: 1.6, flaskH: 0.3, xl: -0.4, cupY: -0.26, yt: -0.808, zt: 1.208, drop: 0.4, tilt: 40, pre: 0.625, ratio: 12, hw: [-0.69, 0, 0.2],
-  lip: [0, 0.489, 0.27], hookTop: 1.42, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
+  lip: [0, 0.489, 0.27], hookTop: 1.42, cableZ: 1.12, hoistZ: 3.0, melt: [0.17, 0.584], runner: 0.34 };
 export const KPO = {
   index: [[0, 0], [2.2, 1]],                                                                    // line maju satu pitch
   tilt: [[3.0, 0], [4.2, PO.pre], [5.6, PO.pre], [6.3, 1], [10.9, 1], [11.5, PO.pre], [12.9, PO.pre], [14.1, 0]], // 1 = 40°
@@ -20,10 +20,10 @@ export const ANIM_PO = {
   T: 16, IN: 4.8, OUT: 1.2, LOOP: 38, PAINT: [3.6, 4.7],
   // [mulai, bagian, keterangan bagian, kejadian di skema, penampang?, kamera, target, geser kamera selama adegan]
   steps: [
-    [0, "Pouring line", "Closed mould dari F/Closing (pouring cup di atas) maju satu pitch di rail pouring line.", "Pouring line maju 1,6 m; mould berikutnya berhenti di bawah ladle.", 0, [3.0, 1.9, 4.2], [0.6, 0.4, 0], [-0.5, 0, 0]],
+    [0, "Pouring line", "Closed mould dari F/Closing (pouring cup di atas) maju satu pitch di pouring line; samping flask tertutup, nomornya terlihat lewat celah.", "Pouring line maju 1,6 m; mould berikutnya berhenti di bawah ladle.", 0, [3.0, 1.9, 4.2], [0.6, 0.4, 0], [-0.5, 0, 0]],
     [2.0, "Chain hoist", "Chain hoist di trolley monorail menggantung ladle lewat hook dan bail, di samping flask.", "Ladle tegak menggantung di samping mould.", 0, [1.8, 2.9, 3.6], [-0.4, 2.4, 0.85], [-0.3, 0, 0]],
-    [3.0, "Handwheel", "Handwheel di belakang ladle memutar roda gigi di gearbox; trunnion memiringkan ladle 25° sebelum turun.", "Ladle dimiringkan 25° di samping mould.", 0, [1.7, 1.4, 2.7], [0.1, 1.0, 1.2], [0, 0.05, 0.15]],
-    [4.3, "Hoist down", "Hoist menurunkan ladle 400 mm sampai sejajar mould; spout menjangkau pouring cup di pojok flask.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [1.6, 1.9, 3.4], [-0.4, 1.0, 0.75], [-0.2, -0.2, 0]],
+    [3.0, "Handwheel", "Handwheel di belakang ladle memutar roda gigi di gearbox; trunnion memiringkan ladle 25° sebelum turun.", "Ladle dimiringkan 25° di samping mould.", 0, [-2.9, 2.0, 2.6], [-0.8, 1.3, 0.85], [0, 0.05, 0.15]],
+    [4.3, "Hoist down", "Hoist, diatur lewat pendant di kanan handwheel, menurunkan ladle 400 mm sampai sejajar mould.", "Ladle turun sejajar mould; spout di atas pouring cup.", 0, [-2.5, 1.9, 3.3], [-0.5, 1.0, 0.75], [-0.2, -0.2, 0]],
     [5.6, "Molten iron", "Ladle miring 40°: molten iron mengalir dari spout ke pouring cup.", "Molten iron mengalir dari spout.", 0, [-2.2, 1.2, -0.1], [-0.4, 0.75, 0.3], [0.15, 0, 0.15]],
     [7.0, "Sprue", "Logam turun lewat sprue ke runner di parting line, lalu masuk cavity.", "Logam turun lewat sprue dan runner.", 1, [0.0, 0.8, 1.6], [-0.4, 0.42, 0.22], [0.1, 0, 0]],
     [8.4, "Cavity fill", "Cavity drag dan cope terisi dari bawah, mengelilingi core, sampai pouring cup penuh.", "Cavity terisi dari bawah sampai pouring cup penuh.", 1, [0.3, 0.9, 2.4], [-0.05, 0.36, 0.15], [-0.2, 0, 0]],
@@ -63,8 +63,10 @@ export function cuesPO(tl) {
 const poNo = (i) => 41 + ((i % 40) + 40) % 40; // nomor flask: cope genap, drag ganjil
 
 function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) {
-  for (const [n, k, from] of [["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["hood", 0.32, [0, 0, -0.9]], ["mono", 0.5, [0, 0.9, 0]], ["hoist", 0.62, [0, 0.9, 0]]])
+  for (const [n, k, from] of [["floor", 0, [0, -0.3, 0]], ["roll", 0.12, [1.3, 0, 0]], ["side", 0.26, [0, 0, 0.9]], ["hood", 0.32, [0, 0, -0.9]], ["mono", 0.5, [0, 0.9, 0]], ["hoist", 0.62, [0, 0.9, 0]]])
     use(`s_${n}`, part(k, from));
+
+  const side = use("s_side0", part(0.28, [0, 0, 0.9])); // penutup samping mould yang dituang
 
   // ladle: bail + gearbox di hook (turun-naik), ladle miring pada trunnion (sumbu x), handwheel berputar pada sumbunya
   const rigPart = part(0.74, [0, 0.9, 0]), rig = new T3.Group(), tilt = new T3.Group(), lip = new T3.Group();
@@ -77,7 +79,7 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
   tilt.add(lip);
   const wheel = use("hwheel", rig);
   wheel.position.set(PO.hw[0], PO.hw[2], -PO.hw[1]);
-  const chain = use("chain", rigPart), stream = use("stream"), v = new T3.Vector3();
+  const chain = use("chain", rigPart), cable = use("kabel", rigPart), stream = use("stream"), v = new T3.Vector3();
 
   // logam cair menyala; dipotong di tepi lantai; mould yang sedang dituang memotongnya juga di muka logam
   let melt = null;
@@ -116,9 +118,11 @@ function poBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
     tilt.rotation.x = -a;
     wheel.rotation.x = -a * PO.ratio; // sumbu handwheel searah line
     for (const o of pool) o.visible = paintAt(PO.xl) > 0.5;
-    rig.visible = chain.visible = !section; // penampang: ladle di depan bidang potong disembunyikan, alirannya tetap
+    rig.visible = chain.visible = cable.visible = side.visible = !section; // penampang: ladle dan penutup samping di depan bidang potong disembunyikan, alirannya tetap
     chain.position.set(PO.xl, PO.hoistZ, -PO.yt);
     chain.scale.y = PO.hoistZ - y - PO.hookTop;
+    cable.position.copy(chain.position);
+    cable.scale.y = PO.hoistZ - y - PO.cableZ;
     stream.visible = s.sA > 0 && s.sB < 1;
     if (stream.visible) {
       // bibir dari matriks lokal tilt dan rig (bingkai part = root): offset pembuka part bisa basi saat melompat waktu

@@ -208,14 +208,14 @@ export function lukisTulisan(g, n) {
   g.font = f(n * 0.078); g.fillText("FC   1405–1415 °C", w / 2, y0 + n * 0.28); g.fillText("FCD  1415–1435 °C", w / 2, y0 + n * 0.4);
 }
 // muka pasir cetakan (foto flask isi dan vc input), dua kotak n × n: kiri = punggung cope dengan bekas kaki squeeze dan pouring cup, kanan = rongga blok mesin dengan pin besi
-export const CUP = { x: -0.39, z: -0.26, r: 0.085 }; // pouring cup di cope tegak: sisi operator (-z), ujung hilir
+export const CUP = { x: 0.39, z: -0.26, r: 0.085 }; // pouring cup di cope tegak: kiri bawah dilihat operator (-z), satu sisi dengan bush; = CUP_X di pabrik3d.mjs
 export function lukisCetakan(g, n, kotor) {
   const r = acak(9), p = (v) => v * n, kotak = (x, y, w, h, f, hi = 0.16) => { g.fillStyle = f; g.fillRect(x, y, w, h); g.fillStyle = `rgba(255,255,255,${hi})`; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, h); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x + w - 2, y, 2, h); };
   g.fillStyle = "#3a3c40"; g.fillRect(0, 0, 2 * n, n);
   kotak(p(0.05), p(0.05), p(0.9), p(0.9), "#46494e"); // punggung cope: petak bekas squeeze, lubang gas
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) kotak(p(0.08 + i * 0.215), p(0.08 + j * 0.215), p(0.195), p(0.195), ["#4d5056", "#484b51", "#51555b"][(i * 2 + j) % 3], 0.12);
   g.fillStyle = "#17181a"; for (let i = 0; i < 46; i++) { g.beginPath(); g.arc(p(0.1 + 0.8 * r()), p(0.1 + 0.8 * r()), 2.4, 0, 7); g.fill(); }
-  const u = (CUP.x + 0.49) / 0.98, v = (CUP.z + 0.39) / 0.78, cw = CUP.r / 0.98, ch = CUP.r / 0.78; g.fillStyle = "#565a60"; g.fillRect(p(Math.max(0.02, u - cw * 1.5)), p(v - ch * 1.5), p(cw * 3), p(ch * 3)); kotak(p(u - cw), p(v - ch), p(2 * cw), p(2 * ch), "#121315", 0);
+  const u = (CUP.x + 0.49) / 0.98, v = (CUP.z + 0.39) / 0.78, cw = CUP.r / 0.98, ch = CUP.r / 0.78; g.fillStyle = "#565a60"; g.fillRect(p(u - cw * 1.5), p(v - ch * 1.5), p(Math.min(0.98 - u + cw * 1.5, cw * 3)), p(ch * 3)); kotak(p(u - cw), p(v - ch), p(2 * cw), p(2 * ch), "#121315", 0);
   g.save(); g.translate(n, 0); kotak(p(0.04), p(0.04), p(0.92), p(0.92), "#4a4d52", 0.1); kotak(p(0.14), p(0.16), p(0.6), p(0.66), "#1f2023", 0); // rongga: tepi datar, blok 4 silinder, sprue, pin
   for (let i = 0; i < 4; i++) { kotak(p(0.17 + i * 0.14), p(0.24), p(0.125), p(0.3), "#3f4247", 0.2); g.fillStyle = "#17181a"; g.beginPath(); g.arc(p(0.232 + i * 0.14), p(0.39), p(0.034), 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 2; g.stroke(); }
   kotak(p(0.2), p(0.62), p(0.48), p(0.12), "#393c41", 0.16); kotak(p(0.79), p(0.2), p(0.08), p(0.5), "#24262a", 0); g.fillStyle = "#101113"; g.beginPath(); g.arc(p(0.83), p(0.82), p(0.045), 0, 7); g.fill();

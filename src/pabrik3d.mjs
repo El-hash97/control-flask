@@ -114,6 +114,7 @@ export function overlaps(fp, gap = 0.05) {
 export const LINE_Y = 0.7;      // dasar flask di atas lantai (FLOOR -700 di pouring.py, transfer_car.py, f_closing.py, ...)
 // pouring Line A dan B lebih rendah dari line lain: muka atas flask setinggi paha operator (foto dan permintaan pengguna 2027-01-01,
 // angkanya perkiraan). 0,5 = paling rendah yang mungkin dengan rel di atas lantai (dasar rel 0,2 m di bawah dasar flask).
+export const CUP_X = -PO.xl;     // pouring cup di kiri bawah dilihat operator, satu sisi dengan bush (pengguna 2027-01-01); sisi depan pabrik = -z, jadi kebalikan popup
 export const TURUN_AB = 0.5, AB_Y = LINE_Y - TURUN_AB;
 export const WHEEL = { x: 0.48, r: 0.06 };  // roda drag (line.py WHEEL_X, WHEEL_R): tapak roda ±0,54 m dari tengah flask
 export const CAR_HALF = 0.8;    // setengah panjang deck transfer car; ponytail: 0,8 bukan 0,88 (transfer_car.py) karena R04–R05
@@ -243,7 +244,7 @@ export function flowOf(D, prev, next, was) {
   const r = step(prev), S = r.state.slots;
   if (Object.keys(S).some((id) => S[id] !== next.slots[id]) || String(prev.outline) !== String(next.outline)) return null;
   const line = prev.active, C = D.cars, R = D.rows;
-  const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x + PO.xl, full = S[pour + String(n + 1).padStart(2, "0")];
+  const pour = other(line), n = prev.count, pourSlot = (k) => D.slots[pour + String(Math.min(k, PER_LINE - 1) + 1).padStart(2, "0")].x + CUP_X, full = S[pour + String(n + 1).padStart(2, "0")];
   // satu ladle, selalu di line yang diam: satu mould per takt dari ujung Cooling ke ujung F/Closing. Sesudah mould terakhir
   // ladle kembali ke depan (ujung Cooling) selagi line itu masih diam; begitu line itu mulai bergerak, ladle menyeberang di depan, lewat rel silang di atas transfer car kiri.
   const cross = n === 0 && (was ?? line) !== pour;
@@ -310,7 +311,7 @@ export function machines(D) {
   for (let i = 0; i < 5; i++) put("vent", (L + M) / 2 + (i - 2) * 5, R.A); // udara segar di belakang operator Line A
   for (const i of [-1, 1]) put("blower", (L + M) / 2 + i * 5 + 0.8, R.A);
   for (const id of ids("C", 31)) for (const m of ["cover", "tutup"]) put(m, D.slots[id].x, R.C); // cover cooling area: satu modul per flask
-  put("silang", L, R.B, AB); put("pouring", D.slots.A01.x + PO.xl, R.A, AB, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
+  put("silang", L, R.B, AB); put("pouring", D.slots.A01.x + CUP_X, R.A, AB, "pour"); // rel silang antara kedua monorail, dan satu ladle untuk kedua line
   put("ram", L, R.C, 0, "ramC"); put("kaki", L, R.C); put("tunnel", L, R.C); put("tcar", L, 0); put("barashi", D.slots.K05.x, D.slots.K05.z);
   return out;
 }
@@ -321,8 +322,8 @@ export function machinePose(D, F, u) {
   { const { drag, s } = mouldAt(u), x = -s.cart * PITCH_M, up = 0.15 * (1 - s.feet);
     set("mould", { door: {}, table: { y: s.table }, frame: { y: s.frameY }, carriage: { x }, hopper: { x }, head: { x: x + PITCH_M }, foot: { x: x + PITCH_M, y: -0.02 * s.feet },
       pattern: drag ? { x: x + PITCH_M, y: 0.6 + up, rz: Math.PI } : { y: s.table } }); }
-  set("pouringcup", { spindle: { x: PC.cupX, y: pcPose(clock(11.6, 13.6)).tip, z: -PC.cupY } });
-  { const s = drPose(clock(9.2, 11.2)); set("drill", { spindle: { x: DR.cupX, y: s.tip, z: -DR.cupY, ry: s.turn } }); }
+  set("pouringcup", { spindle: { x: CUP_X, y: pcPose(clock(11.6, 13.6)).tip, z: -PC.cupY } });
+  { const s = drPose(clock(9.2, 11.2)); set("drill", { spindle: { x: CUP_X, y: s.tip, z: -DR.cupY, ry: s.turn } }); }
   { const s = drPose(lin([[U.turn[0], ROT_T[0]], [U.turn[1], ROT_T[1]], [U.i1[1], 16]], u)), y = DR.piv + s.up, z = (1 - s.jaw) * DR.jaw;
     for (const [id, dir] of [["rot-drill", -1], ["rot-csjig", 1]]) set(id, { slide: { y: s.up }, spin: { y, rz: dir * s.ang }, jaw0: { y, z }, jaw1: { y, z: -z } }); }
   { const s = scPose(clock(8, 10)); set("scutter", { carriage: { z: -s.by }, blade: { y: SC.cutZ + s.lift, z: -s.by } }); }
@@ -338,10 +339,10 @@ export function machinePose(D, F, u) {
   { const s = fcPose(lin([[U.turn[0], FC_T[0]], [U.turn[1], FC_T[1]]], u)), z = s.jaw * FC.jaw; set("fclosing", { lift: { y: s.lift }, jaw0: { y: s.lift, z: -z }, jaw1: { y: s.lift, z } }); }
   { // ladle: letaknya dari flowOf (monorail ada di sisi operator tiap line). Ditulis di ruang model, lalu ikut dicerminkan di bawah.
     // Setir di lengan +X, berlawanan dengan popup (-X): di pabrik modul ini tercermin, dan begitulah letaknya di foto (dekat operator, spout ke mould)
-    const x = keyAt(F.pour.ladle.x, u) - D.slots.A01.x - PO.xl, dz = D.rows.A - keyAt(F.pour.ladle.z, u), [p0, p1] = F.pour.at;
+    const x = keyAt(F.pour.ladle.x, u) - D.slots.A01.x - CUP_X, dz = D.rows.A - keyAt(F.pour.ladle.z, u), [p0, p1] = F.pour.at;
     const s = poPose(F.pour.on ? lin([[p0, 2.2], [p1, 14.1]], u) : 0), a = (s.tilt * PO.tilt * Math.PI) / 180, y = PO.zt - PO.drop * s.hoist, z = dz - PO.yt;
     set("pour", { hoist: { x, z: dz }, chain: { x, y: 2.96, z, sy: 2.96 - y - 1.45 }, kabel: { x, y: 2.96, z, sy: 2.96 - y - 1.12 }, bail: { x, y, z }, ladle: { x, y, z, rx: -a }, hwheel: { x: x - PO.hw[0], y: y + PO.hw[2], z, rx: -a * PO.ratio } });
-    if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { x: x + D.slots.A01.x + PO.xl, y: y + PO.lip[2] * c - PO.lip[1] * k, z: D.rows.A - (z - PO.lip[2] * k - PO.lip[1] * c) }; } // x, z di pabrik
+    if (s.pour) { const c = Math.cos(a), k = Math.sin(a); o.stream = { x: x + D.slots.A01.x + CUP_X, y: y + PO.lip[2] * c - PO.lip[1] * k, z: D.rows.A - (z - PO.lip[2] * k - PO.lip[1] * c) }; } // x, z di pabrik
   }
   const L = D.cars.left.x; // puller keluar, menempel di flask ujung, menariknya ke deck; pusher mendorong flask ke cooling
   for (const r of ["A", "B"]) o["ram" + r + ".rod"] = { x: r === F.line ? keyAt([[U.leftOut[0], 0], [U.leftOut[1], D.slots[r + "01"].x - L], [U.leftIn[1], 0]], u) : 0 };

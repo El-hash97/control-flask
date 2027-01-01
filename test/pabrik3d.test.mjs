@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
 import { PO } from "../src/anim-pouring.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, AB_Y, CAR_HALF, BP, bangunAt, tumbuh } from "../src/pabrik3d.mjs";
-import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
+import { CUP_X, denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, AB_Y, CAR_HALF, BP, bangunAt, tumbuh } from "../src/pabrik3d.mjs";
+import { CUP, gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
 const layout = JSON.parse(readFileSync(new URL("../data/layout.json", import.meta.url)));
@@ -137,6 +137,7 @@ assert.deepEqual(["T06", "T05", "T04", "T03", "T02", "T01"].map((id) => flipped(
 // ---------- tahap 5: segitiga semua mesin di denah (bagian diam + node bergerak di posisi diamnya), kotak batas per segitiga.
 // Bentuknya balok sejajar sumbu, jadi kotak batas segitiga hampir sama dengan segitiganya; bidang miring dinilai lebih besar (aman).
 const buf = readFileSync(new URL("../asset/3d/pabrik-mesin.glb", import.meta.url)), jl = buf.readUInt32LE(12), MG = JSON.parse(buf.subarray(20, 20 + jl)), bin = buf.subarray(28 + jl);
+assert.ok(CUP_X > 0 && Math.abs(CUP.x - CUP_X) < 0.02 && CUP.z < 0, "pouring cup di kiri bawah dilihat operator (+x, -z), sama untuk tekstur, mesin, dan ladle");
 const PLACES = machines(D), solid = [], nodes = []; // solid: bagian diam [stasiun ke-, "id.node", kotak]; nodes: bagian bergerak, segitiga lokal
 let meshT = 0;
 const spin = ([x, y, z], h) => { // urutan sama dengan Euler XYZ three.js: z, lalu y, lalu x (ry hanya mata bor)
@@ -246,7 +247,7 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
 assert.ok(takts >= 5, "pergantian line ikut diuji");
 // satu ladle, selalu di line yang flasknya diam (permintaan 2026-12-26); menuang tepat di mould ke-n line itu
 { assert.equal(PLACES.filter((q) => q.m === "pouring").length, 1, "satu ladle");
-  const at = (F, u) => { const h = machinePose(D, F, u)["pour.ladle"], p = PLACES.find((q) => q.id === "pour"); return [p.x + h.x - PO.xl, p.z + h.z - PO.yt]; };
+  const at = (F, u) => { const h = machinePose(D, F, u)["pour.ladle"], p = PLACES.find((q) => q.id === "pour"); return [p.x + h.x - CUP_X, p.z + h.z - PO.yt]; };
   let s = startShift(initialState(layout), "A"), last = null, line = new Set();
   for (let n = 0; n < 47; n++) {
     if (n === 20) s = { ...s, hold: 1 }; // "ulangi line": Line B diisi dua kali, ladle tetap di Line A
@@ -255,9 +256,9 @@ assert.ok(takts >= 5, "pergantian line ikut diuji");
     for (let u = 0; u <= 1; u += 0.02) {
       const [x0, z] = at(F, u), o = machinePose(D, F, u).stream;
       if (!pindah || u >= 0.14) assert.ok(Math.abs(z - D.rows[diam]) < 1e-3, `takt ${n} u=${u.toFixed(2)}: ladle di z ${z}, line yang diam ${diam}`);
-      if (Object.values(D.rows).every((r) => Math.abs(z - r) > 1e-3)) assert.ok(Math.abs(x0 + PO.xl - D.cars.left.x) < 1e-3, `takt ${n}: ladle menyeberang di x ${x0}, bukan di depan`);
+      if (Object.values(D.rows).every((r) => Math.abs(z - r) > 1e-3)) assert.ok(Math.abs(x0 + CUP_X - D.cars.left.x) < 1e-3, `takt ${n}: ladle menyeberang di x ${x0}, bukan di depan`);
       if (o) mulai = true; assert.ok(mulai || !F.pour.on || heatAt(F, u) < 0.02, `takt ${n} u=${u.toFixed(2)}: mould panas sebelum dituang`);
-      if (o) { const x = D.slots[diam + String(s.count + 1).padStart(2, "0")].x + PO.xl; assert.ok(Math.abs(o.x - x) < 1e-3 && Math.abs(o.z - (D.rows[diam] + PO.cupY)) < 0.12, `takt ${n}: menuang di ${o.x}, ${o.z}`); line.add(diam); }
+      if (o) { const x = D.slots[diam + String(s.count + 1).padStart(2, "0")].x + CUP_X; assert.ok(Math.abs(o.x - x) < 1e-3 && Math.abs(o.z - (D.rows[diam] + PO.cupY)) < 0.12, `takt ${n}: menuang di ${o.x}, ${o.z}`); line.add(diam); }
     }
     assert.equal(heatAt(F, 1), 1);
     const G = flowOf(D, next, step(next).state, diam), a = at(F, 1), b = at(G, 0); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3, `takt ${n}: ladle melompat`);

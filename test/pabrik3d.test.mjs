@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keyAt } from "../src/anim3d.mjs";
 import { PO } from "../src/anim-pouring.mjs";
-import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, CAR_HALF, BP, bangunAt, tumbuh } from "../src/pabrik3d.mjs";
+import { denahMeter, footprints, overlaps, outlineAt, tracks, support, trackItems, restPoses, flowOf, moveAt, flipped, machines, stations, rayTris, rayFlask, hopPose, slotPose, machinePose, heatAt, sources, sandAt, unstep, hasSand, PIT, HALF_H, PITCH_M, FLASK_M, LINE_Y, AB_Y, CAR_HALF, BP, bangunAt, tumbuh } from "../src/pabrik3d.mjs";
 import { gedung, heatOf, butir, MAX_ASAP } from "../src/pabrik-suasana.mjs";
 import { TOTAL, loopOrder, initialState, startShift, step } from "../src/engine.mjs";
 
@@ -105,6 +105,8 @@ assert.ok(flaskT <= 80, `${flaskT} ribu segitiga untuk ${TOTAL} flask`);
 const TR = tracks(D), sup = {};
 for (const f of footprints(D, 0)) sup[f.id] = support(D, TR, f.x, f.z);
 assert.deepEqual(Object.keys(sup).filter((id) => !sup[id] && id !== "K05"), [], "flask tanpa penopang");
+// flask pouring lebih rendah dari line lain, dan tiap flask punya celah di depan plat nomornya (sideM: x 0,13..0,53; drag y 0,04..0,24, cope 0,34..0,54)
+assert.ok(slotPose(D, "A08").drag.y === AB_Y && slotPose(D, "B08").drag.y === AB_Y && AB_Y < LINE_Y && slotPose(D, "C08").drag.y === LINE_Y);
 assert.equal(sup.R04, "car:st", "R04 di deck kereta st70");
 for (const r of ["A", "B", "C", "T"]) assert.equal(sup[r + "01"], r, `${r}01 di jalurnya`);
 // deck kereta di posisi diam tidak menabrak flask tetangga (R03/R05 di sebelah kereta st70)
@@ -162,7 +164,7 @@ for (const [, k, b] of solid) assert.ok(b[2] >= -0.03, `${k} menembus lantai (${
 assert.equal(new Set(PLACES.map((q) => q.m)).size, new Set(MG.nodes.filter((n) => n.mesh != null).map((n) => n.name.split("_")[0])).size);
 // mesin stasiun berbeda tidak saling menembus (bagian satu stasiun, mis. drill + rot + panel, boleh bersentuhan)
 const near2 = (a, b, e) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e && a[4] < b[5] - e && b[4] < a[5] - e;
-const groupOf = (() => { let g = 0; return PLACES.map((q) => (["panel", "lamp"].includes(q.m) ? g : q.m === "rot" ? "rot" + q.x : ["pbay", "ujung", "cerobong", "vent", "blower", "pouring", "silang"].includes(q.m) ? "pour" : ["tunnel", "cover", "tutup", "tcar", "ram", "cage"].includes(q.m) ? "tcar" : ++g)); })();
+const groupOf = (() => { let g = 0; return PLACES.map((q) => (["panel", "lamp"].includes(q.m) ? g : q.m === "rot" ? "rot" + q.x : ["pbay", "samping", "ujung", "cerobong", "vent", "blower", "pouring", "silang"].includes(q.m) ? "pour" : ["tunnel", "cover", "tutup", "tcar", "ram", "kaki", "cage"].includes(q.m) ? "tcar" : ++g)); })();
 const clash = new Set();
 const ord = [...solid].sort((a, b) => a[2][0] - b[2][0]);
 for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length && ord[j][2][0] < ord[i][2][1]; j++) if (groupOf[ord[i][0]] !== groupOf[ord[j][0]]) {
@@ -174,13 +176,21 @@ assert.deepEqual([...clash], [], "mesin saling menembus");
 const cells = new Map(); // petak 1 m di sumbu x, supaya tiap flask hanya dibandingkan dengan mesin di sekitarnya
 for (const q of solid) for (let c = Math.floor(q[2][0]); c <= q[2][1]; c++) cells.has(c) ? cells.get(c).push(q) : cells.set(c, [q]);
 const solidHits = (bx) => { const out = new Set(); for (let c = Math.floor(bx[0]); c <= bx[1]; c++) for (const [, k, b] of cells.get(c) ?? []) if (near2(b, bx, 0.004)) out.add(k); return [...out]; };
+for (const r of ["A", "B"]) for (const id of ids(r, 15)) { const P = solid.filter(([, k]) => k.startsWith("samping" + id + ".")).map((q) => q[2]), x = D.slots[id].x;
+  assert.ok(P.length && Math.min(...P.map((b) => b[2])) < 0.01, `${id} tertutup sampai lantai`);
+  for (const y of [0.04, 0.34]) assert.ok(!P.some((b) => b[0] < x + 0.53 && b[1] > x + 0.13 && b[2] < AB_Y + y + 0.2 && b[3] > AB_Y + y), `nomor ${id} tertutup pelat`); }
 assert.equal(support(D, TR, D.slots.K05.x, D.slots.K05.z), null);
 const railB = solid.filter(([, k, b]) => k === "barashi.s" && Math.abs(b[3] - (LINE_Y - 0.12)) < 1e-3 && b[2] === b[3]);
 assert.ok(Math.min(...railB.map((q) => q[2][0])) <= D.slots.K05.x - 0.54 && Math.max(...railB.map((q) => q[2][1])) >= D.slots.K05.x + 0.54, "K05 berdiri di rel Barashi");
 
 // node bergerak di titik u: { k, kotak, W }
 const nodesAt = (F, u) => { const pose = machinePose(D, F, u); return nodes.flatMap((n) => { const h = pose[n.k]; assert.ok(h, `${n.k} punya pose`); if (h.off) return []; const W = nodeAt(n, h); return [{ ...n, W, bx: [0, 1, 2].flatMap((k) => W.reduce(([a, b], v) => [Math.min(a, v[k]), Math.max(b, v[k])], [9e9, -9e9])) }]; }); };
-const nodeHit = (n, bx, e = 0.004) => { if (!near2(n.bx, bx, e)) return false; for (let i = 0; i < n.I.length; i += 3) if (near2(triBox(n.W, n.I, i), bx, e)) return true; return false; };
+const clip = (P, bx, e) => { // potong segitiga dengan kotak: kotak batas saja salah lapor untuk segitiga besar yang miring (badan ladle)
+  for (let k = 0; k < 6 && P.length; k++) { const a = k >> 1, s = k % 2 ? -1 : 1, d = (p) => s * (p[a] - bx[k]) - e, Q = [];
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], m = d(p), n = d(q); if (m > 0) Q.push(p); if (m > 0 !== n > 0) Q.push(p.map((v, j) => v + ((q[j] - v) * m) / (m - n))); }); P = Q; }
+  return P.length > 0; };
+const nodeHit = (n, bx, e = 0.004) => { if (!near2(n.bx, bx, e)) return false; for (let i = 0; i < n.I.length; i += 3) if (near2(triBox(n.W, n.I, i), bx, e) && clip([0, 1, 2].map((j) => n.W[n.I[i + j]]), bx, e)) return true; return false; };
+assert.ok(clip([[0, 0, 0], [2, 0, 0], [0, 2, 0]], [0.1, 0.5, 0.1, 0.5, -1, 1], 0) && !clip([[0, 0, 0], [2, 0, 0], [0, 2, 0]], [1.5, 2, 1.5, 2, -1, 1], 0), "clip");
 // yang memang memegang atau membawa flask yang bergeser: deck, puller/pusher, gantry Barashi, core di cavity drag
 const HOLD = /^(tcar|ram.|core\d|barashi\.(lifter|pad))/;
 
@@ -220,7 +230,7 @@ for (let n = 0; n < 60; n++) { // melewati Line A dan B serta pergantian line
         }
       }
       for (const c of ["left", "mid"]) for (const [k, p] of all) if (k.endsWith("drag") && Math.abs(p.x - D.cars[c].x) < 0.4 && p.z >= D.cars[c].z0 && p.z <= D.cars[c].z1)
-        assert.ok(Math.abs(keyAt(F.cars[c], u) - p.z) < 0.02 && (c === "mid" || Math.abs(LINE_Y + keyAt(F.cars.lift, u) - p.y) < 0.02), `u=${u.toFixed(2)}: ${k} di atas kolong, kereta ${c} tidak di bawahnya`);
+        assert.ok(Math.abs(keyAt(F.cars[c], u) - p.z) < 0.02 && Math.abs(LINE_Y + keyAt(F.cars[c === "mid" ? "midLift" : "lift"], u) - p.y) < 0.02, `u=${u.toFixed(2)}: ${k} di atas kolong, kereta ${c} tidak di bawahnya`);
     }
     assert.deepEqual([...bad], [], "mesin × flask");
   }

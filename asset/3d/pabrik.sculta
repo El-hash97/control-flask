@@ -39,12 +39,14 @@ trk_leg = union([box(0.08, 0.22, 0.5, at=(0, 0.39, 0), z0=-0.7), box(0.08, 0.22,
 
 # ---------- transfer car tengah dan st70 (diperkirakan, tidak ada model Blender): deck 1,6 m (CAR_HALF) berisi rel + rol line,
 # carriage kuning (warna deck transfer_car.py) beroda di rel lantai searah Y (gerak kereta). Kereta kiri (kolong + scissor) = mesin Transfer car di tahap 5.
-# car_rail 1 m searah Y, diskala sepanjang lintasan kereta. pit = kotak satuan terbuka (kolong kereta kiri), diskala;
+# car_rail 1 m searah Y, diskala sepanjang lintasan kereta. pit = kotak satuan terbuka (kolong kereta kiri dan tengah), diskala;
 # grate = pelat grating satuan di atas kolong di antara bukaan baris.
 car_deck = union([box(1.6, 0.04, 0.08, at=(0, 0.465, 0), z0=-0.2), box(1.6, 0.04, 0.08, at=(0, -0.465, 0), z0=-0.2), _roll | move(-0.5, 0.359, -0.045), _roll | move(-0.5, -0.359, -0.045), _roll | move(0, 0.359, -0.045), _roll | move(0, -0.359, -0.045), _roll | move(0.5, 0.359, -0.045), _roll | move(0.5, -0.359, -0.045)]) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
 _cw = cyl(0.11, 0.06, segs=8, axis=x)
 car_body = union([box(1.6, 1.36, 0.06, z0=-0.26), box(1.5, 0.8, 0.27, z0=-0.53), box(1.7, 0.16, 0.2, at=(0, 0.52, 0), z0=-0.46), box(1.7, 0.16, 0.2, at=(0, -0.52, 0), z0=-0.46)]) | mat("yellow", color=(0.977, 0.735, 0.152), roughness=0.45)
 car_wheel = union([_cw | move(-0.6, 0.52, -0.51), _cw | move(0.6, 0.52, -0.51), _cw | move(-0.6, -0.52, -0.51), _cw | move(0.6, -0.52, -0.51)]) | mat("dark", color=(0.38, 0.40, 0.42), metallic=0.5, roughness=0.5)
+# tiang lift deck transfer car tengah, tinggi 1 m, diskala (badan di kolong, deck naik ke line atas)
+car_lift = union([box(0.1, 0.06, 1, at=(0.6, 0.465, 0), z0=0), box(0.1, 0.06, 1, at=(-0.6, 0.465, 0), z0=0), box(0.1, 0.06, 1, at=(0.6, -0.465, 0), z0=0), box(0.1, 0.06, 1, at=(-0.6, -0.465, 0), z0=0)]) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
 car_rail = union([box(0.07, 1, 0.08, at=(-0.6, 0, 0), z0=-0.7), box(0.07, 1, 0.08, at=(0.6, 0, 0), z0=-0.7)]) | mat("steel", color=(0.665, 0.68, 0.695), metallic=0.75, roughness=0.42)
 pit = box(1, 1, 1, z0=-1) | shell(0.02, open_top=true) | flat() | mat("floor", color=(0.906, 0.902, 0.877), roughness=0.9)
 grate = box(1, 1, 0.03, z0=-0.03) | mat("dark", color=(0.38, 0.40, 0.42), metallic=0.5, roughness=0.5)

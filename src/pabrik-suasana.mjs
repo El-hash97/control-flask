@@ -113,7 +113,7 @@ export function lukisLantai(g, D, B, T, kotor) {
   // garis jalan kuning yang sudah terkikis
   g.fillStyle = "#c99a26"; for (const [x, z, a, b] of [[L + 2, R.C + 1.95, 26, 0.1], [L + 2, R.C + 3.05, 26, 0.1], [M + 1.6, R.T - 2.85, 33, 0.1], [M + 1.6, R.T - 3.95, 33, 0.1], [L + 2, B.z1 - 1.4, 60, 0.1]]) g.fillRect(x, z, a, b);
   // hazard di tepi kolong transfer car
-  for (const x of [L - 1.2, L + 0.97]) for (let z = D.cars.left.z0; z < D.cars.left.z1; z += 0.4) { g.fillStyle = "#d0a02a"; g.fillRect(x, z, 0.23, 0.2); g.fillStyle = "#2b2a28"; g.fillRect(x, z + 0.2, 0.23, 0.2); }
+  for (const [x, c] of [[L - 1.2, "left"], [L + 0.97, "left"], [M - 1.12, "mid"], [M + 0.89, "mid"]]) for (let z = D.cars[c].z0; z < D.cars[c].z1; z += 0.4) { g.fillStyle = "#d0a02a"; g.fillRect(x, z, 0.23, 0.2); g.fillStyle = "#2b2a28"; g.fillRect(x, z + 0.2, 0.23, 0.2); }
   // pasir hitam tercecer: pekat di bawah jalur, menipis ke luar, lalu butiran
   const jalur = T.line.map((t) => ({ t, k: t.id === "T" || t.id === "K" ? 1 : t.id[0] === "F" ? 0.35 : 0.8 }));
   for (const { t, k } of jalur) {

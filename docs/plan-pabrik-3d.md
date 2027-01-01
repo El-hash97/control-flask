@@ -169,7 +169,7 @@ Sumber: [asset/3d/pabrik-mesin.sculta](../asset/3d/pabrik-mesin.sculta) → `pab
 - **Origin modul = origin popup.** Kepala Mould M/C, Pouring cup, Drill, S/Cutter, V/Check, dan C/S Jig ada di slot drag; pembalik cope satu pitch di hilirnya jatuh tepat di slot cope. F/Closing di slot cope T01.
 - **Node bergerak terpisah** dengan nama sama seperti popup, siap digerakkan `pose(t)` di tahap 6. Semua bagian diam menjadi satu mesh.
 - **Transfer car kiri = scissor lift di kolong**: deck naik setinggi line di baris aktif, turun 1,45 m, lewat di bawah grating, naik di Cooling, lalu didorong pusher. Grating terbuka ±0,7 m di Line A, B, dan Cooling.
-- **Barashi** di K05, relnya menopang flask; gantry mengangkat flask 0,25 m ke T11.
+- **Barashi** di K05, relnya menopang flask; gantry mengangkat flask 0,25 m ke T11. Sejak 2027-01-01 flask dari K04 digeser di short roller ke samping punch, lalu cross chain naik 0,14 m dan membawanya ke K05 sekaligus memajukan kolom (bentuk dan waktu perkiraan).
 - **Tes baru**: tiap segitiga mesin (bagian diam dan node di posisi diam) terhadap 176 setengah flask sepanjang 2 takt (transfer car kiri hanya sebelum ia bergerak); antar mesin tidak saling menembus; mesin tidak menembus lantai; flask di kolong tidak menabrak grating; deck kiri selalu tepat di bawah flask.
 
 | Diukur bergantian, 1440 × 810 | Tahap 4 | Tahap 5 |

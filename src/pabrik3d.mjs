@@ -198,7 +198,7 @@ export function restPoses(D, state) {
 // turn = F/Closing menutup dan pembalik Drill, C/S Jig memutar (popup melakukannya sesudah i2; di sini di awal takt berikutnya).
 const U = { turn: [0, 0.16], load: [0.17, 0.21], i1: [0.18, 0.22], i2: [0.44, 0.48], end: 0.92, midGo: [0.22, 0.34], midOut: [0.36, 0.46],
   leftOut: [0, 0.03], leftIn: [0.03, 0.1], down: [0.1, 0.18], leftGo: [0.18, 0.52], up: [0.52, 0.6], cool: [0.78, 0.86], coolBack: [0.86, 0.93],
-  split: [0.05, 0.11], setDown: [0.22, 0.28], kUp: [0.5, 0.53], kOver: [0.53, 0.6], kSide: [0.6, 0.63], kDown: [0.63, 0.67], k5x: [0.64, 0.68], k5z: [0.68, 0.71], col: [0.71, 0.77], punch: [0.75, 0.9] };
+  split: [0.05, 0.11], setDown: [0.22, 0.28], kUp: [0.5, 0.53], kOver: [0.53, 0.6], kSide: [0.6, 0.63], kDown: [0.63, 0.67], k5x: [0.64, 0.675], chUp: [0.675, 0.685], k5z: [0.685, 0.71], col: [0.685, 0.745], chDn: [0.745, 0.75], punch: [0.75, 0.9] };
 const lin = (pts, u) => { if (u <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + ((q - p) * (u - a)) / (b - a); } return pts[pts.length - 1][1]; };
 // detik popup ↔ u selama `turn`: F/Closing (clamp menutup .. lengan turun lagi) dan pembalik (clamp menutup .. lepas)
 const FC_T = [KFC.jaw[0][0], KFC.lift[5][0]], ROT_T = [11.2, KDR.jaw[4][0]];
@@ -352,7 +352,7 @@ export function machinePose(D, F, u) {
     const x = keyAt([[U.i1[0], g.x], [U.i1[1], g.x - PITCH_M], [0.33, g.x - PITCH_M], [0.37, 0], [U.kSide[0], 0], [U.kSide[1], g.x]], u), z = keyAt([[0.37, g.z], [0.42, 0], [U.kOver[0], 0], [U.kOver[1], g.z]], u);
     const y = keyAt([[0, park], [0.03, 0], [U.split[0], 0], [U.split[1], LIFT - HALF_H], [U.setDown[0], LIFT - HALF_H], [U.setDown[1], 0], [0.3, 0], [0.33, park], [0.42, park], [0.45, 0], [U.kUp[0], 0], [U.kUp[1], HOIST], [U.kDown[0], HOIST], [U.kDown[1], 0], [0.69, 0], [0.72, park]], u);
     const open = 0.09 * (1 - keyAt([[0.03, 0], [0.05, 1], [U.setDown[1], 1], [0.3, 0], [0.45, 0], [0.47, 1], [U.kDown[1], 1], [0.69, 0]], u));
-    set("barashi", { rod: { y: punchAt(u) }, bridge: { z }, hoist: { x, z }, lifter: { x, y, z }, padn: { x, y, z: z - open }, padp: { x, y, z: z + open }, grid: { y: u > 0.83 && u < 0.97 ? Math.sin(u * 5000) * 0.003 : 0 } }); }
+    set("barashi", { rod: { y: punchAt(u) }, bridge: { z }, chain: { y: keyAt([[U.chUp[0], 0], [U.chUp[1], 0.14], [U.chDn[0], 0.14], [U.chDn[1], 0]], u) }, hoist: { x, z }, lifter: { x, y, z }, padn: { x, y, z: z - open }, padp: { x, y, z: z + open }, grid: { y: u > 0.83 && u < 0.97 ? Math.sin(u * 5000) * 0.003 : 0 } }); }
   for (const k in o) if (k !== "stream" && cermin(k.split(".")[0])) for (const a of ["z", "rx", "ry"]) if (o[k][a]) o[k][a] = -o[k][a];
   Object.assign(o, Object.fromEntries(Object.entries(scissor(keyAt(F.cars.lift, u))).map(([n, h]) => ["tcar." + n, { ...h, z: keyAt(F.cars.left, u) }])));
   return o;

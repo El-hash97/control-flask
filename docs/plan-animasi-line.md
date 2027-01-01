@@ -340,7 +340,7 @@ Stasiun sesudah Cooling Area: pasir dan casting dikeluarkan dari closed mould, l
 
 Belum ada foto atau video Barashi. Jawaban pengguna: punch-out dari atas (pelat hidrolik menekan blok pasir + casting turun keluar dari flask ke vibrating grid, flask tetap di rel); cope dipisah dari drag sesudah pasir keluar. Dari spec: pemisahan di posisi 43 (asumsi spec).
 Disamakan dengan Pabrik 3D (pengguna 2027-01-01): letak = `barashi_*` di `pabrik-mesin.sculta` diputar 180°, jadi dari sisi operator tampak sama dengan Pabrik 3D dari depan. Flask datang dari kolom di belakang kanan, punch C-frame dua tiang di kiri, grid sempit di lantai keluar ke kiri, line atas di depan. Gantry yang sama mengangkat flask kosong dari bawah punch ke line atas, lalu memisahkan cope di sana. Cope return conveyor, kolong, dan cope lifter yang lama dibuang.
-Disimpulkan: vibrating grid meloloskan pasir ke pan dan membawa casting ke kiri; lifter berbentuk U dengan kait di bawah flens; flask digeser di short roller ke samping punch, lalu cross chain turun-naik membawanya ke bawah punch (di Pabrik 3D flask hanya bergeser tanpa penopang di bagian itu).
+Disimpulkan: vibrating grid meloloskan pasir ke pan dan membawa casting ke kiri; lifter berbentuk U dengan kait di bawah flens; flask digeser di short roller ke samping punch, lalu cross chain turun-naik membawanya ke bawah punch (sama di Pabrik 3D).
 Perkiraan: semua ukuran (stroke punch 1229 mm, pelat 960 × 760 mm, flask diangkat 250 mm, cope dipisah pada 450 mm, pitch line atas 1,75 m) dan semua waktu.
 
 | # | Bagian | Detik | Gerak |

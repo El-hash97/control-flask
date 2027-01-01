@@ -361,4 +361,16 @@ assert.equal(flowOf(D, st4, step(step(st4).state).state), null, "lompat dua takt
   pick(20); check(run(at(far), 20)); assert.ok(want[0].length && want[1].length && want[0].length + want[1].length < n / 2, "ketiga nasib teruji");
   pick(Infinity); check(run(0, 20)); // tanpa geometri jauh: semua ke larik pertama
 }
+{ // cross chain Barashi: naik hanya saat flask dibawa ke K05 atau kolom maju, turun saat flask digeser di roller dan saat punch menekan
+  const s0 = startShift(initialState(layout), "A"), F = flowOf(D, s0, step(s0).state), m = F.moves.find((v) => v.from === "K04");
+  let naik = 0, q = moveAt(m, 0).drag;
+  for (let u = 0.001; u <= 1; u += 0.001) {
+    const M = machinePose(D, F, u), d = moveAt(m, u).drag, { chain, rod } = Object.fromEntries(["chain", "rod"].map((n) => [n, M[`barashi.${n}`]])), at = `u=${u.toFixed(3)}`;
+    if (Math.abs(d.z - q.z) > 1e-6) { assert.ok(chain.y > 0.139, `flask ke K05 tanpa cross chain: ${at}`); naik++; }
+    if (Math.abs(d.x - q.x) > 1e-6 || rod.y < 1.19) assert.ok(chain.y < 1e-9, `cross chain naik saat flask di roller atau punch turun: ${at}`);
+    q = d;
+  }
+  assert.ok(naik > 5, "flask K04 tidak bergerak ke K05");
+}
+
 console.log("pabrik3d.test: OK", `flask ${flaskT.toFixed(1)} ribu segitiga (cope ${copeT}, drag ${dragT}), jalur ${trackT.toFixed(1)} ribu (${rolls} rol, ${legs} kaki), mesin ${(meshT / 1000).toFixed(1)} ribu,`, `denah ${D.size.w} × ${D.size.d} m, ${(D.s * 1000).toFixed(2)} mm/pt`);

@@ -265,11 +265,15 @@ ram_s_steel = steel(ax(-0.94,-0.88,0,0.3,0.12,10))
 ram_s_cream = cream(union([q(-2.51,-2.39,-0.14,0.14,-0.2,0.21), q(-1.21,-1.09,-0.14,0.14,-0.2,0.21)]))
 # cover plat kuning di atas ram (foto atas-transfecar-a): atap dengan dua sisi miring, mulai di belakang tiang kontrol; sisi luar pelat, sisi dalam jendela berjaring (jaringnya di src/pabrik3d.mjs)
 ram_s_yellow = yellow(union([ex([(-0.42,0.2),(-0.42,0.3),(-0.26,0.5),(0.26,0.5),(0.42,0.3),(0.42,0.2),(0.405,0.2),(0.405,0.295),(0.253,0.485),(-0.253,0.485),(-0.405,0.295),(-0.405,0.2)],-2.75,-1.56), ex([(-0.42,0.2),(-0.42,0.3),(-0.26,0.5),(0.26,0.5),(0.42,0.3),(0.42,0.2)],-2.765,-2.75), q(-2.765,-2.75,-0.42,0.42,-0.2,0.2), q(-2.75,-2.15,0.405,0.42,-0.2,0.2), q(-2.75,-2.15,-0.42,-0.405,-0.2,0.2), q(-1.6,-1.56,0.395,0.425,-0.2,0.2), q(-1.6,-1.56,-0.425,-0.395,-0.2,0.2), q(-2.15,-1.6,0.395,0.425,-0.2,-0.15), q(-2.15,-1.6,-0.425,-0.395,-0.2,-0.15)]))
+# penutup celah cage - cover (permintaan pengguna 2027-01-01, untuk safety): muka dalam cover, dan rangka terowongan jaring di sekeliling ram; tiang kontrol dan silinder kecil di luarnya
+ram_s2_yellow = yellow(union([ex([(-0.42,-0.2),(-0.42,0.3),(-0.26,0.5),(0.26,0.5),(0.42,0.3),(0.42,-0.2),(0.21,-0.2),(0.21,0.45),(-0.21,0.45),(-0.21,-0.2)],-1.56,-1.545)]) | add(union([union([q(-1.55,-0.9,0.2-0.42*k,0.22-0.42*k,0.44,0.46), q(-1.55,-0.95,0.2-0.42*k,0.22-0.42*k,-0.19,-0.17), q(-1.26,-1.24,0.203-0.42*k,0.217-0.42*k,-0.18,0.45), q(-0.97,-0.953,0.203-0.42*k,0.217-0.42*k,-0.18,0.45)]) for k in range(2)])) | add(union([q(-1.26,-1.24,-0.21,0.21,0.443,0.457), q(-0.97,-0.953,-0.21,0.21,0.443,0.457)])))
 # sambungan kaki ram di baris Cooling, yang 0,5 m lebih tinggi dari Line A dan B
 kaki_s_cream = cream(union([q(-2.51,-2.39,-0.14,0.14,-0.7,-0.2), q(-1.21,-1.09,-0.14,0.14,-0.7,-0.2)]))
 ram_rod_chrome = chrome(ax(-2.56,-0.84,0,0.3,0.045,8))
 ram_rod_steel = steel(q(-0.84,-0.8,-0.16,0.16,0.23,0.37))
 kaki_s_yellow = yellow(union([q(-2.765,-2.75,-0.42,0.42,-0.7,-0.2), q(-2.75,-1.56,0.405,0.42,-0.7,-0.2), q(-2.75,-1.56,-0.42,-0.405,-0.7,-0.2)]))
+# Cooling: terowongan jaring diteruskan ke lantai, dan layar jaring di kiri kanan ram di tepi kolong (di Line A dan B itu muka cage)
+kaki_s2_yellow = yellow(union([union([q(-1.55,-0.96,0.2-0.42*k,0.22-0.42*k,-0.69,-0.67), q(-1.26,-1.24,0.203-0.42*k,0.217-0.42*k,-0.68,-0.18), q(-1.56,-1.545,0.21-0.63*k,0.42-0.63*k,-0.7,-0.2), q(-0.98,-0.95,0.68-1.39*k,0.71-1.39*k,-0.7,0.5), q(-0.98,-0.95,0.195-0.42*k,0.225-0.42*k,-0.7,0.5), q(-0.975,-0.955,0.21-0.9*k,0.69-0.9*k,0.47,0.495), q(-0.975,-0.955,0.21-0.9*k,0.69-0.9*k,-0.695,-0.67)]) for k in range(2)]))
 # mulut cooling tunnel (foto cooling-area): portal gelap berbaut, lengan pengarah beroller (satu merah), tiang beacon, duct ke dinding, panel
 tunnel_s_dark = dark(union([q(0.84,0.91,-0.88,0.88,0.76,1.0), q(0.84,0.91,-0.88,-0.8,-0.7,0.76), q(0.84,0.91,0.8,0.88,-0.7,0.76), q(0.86,0.91,-0.84,0.84,1.0,1.08), v(0.86,0.98,-0.7,1.45,0.03,8), ax(0.5,0.84,0,0.71,0.018,6)]))
 tunnel_s_steel = steel(union([q(0.835,0.84,-0.77+0.5*j,-0.73+0.5*j,0.92,0.96) for j in range(4)]) | add(union([q(0.36,0.84,-0.6,-0.56,0.64,0.74), az(0.38,-0.58,-0.5,0.68,0.045,8)])))

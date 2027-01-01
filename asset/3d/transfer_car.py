@@ -36,6 +36,7 @@ PUSH_Z = 300                            # sumbu pusher = parting line (video)
 PLATE_X = -800                          # muka pelat pusher saat mundur: 20 mm di depan flens flask (x = -780)
 PIT_X, PIT_Y = 950, 2000                # lubang kolong
 PIT_Z = CT - 200 - 80                   # atas lantai kolong (rel 80 mm, roda r 110 dari sumbu di CT - 90)
+DUCT = [(1600, FLOOR), (1600, 2500), (1680, 2800), (1900, 3020), (2300, 3100)]  # duct cooling tunnel: (jarak dari tengah line, tinggi)
 CAGE_X0, CAGE_X1 = -960, 900              # cage: di luar deck (x = -880..880)
 WALK = YP - 700                         # walkway grating |y| < WALK di atas kolong
 MELT_TOP = 2 * FLASK_H - 16
@@ -199,7 +200,7 @@ put(S, "red", cyl(-1420, YP - 380, 1260 - TURUN, 60, 110, "y", 28))
 put(S, "steel", cyl(-1270, YP - 380, 1260 - TURUN, 60, 90, "y", 28), cyl(-1120, YP + 330, FLOOR, 90, 250, seg=28))
 
 # ---------- bagian diam
-floor = prism(rrect(5700, 5400, 60), FLOOR - 70, FLOOR)
+floor = prism(rrect(5700, 6100, 60, cy=-350), FLOOR - 70, FLOOR)
 put("s_floor", "floor", cut(floor, box(-PIT_X, PIT_X, -PIT_Y, PIT_Y, FLOOR - 100, FLOOR + 10)))
 put("s_floor", "yellow", *[box(-PIT_X - 60, PIT_X + 60, s * (PIT_Y + 20), s * (PIT_Y + 60), FLOOR, FLOOR + 3) for s in (-1, 1)],
     *[box(s * (PIT_X + 20), s * (PIT_X + 60), -PIT_Y - 20, PIT_Y + 20, FLOOR, FLOOR + 3) for s in (-1, 1)])
@@ -219,13 +220,39 @@ SLIT = (-300, 300, 0, 272, 305)         # celah nomor per flask, sama dengan pou
 for x0, x1 in ((PITCH - 690, PITCH + SLIT[0]), (PITCH + SLIT[1], 2 * PITCH + SLIT[0] - 250)):  # penutup samping pouring line sisi operator, mulai di cage
     put("s_rollP", "plate", box(x0, x1, YP + 545, YP + 565, FLOOR, 555 - TURUN))
 put("s_rollP", "plate", box(PITCH + SLIT[0], PITCH + SLIT[1], YP + 545, YP + 565, FLOOR, SLIT[2] - TURUN), box(PITCH + SLIT[0], PITCH + SLIT[1], YP + 545, YP + 565, SLIT[3] - TURUN, SLIT[4] - TURUN))
-S = "s_tunnel"  # cooling tunnel: hood baja di atas cooling line mulai x = TUN_X; sisi operator hanya tiang (isi tunnel terlihat)
-TUN_X = 1200
-put(S, "dark", box(TUN_X, 2650, -YP + 730, -YP + 790, FLOOR, 1050), box(TUN_X, 2650, -YP - 790, -YP + 790, 1050, 1110, 4),
-    box(TUN_X, 2650, -YP - 790, -YP - 730, 860, 1050))
-put(S, "steel", box(TUN_X - 40, TUN_X + 40, -YP - 820, -YP + 820, 1050, 1150, 4),
-    *[box(x - 40, x + 40, -YP - 800, -YP - 720, FLOOR, 1050) for x in (TUN_X, 1925, 2610)])
-put(S, "dark", cyl(2100, -YP, 1110, 160, 600, seg=32), cyl(2100, -YP, 1710, 220, 40, seg=32))           # cerobong hisap panas
+S = "s_tunnel"  # cooling tunnel (foto cooling-area dan coling-area-samping): portal di tepi kolong, lalu cover per flask di kedua sisi dan lid di atasnya
+MATS["marun"] = ((.342, .025, .030), 0, .5)
+TUN_X, TUN_X1 = 1040, 2650              # cover mulai di belakang portal
+
+
+def t(x0, x1, y0, y1, h0, h1, r=0):  # y dari tengah cooling line (+ = sisi pouring line)
+    return box(x0, x1, -YP + y0, -YP + y1, h0, h1, r)
+
+
+put(S, "dark", t(970, 1040, -880, 880, 760, 1000, 4), t(990, 1040, -840, 840, 1001, 1080, 3), *[t(970, 1040, min(s * 800, s * 880), max(s * 800, s * 880), FLOOR, 759) for s in (-1, 1)],
+    cyl(920, -YP - 700, 710, 18, 1400, "y", 12), *[t(880, 969, min(s * 640, s * 700), max(s * 640, s * 700), 670, 760) for s in (-1, 1)],  # poros lengan pengarah
+    cyl(1005, -YP + 980, FLOOR, 30, 2150, seg=16))                                                         # tiang beacon
+put(S, "steel", *[cyl(955, -YP + y, 880, 22, 15, "x", 6) for y in (-750, -250, 250, 750)])                # baut portal
+for s, m in ((-1, "steel"), (1, "red")):  # lengan pengarah beroller di atas mould, satu merah
+    put(S, m, t(490, 960, min(s * 560, s * 600), max(s * 560, s * 600), 640, 740, 4), cyl(510, -YP + min(s * 500, s * 560), 680, 45, 59, "y", 20))
+put(S, "red", cyl(1005, -YP + 980, 1470, 70, 210, seg=24, b=12))
+put(S, "steel", cyl(1005, -YP + 980, 1451, 78, 18, seg=24))
+put(S, "marun", t(1130, 1370, -1360, -1120, FLOOR, 1050, 4))
+put(S, "cream", t(2250, TUN_X1, -1900, -1520, FLOOR, 1200, 6))
+put(S, "plate", tube([(1780, -YP - a, h) for a, h in DUCT], 290, 24))                                     # duct ke dinding
+for s in (-1, 1):
+    def k(x0, x1, a, b, h0, h1, r=0):
+        return t(max(x0, TUN_X), min(x1, TUN_X1), min(s * a, s * b), max(s * a, s * b), h0, h1, r)
+    put(S, "plate", k(TUN_X, TUN_X1, 800, 820, -440, 990))                                                # panel samping
+    put(S, "dark", k(TUN_X, TUN_X1, 760, 860, 991, 1050), k(TUN_X, TUN_X1, 821, 850, 210, 270), *[k(x, x + 50, 821, 855, FLOOR, 990) for x in (1652, 2450)])
+    put(S, "yellow", k(TUN_X, TUN_X1, 800, 825, -680, -460), k(1870, 2330, 821, 840, -330, 90, 3))        # pelat bawah dan hatch
+    put(S, "black", *[k(x, x + 20, 821, 870, 420, 620) for x in (1560, 1740, 2360, 2540)], k(1960, 1980, 841, 870, -200, -20))  # gagang pintu dan hatch
+for x0, x1 in ((TUN_X + 5, 1593), (1607, 2393), (2407, TUN_X1)):  # lid bergagang, dua per flask
+    put(S, "steel", t(x0, x1, -840, 840, 1060, 1100, 3))
+    if x1 - x0 > 400:
+        for y in (-600, 600):
+            x = (x0 + x1) / 2
+            put(S, "steel", t(x - 110, x + 110, y - 10, y + 10, 1150, 1170), *[t(x + a - 10, x + a + 10, y - 10, y + 10, 1100, 1151) for a in (-100, 100)])
 
 halves("mould", "melt", "wheel_bkt", "deck", "carriage", "s_pit", "s_grate", "s_floor", front=[(.3, -4000), (4000, -4000), (4000, 4000), (.3, 4000)])
 check_census()

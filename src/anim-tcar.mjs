@@ -24,9 +24,9 @@ export const ANIM_TC = {
     [0, "Puller", "Puller menarik mould paling depan dari pouring line ke deck transfer car di dalam cage; deretan di belakangnya maju satu pitch.", "Mould paling depan ditarik ke deck.", 0, [2.2, 1.5, -5.0], [0.0, -0.3, -1.3], [-0.5, 0, 0]],
     [2.0, "Lift down", "Scissor lift menurunkan deck 950 mm dari tinggi pouring line sampai atas flask di bawah walkway grating.", "Deck turun ke kolong.", 0, [1.9, 1.3, -3.7], [0.0, -0.8, -1.3], [0, -0.2, 0]],
     [3.5, "Under walkway", "Transfer car berjalan di rail kolong, di bawah walkway, dari pouring line ke sisi cooling.", "Kereta lewat kolong ke sisi cooling.", 1, [3.2, -0.3, 0.6], [0, -1.5, 0], [0, 0, -0.6]],
-    [5.8, "Lift up", "Deck naik 1450 mm sampai rail-nya sejajar rail cooling line, 0,5 m lebih tinggi dari pouring line.", "Deck naik di sisi cooling.", 0, [0.3, 1.0, 4.4], [0.1, -0.4, 1.3], [0.3, 0.2, 0]],
+    [5.8, "Lift up", "Deck naik 1450 mm sampai rail-nya sejajar rail cooling line, 0,5 m lebih tinggi dari pouring line.", "Deck naik di sisi cooling.", 0, [0.5, 1.3, -1.9], [0.0, -0.3, 1.3], [0.3, 0.2, 0]],
     [7.4, "Pusher", "Pusher hidrolik di balik cover dan jaring kuning mendorong flask dari deck setinggi parting line; deretan di cooling line maju satu pitch.", "Pusher mendorong mould ke cooling line.", 0, [-2.4, 1.3, 3.6], [-0.3, 0.2, 1.3], [0.4, 0, 0]],
-    [9.3, "Cooling tunnel", "Closed mould masuk cooling tunnel, berlawanan arah dengan pouring line; logamnya mendingin sebelum Barashi.", "Mould masuk cooling tunnel.", 0, [0.6, 1.5, 4.6], [1.6, 0.2, 1.3], [0.3, 0, 0]],
+    [9.3, "Cooling tunnel", "Closed mould masuk cooling tunnel lewat lengan pengarah beroller, berlawanan arah dengan pouring line; logamnya mendingin di balik cover sebelum Barashi.", "Mould masuk cooling tunnel.", 0, [-1.0, 1.7, -1.3], [1.2, 0.3, 1.0], [0.3, 0, 0]],
     [10.5, "Car return", "Deck kosong turun dan transfer car kembali lewat kolong ke ujung pouring line.", "Kereta kosong kembali lewat kolong.", 0, [-1.6, 3.2, 0.3], [0.1, -1.5, 0.0], [0, 0, -0.5]],
     [13.0, "Ready", "Deck naik setinggi pouring line; puller menjulur dan menempel di mould berikutnya.", "Deck siap, puller menjulur ke mould berikutnya.", 0, [-2.9, 1.6, -4.4], [-0.5, -0.2, -1.3], [-0.2, 0, 0]],
   ],
@@ -88,6 +88,17 @@ function tcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
   const papan = new T3.Mesh(new T3.PlaneGeometry(0.93, 0.6), new T3.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   papan.userData.solo = true; papan.rotation.y = Math.PI; papan.position.set(-1.475, 1.33, -TC.yp + 0.383);
   stat.cage.parent.add(papan);
+  // nomor kapur berlingkar di pintu cover cooling tunnel (foto coling-area-samping), di sisi pouring line
+  const kapur = [1, 2].map((n, i) => {
+    const cv = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }), c = cv.getContext("2d"), tex = new T3.CanvasTexture(cv);
+    c.strokeStyle = c.fillStyle = "rgba(250,249,244,.92)"; c.lineWidth = 6; c.font = "700 64px 'Segoe UI', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.beginPath(); c.ellipse(64, 64, 54, 51, i, 0.2, 6.6); c.stroke(); c.fillText(n, 64, 68);
+    tex.colorSpace = T3.SRGBColorSpace;
+    const m = new T3.Mesh(new T3.PlaneGeometry(0.36, 0.36), new T3.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+    m.userData.solo = true; m.rotation.y = Math.PI; m.position.set(1.34 + 0.72 * i, 0.72, TC.yp - 0.8225);
+    stat.tunnel.add(m);
+    return m;
+  });
 
   // closed mould: logam di cavity menyala (sudah dituang di Pouring)
   let melt = null;
@@ -118,6 +129,7 @@ function tcBuild({ T3, use, pair, wheels, part, atEdge, paintAt, label, edge }) 
     for (const [a, b] of [floor, pit, grate, carriage, deck]) { a.visible = !section; b.visible = section; }
     for (const n of ["rollP", "rollC", "tunnel", "cage"]) stat[n].visible = !section; // penampang x > 0 dibuang: rol, tunnel, dan cage di depannya juga
     papan.visible = !section; papan.material.opacity = paintAt(-1.475);
+    for (const m of kapur) m.material.opacity = paintAt(m.position.x);
     rod.position.x = s.push * TC.pitch;
     rodP.position.x = s.pull * TC.pitch;
     const at = { T: tcMould(s), P2: [(2 - s.inP) * TC.pitch, TC.yp, -TC.turun], P3: [(3 - s.inP) * TC.pitch, TC.yp, -TC.turun], C1: [(1 + s.inC) * TC.pitch, -TC.yp, 0], C2: [(2 + s.inC) * TC.pitch, -TC.yp, 0] };

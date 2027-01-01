@@ -329,10 +329,10 @@ Perkiraan: semua ukuran (jarak pouring line ke cooling line 2,6 m, turun 1450 mm
 | 8 | Ready | 13,0–15,8 | Deck naik setinggi pouring line; puller menjulur ke mould berikutnya |
 
 Hasil (2026-12-13):
-- Model: `asset/3d/transfer_car.py` + `asset/3d/line.py` menghasilkan `transfer-car.glb` (census ok, 1127 solid; cek tabrakan: mould masuk deck, didorong ke cooling line, pelat pusher, deck turun-naik di kedua sisi dengan dan tanpa mould, kereta di kolong di bawah grating). Closed mould dan logam di cavity sama dengan `pouring.py`.
+- Model: `asset/3d/transfer_car.py` + `asset/3d/line.py` menghasilkan `transfer-car.glb` (census ok, 1178 solid; cek tabrakan: mould masuk deck, didorong ke cooling line, pelat pusher, deck turun-naik di kedua sisi dengan dan tanpa mould, kereta di kolong di bawah grating). Closed mould dan logam di cavity sama dengan `pouring.py`.
 - Gerak dan popup: `src/anim-tcar.mjs`. Popup dibuka dengan klik label "Cooling Area" di peta.
 - Video: `asset/3d/transfer-car.mp4` (`MESIN=tcar`).
-- Disamakan dengan Pabrik 3D (pengguna 2027-01-01): pouring line 0,5 m lebih rendah (`TURUN` = `TURUN_AB`) dengan penutup samping bercelah nomor; cage berjaring dengan thermo holder, pyrometer, tiang kontrol, dan papan suhu; puller dan pusher tertutup plat kuning, celahnya ditutup jaring; pouring cup di kiri bawah dilihat operator. Cage disembunyikan di adegan penampang. Bentuk cover dan jaring, serta gerak puller, adalah perkiraan. Cooling tunnel tetap bentuk lama.
+- Disamakan dengan Pabrik 3D (pengguna 2027-01-01): pouring line 0,5 m lebih rendah (`TURUN` = `TURUN_AB`) dengan penutup samping bercelah nomor; cage berjaring dengan thermo holder, pyrometer, tiang kontrol, dan papan suhu; puller dan pusher tertutup plat kuning, celahnya ditutup jaring; pouring cup di kiri bawah dilihat operator. Cage disembunyikan di adegan penampang. Bentuk cover dan jaring, serta gerak puller, adalah perkiraan. Cooling tunnel (foto cooling-area dan coling-area-samping): portal dengan lengan pengarah beroller dan beacon, cover per flask dengan pintu bernomor, hatch kuning, dan lid, duct, serta panel; mulutnya 0,13 m lebih jauh dari kolong daripada di Pabrik 3D supaya tiang portal berdiri di lantai. Kamera langkah 6 melihat lewat mulut tunnel.
 
 ## Barashi (ditambahkan 2026-12-13)
 

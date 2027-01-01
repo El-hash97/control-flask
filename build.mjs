@@ -289,8 +289,8 @@ const ANIM_DLG = () => ({ // fungsi: ICON baru ada di bawah
     legend: [["Frame", "#d6d2c1"], ["Car", "#f5b52a"], ["Scissor", "#e98a4f"], ["Molten iron", "#f7a21b"], ["Sand", "#3f464c"], ["Section", "#d9432b"]],
     ask: "Bagaimana mould pindah dari pouring line ke cooling tunnel?",
     intro: "Puller menarik mould paling depan dari pouring line ke deck transfer car di dalam cage berjaring. Scissor lift menurunkannya ke kolong, kereta menyeberang di bawah walkway, deck naik, lalu pusher hidrolik mendorong mould ke cooling tunnel.",
-    aria: "Animasi 3D transfer car: pouring line, cage berjaring dengan thermo holder, puller dan pusher di balik cover kuning, kolong dengan rail, transfer car dengan scissor lift dan deck, walkway grating, cooling line, dan cooling tunnel",
-    note: "Dipercepat: 16 detik per mould. Deck, locating post, dan pusher dari video; cage dan cover kuning dari foto; jaring di celah pusher usulan untuk safety; scissor lift, kolong, dan cooling tunnel disimpulkan. Ukuran dan waktu adalah perkiraan." }),
+    aria: "Animasi 3D transfer car: pouring line, cage berjaring dengan thermo holder, puller dan pusher di balik cover kuning, kolong dengan rail, transfer car dengan scissor lift dan deck, walkway grating, cooling line, dan cooling tunnel dengan lengan pengarah, pintu bernomor, dan lid",
+    note: "Dipercepat: 16 detik per mould. Deck, locating post, dan pusher dari video; cage, cover kuning, dan cooling tunnel dari foto; jaring di celah pusher usulan untuk safety; scissor lift dan kolong disimpulkan. Ukuran dan waktu adalah perkiraan." }),
 });
 // kit anatomy untuk browser: dibungkus agar namanya tidak bentrok dengan app.js
 const kitRaw = read("./vendor/anatomy/iso-kit.mjs");

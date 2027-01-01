@@ -272,8 +272,8 @@ export function moveAt(m, u) {
   return p;
 }
 // pasir satu flask: ada/tidak per setengah flask, dan turunnya blok pasir saat didorong punch Barashi
-const PUNCH = { home: 1.2, sink: [[0.84, 0], [0.92, 1]] }; // pelat parkir 1,2 m supaya lifter bisa lewat di bawahnya (popup 0,68 m)
-const punchAt = (u) => PUNCH.home * (1 - keyAt(KBR.ram, lin([[U.punch[0], 2], [U.punch[1], 5.8]], u)));
+const PUNCH = { home: 1.2, sink: [[0.84, 0], [0.92, 1]] }; // pelat parkir 1,2 m supaya lifter bisa lewat di bawahnya
+const punchAt = (u) => PUNCH.home * (1 - keyAt(KBR.ram, lin([[U.punch[0], KBR.ram[0][0]], [U.punch[1], KBR.ram[3][0]]], u)));
 export function sandAt(D, m, u) {
   if (m.press) { const { second, s } = mouldAt(u), full = s.fillOn || s.mouldOn; return { cope: second || full, drag: second && full, dy: 0 }; }
   if (m.to !== "K05") return { cope: hasSand(D, m.from), drag: hasSand(D, m.from), dy: 0 };
@@ -352,7 +352,7 @@ export function machinePose(D, F, u) {
     const x = keyAt([[U.i1[0], g.x], [U.i1[1], g.x - PITCH_M], [0.33, g.x - PITCH_M], [0.37, 0], [U.kSide[0], 0], [U.kSide[1], g.x]], u), z = keyAt([[0.37, g.z], [0.42, 0], [U.kOver[0], 0], [U.kOver[1], g.z]], u);
     const y = keyAt([[0, park], [0.03, 0], [U.split[0], 0], [U.split[1], LIFT - HALF_H], [U.setDown[0], LIFT - HALF_H], [U.setDown[1], 0], [0.3, 0], [0.33, park], [0.42, park], [0.45, 0], [U.kUp[0], 0], [U.kUp[1], HOIST], [U.kDown[0], HOIST], [U.kDown[1], 0], [0.69, 0], [0.72, park]], u);
     const open = 0.09 * (1 - keyAt([[0.03, 0], [0.05, 1], [U.setDown[1], 1], [0.3, 0], [0.45, 0], [0.47, 1], [U.kDown[1], 1], [0.69, 0]], u));
-    set("barashi", { rod: { y: punchAt(u) }, bridge: { z }, lifter: { x, y, z }, padn: { x, y, z: z - open }, padp: { x, y, z: z + open }, grid: { y: u > 0.83 && u < 0.97 ? Math.sin(u * 5000) * 0.003 : 0 } }); }
+    set("barashi", { rod: { y: punchAt(u) }, bridge: { z }, hoist: { x, z }, lifter: { x, y, z }, padn: { x, y, z: z - open }, padp: { x, y, z: z + open }, grid: { y: u > 0.83 && u < 0.97 ? Math.sin(u * 5000) * 0.003 : 0 } }); }
   for (const k in o) if (k !== "stream" && cermin(k.split(".")[0])) for (const a of ["z", "rx", "ry"]) if (o[k][a]) o[k][a] = -o[k][a];
   Object.assign(o, Object.fromEntries(Object.entries(scissor(keyAt(F.cars.lift, u))).map(([n, h]) => ["tcar." + n, { ...h, z: keyAt(F.cars.left, u) }])));
   return o;
@@ -387,7 +387,7 @@ export function stations(D) {
   out.push({ key: "pouring", name: "Pouring", tags: ["A", "B"].map((r) => ["Pouring Line " + r, L + 14, 3.5 - TURUN_AB, R[r] - 0.6]), // di muka header: tidak menutupi nomor flask line ini maupun line di belakangnya
      view: [L + 5, (R.A + R.B) / 2, 212, 34, 19] },
     { key: "tcar", name: "Transfer car", tags: [["Transfer car", L, 0.8, (R.B + R.C) / 2 - 0.4]], view: [L + 1.5, 0.5, 215, 32, 18] },
-    { key: "barashi", name: "Barashi", tags: [["Barashi", K.x, 4.3, K.z]], view: [K.x - 1.5, K.z, 148, 30, 16] });
+    { key: "barashi", name: "Barashi", tags: [["Barashi", K.x, 4.7, K.z]], view: [K.x - 1.5, K.z, 148, 30, 16] });
   return out;
 }
 // sinar (o + t·d) × segitiga (Möller–Trumbore): [t, indeks awal segitiga]. Bundel three.js di vendor/ tidak memuat Raycaster.

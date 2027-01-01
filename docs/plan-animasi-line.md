@@ -339,21 +339,24 @@ Hasil (2026-12-13):
 Stasiun sesudah Cooling Area: pasir dan casting dikeluarkan dari closed mould, lalu cope dan drag dipisah dan kembali ke Mould M/C. Tanpa orang.
 
 Belum ada foto atau video Barashi. Jawaban pengguna: punch-out dari atas (pelat hidrolik menekan blok pasir + casting turun keluar dari flask ke vibrating grid, flask tetap di rel); cope dipisah dari drag sesudah pasir keluar. Dari spec: pemisahan di posisi 43 (asumsi spec).
-Disimpulkan: vibrating grid di atas kolong yang meloloskan pasir ke kolong dan membawa casting ke sisi operator; cope lifter gantry satu pitch sesudah punch, dengan pad penjepit di dinding panjang cope; cope return conveyor sejajar di sisi belakang; portal punch berupa tiang tunggal di belakang supaya sisi operator bebas untuk grid.
-Perkiraan: semua ukuran (stroke punch 700 mm, pelat 960 × 760 mm, grid 1,5 × 3 m, cope diangkat 400 mm lalu digeser 1,4 m, pitch 1,6 m) dan semua waktu.
+Disamakan dengan Pabrik 3D (pengguna 2027-01-01): letak = `barashi_*` di `pabrik-mesin.sculta` diputar 180°, jadi dari sisi operator tampak sama dengan Pabrik 3D dari depan. Flask datang dari kolom di belakang kanan, punch C-frame dua tiang di kiri, grid sempit di lantai keluar ke kiri, line atas di depan. Gantry yang sama mengangkat flask kosong dari bawah punch ke line atas, lalu memisahkan cope di sana. Cope return conveyor, kolong, dan cope lifter yang lama dibuang.
+Disimpulkan: vibrating grid meloloskan pasir ke pan dan membawa casting ke kiri; lifter berbentuk U dengan kait di bawah flens; flask digeser di short roller ke samping punch, lalu cross chain turun-naik membawanya ke bawah punch (di Pabrik 3D flask hanya bergeser tanpa penopang di bagian itu).
+Perkiraan: semua ukuran (stroke punch 1229 mm, pelat 960 × 760 mm, flask diangkat 250 mm, cope dipisah pada 450 mm, pitch line atas 1,75 m) dan semua waktu.
 
 | # | Bagian | Detik | Gerak |
 |---|---|---|---|
-| 1 | Line index | 0–1,8 | Line maju satu pitch; closed mould berhenti di bawah punch |
-| 2 | Punch-out | 2,0–4,0 | Pelat turun 700 mm, blok pasir keluar lewat dasar drag (penampang); pelat naik 4,4–5,8 |
-| 3 | Shakeout | 4,0–7,0 | Blok jatuh ke grid, pasir dan core rontok ke kolong, casting turun ke grid |
-| 4 | Cope lifter | 6,0–7,5 | Pad menjepit cope kosong, cope diangkat 400 mm dari drag |
-| 5 | Cope return | 7,6–11,0 | Cope digeser ke cope return conveyor, diturunkan, pad dilepas |
-| 6 | Casting out | 9,4–11,6 | Grid membawa casting 2 m ke sisi operator |
-| 7 | Ready | 11,1–14,9 | Lifter kosong kembali di atas line |
+| 1 | Line index | 0–2,45 | Flask digeser di roller ke samping punch, cross chain membawanya ke bawah punch; kolom maju satu posisi |
+| 2 | Punch-out | 2,5–4,3 | Pelat turun 1229 mm, blok pasir keluar lewat dasar drag sampai di grid (penampang); pelat naik 4,7–6,0 |
+| 3 | Shakeout | 4,7–6,2 | Pasir dan core rontok lewat grid, casting turun ke grid |
+| 4 | Casting out | 6,3–8,0 | Grid membawa casting ke kiri, di antara dua tiang punch |
+| 5 | Gantry lifter | 6,2–10,4 | Lifter ke atas flask, turun, mengait, mengangkat cope + drag 250 mm, dan menaruhnya di line atas |
+| 6 | Cope split | 10,6–13,1 | Kait pindah ke cope, cope diangkat dari pin, maju satu pitch bersama line atas, diturunkan di depan drag |
+| 7 | Ready | 13,1–15,0 | Lifter kembali; line atas maju satu pitch lagi |
 
-Hasil (2026-12-13):
-- Model: `asset/3d/barashi.py` + `asset/3d/line.py` menghasilkan `barashi.glb` (census ok, 324 solid; cek tabrakan: mould penuh, flask kosong, drag, dan cope di return conveyor sepanjang index; pelat punch dan blok pasir sepanjang stroke; blok di grid; casting sepanjang grid; lifter menjepit, naik, geser, turun, dengan dan tanpa cope). Blok pasir dan casting = bentuk closed mould di `pouring.py`.
+Di adegan penampang line atas, roller, gantry, dan lifter disembunyikan supaya blok pasir terlihat. Pabrik 3D ikut dibetulkan: batang dan silinder punch diperpanjang (batangnya dulu lepas dari silinder saat turun), bridge dipendekkan (dulu menembus tiang punch), dan hoist ikut bergerak dengan lifter.
+
+Hasil (2027-01-01):
+- Model: `asset/3d/barashi.py` + `asset/3d/line.py` menghasilkan `barashi.glb` (census ok, 407 solid; cek tabrakan 13 langkah per gerak: flask di roller dan cross chain, pelat dan blok pasir, casting di grid, lifter dengan flask dan dengan cope, line atas maju).
 - Gerak dan popup: `src/anim-barashi.mjs`. Popup dibuka dengan klik label tegak "Barashi" di peta.
 - Video: `asset/3d/barashi.mp4` (`MESIN=barashi`).
 

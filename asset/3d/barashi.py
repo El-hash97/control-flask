@@ -2,12 +2,14 @@
 #   blender --background --factory-startup --python-exit-code 1 --python asset/3d/barashi.py -- --out asset/3d [--sheet]
 # Keluaran: barashi.glb (meter, Y-up) dan, dengan --sheet, sheet0..5.png (6 tampak).
 #
-# Sumbu sama dengan pouring.py: X = arah line (mould maju ke -X), -Y = sisi operator, Z = atas, z=0 = dasar drag di rel.
+# Letak disamakan dengan Pabrik 3D (pengguna 2027-01-01): titik (x, z) di barashi_* pabrik-mesin.sculta (origin = slot K05) menjadi
+# X = PX - x, Y = PY + z di sini, jadi dari sisi operator (-Y) tampak sama dengan Pabrik 3D dari depan: line atas di depan, punch
+# C-frame di kiri, kolom flask datang dari belakang kanan, line atas maju ke kanan (+X). Z = atas, z=0 = dasar drag di rel.
 # Belum ada foto/video Barashi. Dari pengguna (2026-12-13): pasir + casting dikeluarkan dengan punch-out dari atas (pelat hidrolik
 # menekan blok pasir turun keluar dari flask ke vibrating grid); sesudah itu cope kosong dipisah dari drag, lalu keduanya kembali
 # terpisah ke Mould M/C. Dari spec: Barashi sesudah Cooling Area, pemisahan di posisi 43 (asumsi spec).
-# Disimpulkan/diperkirakan: vibrating grid di atas kolong yang meloloskan pasir dan membawa casting ke sisi operator; cope lifter
-# gantry dengan pad penjepit di dinding panjang cope; cope return conveyor sejajar di sisi belakang; semua ukuran dan waktu.
+# Disimpulkan/diperkirakan: grid di lantai membawa casting ke kiri, gantry dengan lifter berkait yang memindahkan flask kosong ke
+# line atas lalu memisahkan cope di sana, short roller dan cross chain yang turun-naik di bawah flask; semua ukuran dan waktu.
 import json
 import os
 import sys
@@ -17,24 +19,29 @@ from line import *  # noqa: E402,F403  flask, rel + rol, roda drag, pasir cope/d
 
 # ---------- parameter (mm)
 FLOOR = -700
-PITCH = 1600
-PLATE0 = 680                            # dasar pelat punch saat mundur (80 mm di atas pasir cope)
-STROKE = 700                            # pelat turun sampai 20 mm di bawah dasar flask: blok pasir lepas dari drag
-G_TOP = FLOOR - 1                       # muka atas vibrating grid; blok pasir jatuh ke sini
+PX, PY = -500, 800                      # punch = slot K05
+KX, KY, K_PITCH = 1150, 0, 1270         # kolom flask: slot K04 dan jarak antar flask (ke +Y)
+TX, TY = -70, -1590                     # slot T11 di line atas; PITCH = line.py, maju ke +X
+PLATE0 = 1200                           # dasar pelat punch saat mundur: lifter lewat di bawahnya
+G_TOP = FLOOR + 70                      # muka atas grating; blok pasir didorong sampai ke sini
+STROKE = PLATE0 - 2 * FLASK_H - G_TOP - 1  # dasar blok 1 mm di atas grating
 CAST_DROP = 170                         # casting turun ke grid saat pasir rontok (dasar cavity di 170 mm dari dasar pasir)
-CAST_OUT = 2000                         # casting dibawa grid ke sisi operator (-Y)
-LIFT_X = -PITCH                         # cope lifter satu pitch sesudah punch
-GRIP_Z, LIFT_Z = 300, 700               # dasar cope saat dijepit (di atas drag) dan saat diangkat
-YC = 1400                               # cope return conveyor (sisi belakang, +Y)
-PAD_IN, PAD_OPEN = 470, 90              # muka pad saat menjepit dinding cope (dinding di 468) dan buka-nya
-PAD_X = 200
-PIT_X, PIT_Y0, PIT_Y1, PIT_Z = 750, -2400, 600, -1700
+CAST_OUT = 2500                         # casting dibawa grid ke kiri (-X) sampai keluar gambar
+LIFT_FLASK, LIFT_COPE, LIFT_PARK = 250, 450, 430  # lifter: flask diangkat, cope dipisah (kait di FLASK_H lebih tinggi), parkir
+PAD_OPEN = 90                           # kait terbuka
+CHAIN_DN, CHAIN_UP = -140, 20           # muka atas cross chain saat turun (di bawah roda drag) dan saat membawa flask
+CHAINS = (PX - 580, PX + 580, KX - 580, KX + 580)
 MELT_TOP = 2 * FLASK_H - 16
 FLIP = Matrix.Translation(Vector((0, 0, 2 * FLASK_H)) * MM) @ Matrix.Rotation(math.pi, 4, "Y")
 
 
 def flipped(bm):
     bm.transform(FLIP)
+    return bm
+
+
+def moved_bm(bm, dx, dy):
+    bm.transform(Matrix.Translation(Vector((dx, dy, 0)) * MM))
     return bm
 
 
@@ -64,72 +71,84 @@ put("cast", "cast", cut(fuse(pocket(-CAV_X, CAV_X, CAV_Y0, CAV_Y1, DRAG_D), flip
                              flipped(sprue(cx, CUP_D - 10, FLASK_H - RUNNER_Z - CUP_D + 20)), flipped(cup(cx, 0, -1))),
                         core, box(-600, 600, -600, 600, MELT_TOP, 2 * FLASK_H + 100)))
 
-# ---------- punch-out: portal + silinder tegak; node rod = pelat + batang (origin = posisi mundur)
+# ---------- punch-out: C-frame dua tiang di kiri + silinder tegak; node rod = pelat + batang (di tempat, posisi mundur)
 S = "s_punch"
-put(S, "cream", box(-220, 220, 760, 980, FLOOR, 1700, 4), cbox(0, 870, FLOOR + 10, 520, 360, 20, 4),  # tiang di belakang: sisi operator = grid
-    cut(box(-150, 150, -250, 980, 1500, 1700, 4), cyl(0, 0, 1490, 70, 220, seg=24)), box(-30, 30, 200, 760, 900, 1500, 3))
-put(S, "cast", cut(cyl(0, 0, 1700, 150, 900, seg=32, b=6), cyl(0, 0, 1690, 64, 890, seg=24)), cyl(0, 0, 2590, 165, 40, seg=32, b=4))
-put(S, "dark", cyl(150, 0, 1800, 14, 700, seg=12), cyl(150, 0, 2500, 14, 200, "x", 12))   # selang hidrolik
-put("rod", "steel", box(-480, 480, -380, 380, PLATE0, PLATE0 + 50, 4), box(-200, 200, -200, 200, PLATE0 + 50, PLATE0 + 110, 6))
-put("rod", "chrome", cyl(0, 0, PLATE0 + 110, 60, 1690, seg=24))
+put(S, "cream", *[box(PX - 1350, PX - 1150, PY + s * 610 - 90, PY + s * 610 + 90, FLOOR, 2350, 4) for s in (-1, 1)],
+    *[cbox(PX - 1250, PY + s * 610, FLOOR + 10, 360, 300, 20, 4) for s in (-1, 1)],
+    box(PX - 1350, PX - 1150, PY - 700, PY + 700, 2350, 2600, 4),
+    cut(box(PX - 1150, PX + 200, PY - 160, PY + 160, 2350, 2600, 4), cyl(PX, PY, 2340, 70, 270, seg=24)))
+put(S, "cast", cut(cyl(PX, PY, 2600, 150, 1130, seg=32, b=6), cyl(PX, PY, 2590, 64, 1120, seg=24)), cyl(PX, PY, 3720, 165, 40, seg=32, b=4),
+    cut(cyl(PX, PY, 2200, 130, 150, seg=32, b=4), cyl(PX, PY, 2190, 64, 170, seg=24)))
+put(S, "dark", cyl(PX - 150, PY, 2700, 14, 900, seg=12), cyl(PX - 300, PY, 3600, 14, 200, "x", 12))   # selang hidrolik
+put("rod", "steel", box(PX - 480, PX + 480, PY - 380, PY + 380, PLATE0, PLATE0 + 50, 4), box(PX - 200, PX + 200, PY - 200, PY + 200, PLATE0 + 50, PLATE0 + 110, 6))
+put("rod", "chrome", cyl(PX, PY, PLATE0 + 110, 60, 2370, seg=24))
 
-# ---------- vibrating grid di atas kolong (node grid bergetar), pasir lolos ke kolong, casting dibawa ke sisi operator
-put("grid", "dark", *[box(s * 700, s * 750, PIT_Y0 + 20, PIT_Y1 - 20, G_TOP - 100, G_TOP, 3) for s in (-1, 1)],
-    *[box(-700, 700, y - 30, y + 30, G_TOP - 100, G_TOP - 60, 2) for y in range(PIT_Y0 + 120, PIT_Y1 - 60, 600)])
-put("grid", "steel", *[box(x - 12, x + 12, PIT_Y0 + 20, PIT_Y1 - 20, G_TOP - 60, G_TOP) for x in range(-660, 661, 80)])
-W = 150
-put("s_pit", "floor", cut(box(-PIT_X - W, PIT_X + W, PIT_Y0 - W, PIT_Y1 + W, PIT_Z - 100, FLOOR - 70),
-                          box(-PIT_X, PIT_X, PIT_Y0, PIT_Y1, PIT_Z, FLOOR)))
-put("s_pit", "rubber", *[cbox(s * 725, y, G_TOP - 130, 40, 160, 60, 4) for s in (-1, 1) for y in (PIT_Y0 + 300, 0, PIT_Y1 - 200)])  # pegas
-put("s_pit", "cast", cbox(-PIT_X - 60, -1200, G_TOP - 70, 120, 300, 160, 6))                 # vibrator motor
-put("s_pit", "sand", box(-PIT_X, PIT_X, PIT_Y0, PIT_Y1, PIT_Z, PIT_Z + 250))                 # pasir yang lolos di dasar kolong
-floor = prism(rrect(5300, 5600, 60), FLOOR - 70, FLOOR)
-put("s_floor", "floor", cut(floor, box(-PIT_X, PIT_X, PIT_Y0, PIT_Y1, FLOOR - 100, FLOOR + 10)))
-put("s_floor", "yellow", *[box(-PIT_X - 60, PIT_X + 60, y, y + 40, FLOOR, FLOOR + 3) for y in (PIT_Y0 - 60, PIT_Y1 + 20)],
-    *[box(s * (PIT_X + 20), s * (PIT_X + 60), PIT_Y0 - 20, PIT_Y1 + 20, FLOOR, FLOOR + 3) for s in (-1, 1)])
+# ---------- vibrating grid di lantai (bergetar): pasir lolos ke pan, casting dibawa ke kiri
+GX0, GX1 = -2600, PX + 700
+put("grid", "dark", box(GX0, GX1, PY - 425, PY + 425, FLOOR + 8, FLOOR + 20))
+put("grid", "steel", *[box(GX0, GX1, PY + s * 415 - 10, PY + s * 415 + 10, FLOOR + 21, G_TOP + 30) for s in (-1, 1)],
+    *[box(GX0 + 20, GX1 - 20, PY + y - 18, PY + y + 18, FLOOR + 21, G_TOP) for y in range(-300, 301, 100)])
+put("s_floor", "floor", moved_bm(prism(rrect(5300, 4750, 60), FLOOR - 70, FLOOR), 0, -325))
 
-# ---------- line: rol + rel terputus di atas kolong, hanya rel yang menyeberang; cope return conveyor di +Y
-rollers("s_roll", -2650, -560, FLOOR, (-2300, -1000))
-rollers("s_roll", 560, 2650, FLOOR, (1000, 2300))
+# ---------- K05: rel di atas empat kaki, terputus di cross chain
 for s in (-1, 1):
-    rail("s_roll", -560, 560, s)
-rollers("tmp", -2650, -700, FLOOR, (-2300, -1000))
-moved("tmp", "s_rollR", dy=YC)
+    y, cuts = PY + s * 465, [PX - 860, *[v for c in CHAINS[:2] for v in (c - 45, c + 45)], PX + 1030]
+    put("s_rail", "steel", *[box(a, b, y - 20, y + 20, -200, RAIL_TOP, 2) for a, b in zip(cuts[::2], cuts[1::2])],
+        box(PX - 860, PX + 1030, y - 20, y + 20, -290, -215, 2))
+    put("s_rail", "cream", *[box(PX + x - 50, PX + x + 50, y - 35, y + 35, FLOOR, -291, 3) for x in (-800, 970)],
+        *[box(a + 10, a + 50, y - 20, y + 20, -214, -201) for a in cuts[::2]])
 
-# ---------- cope lifter gantry di x = LIFT_X: balok gantry diam, bridge (bergerak Y), lifter (Y + Z, origin = dasar cope), pad
+# ---------- jalur masuk: short roller di K04 (sampai di samping punch) dan K03, cross chain lewat di sela roller
+R = "s_row"
+for yc, x0, x1, yb in ((KY, PX - 560, KX + 780, 200), (KY + K_PITCH, KX - 560, KX + 780, 306)):  # yb: di K04 menjauh dari roda flask di K05
+    xs = [x for x in range(x0, x1, 145) if all(abs(x - c) > 90 for c in CHAINS) and all(abs(x - PX - w) > 118 for w in (-WHEEL_X, WHEEL_X))]  # sela untuk cross chain dan roda
+    for y0, y1 in ((yc - 380, yc - 306), (yc + yb, yc + yb + 74)):
+        put(R, "steel", *[cyl(x, y0, -52, 50, y1 - y0, "y", 20) for x in xs])
+        put(R, "cream", *[box(x - 22, x + 22, y, y + 12, -260, -30, 2) for x in xs for y in (y0 - 13, y1 + 1)],
+            box(x0 - 40, x1, y0 - 14, y1 + 14, -340, -261, 3), *[box(x - 40, x + 40, y0 - 10, y1 + 10, FLOOR, -341, 3) for x in (x0 + 60, x1 - 60)])
+# node chain: empat strand dark di atas dua batang; origin = muka atas di z 0
+for c, ys in zip(CHAINS, ((-470, 1340), (-470, 1340), (-470, 1900), (-470, 1900))):
+    put("chain", "dark", box(c - 20, c + 20, -520, ys[1] + 50, -60, 0, 4))
+    put("chain", "chrome", *[cyl(c, y, -540, 16, 480, seg=14) for y in ys])
+    put("s_row", "cast", *[cut(cyl(c, y, FLOOR, 34, 340, seg=20), cyl(c, y, FLOOR + 5, 20, 400, seg=16)) for y in ys])
+
+# ---------- line atas: rol cope + rel drag, maju ke +X
+rollers("tmp", -950, 2650, FLOOR, (-800, 900, 2450))
+moved("tmp", "s_line", dy=TY)
+
+# ---------- gantry: dua balok searah Y, bridge (Y), hoist (X di bridge), lifter + kait (X, Y, Z; origin = tengah flask, dasar flask)
 G = "s_gantry"
-for x in (LIFT_X - 800, LIFT_X + 800):
-    put(G, "orange", box(x - 60, x + 60, -1000, 2400, 1800, 1900, 4))
-    for y in (-1000, 2400):
-        put(G, "orange", box(x - 60, x + 60, y - 60, y + 60, FLOOR, 1800, 4), cbox(x, y, FLOOR + 10, 260, 260, 20, 4))
-put("bridge", "yellow", box(LIFT_X - 860, LIFT_X + 860, -150, 150, 1900, 2000, 4),
-    *[cbox(LIFT_X + x, 0, 1950, 100, 120, 160, 3) for x in (-400, 400)])
-put("bridge", "cast", box(LIFT_X - 150, LIFT_X + 150, -120, 120, 2000, 2180, 8))               # hoist
-L = "lifter"  # dimodel di posisi jepit: dasar cope di GRIP_Z
-put(L, "yellow", *[box(LIFT_X - 620, LIFT_X + 620, s * 600, s * 640, GRIP_Z + 320, GRIP_Z + 380, 3) for s in (-1, 1)],
-    *[box(LIFT_X + s * 620 - 40, LIFT_X + s * 620, -600, 600, GRIP_Z + 320, GRIP_Z + 380, 3) for s in (-1, 1)],
-    box(LIFT_X - 460, LIFT_X + 460, -40, 40, GRIP_Z + 320, GRIP_Z + 380, 3))
-put(L, "chrome", *[cyl(LIFT_X + x, 0, GRIP_Z + 380, 35, 1700, seg=20) for x in (-400, 400)])
-for n, s in (("pad_n", -1), ("pad_p", 1)):  # pasang pad sisi -Y / +Y, origin = tertutup
-    for x in (-PAD_X, PAD_X):
-        put(n, "yellow", box(LIFT_X + x - 40, LIFT_X + x + 40, s * 505, s * 545, GRIP_Z + 40, GRIP_Z + 320, 3))
-        put(n, "rubber", box(LIFT_X + x - 70, LIFT_X + x + 70, s * PAD_IN, s * 505, GRIP_Z + 40, GRIP_Z + 260, 3))
+for x in (PX - 950, PX + 3050):
+    put(G, "orange", box(x - 50, x + 50, PY - 3250, PY + 830, 1800, 1900, 4))
+    for y in (PY - 3200, PY + 780):
+        put(G, "orange", box(x - 50, x + 50, y - 50, y + 50, FLOOR, 1800, 4), cbox(x, y, FLOOR + 10, 190, 200, 20, 4))
+put("bridge", "yellow", *[box(PX - 1100, 2640, y0, y1, 1901, 2000, 4) for y0, y1 in ((-570, -500), (-720, -650))],
+    *[cbox(x, -610, 1950, 90, 80, 80, 3) for x in (PX - 950, PX + 3050)])
+put("hoist", "cast", cut(box(-380, 380, -730, -490, 2005, 2165, 8), *[cyl(x, -610, 1990, 38, 200, seg=20) for x in (-300, 300)]), box(-150, 150, -700, -520, 2166, 2300, 8))
+put("lifter", "yellow", box(-680, 680, -640, -560, 680, 740, 3), *[box(s * 640 - 40, s * 640 + 40, -559, 640, 680, 740, 3) for s in (-1, 1)])
+put("lifter", "chrome", *[cyl(x, -610, 740, 32, 1500, seg=20) for x in (-300, 300)])
+for n, s in (("pad_n", -1), ("pad_p", 1)):  # kait sisi -Y / +Y di bawah flens atas (268), origin = tertutup
+    put(n, "yellow", *[fuse(box(k * 630 - 30, k * 630 + 30, s * 530 - 20, s * 530 + 20, 216, 675, 2), box(k * 619 - 19, k * 619 + 19, s * 480 - 40, s * 480 + 45, 216, 266, 2)) for k in (-1, 1)])
 
-halves("drag", "cope", "sand", "cast", "rod", "wheel_bkt", "grid", "s_pit", "s_floor", front=STEP_FRONT)
+halves("drag", "cope", "sand", "cast", "wheel_bkt", front=STEP_FRONT)
+halves("rod", "grid", "s_rail", front=[(x + PX, y + PY) for x, y in STEP_FRONT])
 check_census()
 
 # ---------- jarak bebas sepanjang lintasan
-static = tree("s_")
+static = [tree("s_")]
 
 
-def lifter_at(gy, gz, grip):  # lifter + pad di (y, dasar cope)
+def lifter_at(x, y, z, grip):
     o = (1 - grip) * PAD_OPEN
-    return [tree("lifter", 0, gy, gz - GRIP_Z), tree("pad_n", 0, gy - o, gz - GRIP_Z), tree("pad_p", 0, gy + o, gz - GRIP_Z)]
+    return [tree("lifter", x, y, z), tree("pad_n", x, y - o, z), tree("pad_p", x, y + o, z), tree("hoist", x, y), tree("bridge", 0, y)]
 
 
-def flask_at(x, full=True, y=0):
-    out = [tree("drag", x, y, 1), gear_tree(x, 1, y), tree("cope", x, y, 1)]
-    return out + ([tree("sand", x, y, 1)] if full else [])
+def drag_at(x, y, z=0):
+    return [tree("drag", x, y, z + 1), gear_tree(x, z + 1, y)]
+
+
+def flask_at(x, y, z=0, full=True):
+    return [*drag_at(x, y, z), tree("cope", x, y, z + 1)] + ([tree("sand", x, y, z + 1)] if full else [])
 
 
 def vs(lab, A, B):
@@ -138,27 +157,38 @@ def vs(lab, A, B):
             clear(f"{lab} [{i},{j}]", p, q)
 
 
-rod0, rest = tree("rod"), lifter_at(0, GRIP_Z, 0)
-for x in range(0, PITCH + 1, 100):  # line maju: mould penuh ke punch, flask kosong ke lifter, drag keluar; cope di return conveyor
-    vs(f"penuh x={x}", flask_at(x), [static, rod0, *rest])
-    vs(f"kosong x={-x}", flask_at(-x, False), [static, rod0, *rest])
-    vs(f"drag x={LIFT_X - x}", [tree("drag", LIFT_X - x, 0, 1), gear_tree(LIFT_X - x, 1)], [static, *rest])
-    vs(f"cope kembali x={LIFT_X - x}", [tree("cope", LIFT_X - x, YC, -GRIP_Z + 1)], [static])
-for k in range(0, 21):  # punch: pelat turun ke flask, blok pasir didorong keluar lewat rel
-    z = -STROKE * k / 20
-    vs(f"pelat {k}/20", [tree("rod", 0, 0, z)], [static, tree("drag", 0, 0, 1), gear_tree(0, 1), tree("cope", 0, 0, 1)])
+rod0, grid, down, up = tree("rod"), tree("grid"), tree("chain", 0, 0, CHAIN_DN), tree("chain", 0, 0, CHAIN_UP)
+park, N = lifter_at(TX, TY, LIFT_PARK, 0), 12
+vs("diam", [down, rod0, grid, *park], static)
+vs("chain naik", [up], [*static, grid])
+for k in range(N + 1):
+    f = k / N
+    k3 = flask_at(KX, KY + K_PITCH)
+    vs(f"K04 ke samping punch {k}", flask_at(KX + (PX - KX) * f, KY), [*static, down, rod0, grid, *k3, *park])
+    vs(f"ke bawah punch {k}", flask_at(PX, KY + (PY - KY) * f, CHAIN_UP), [*static, rod0, grid, *flask_at(KX, KY + K_PITCH * (1 - f), CHAIN_UP)])
+    z = -STROKE * f  # punch: pelat turun, blok pasir keluar lewat dasar drag
+    vs(f"pelat {k}", [tree("rod", 0, 0, z)], [*static, *flask_at(PX, PY, 0, False)])
     push = max(0, 2 * FLASK_H - (PLATE0 + z))
-    vs(f"blok {k}/20", [tree("sand", 0, 0, -push), tree("cast", 0, 0, -push)], [static, tree("drag", 0, 0, 1), gear_tree(0, 1), tree("cope", 0, 0, 1)])
-vs("blok di grid", [tree("sand", 0, 0, G_TOP + 1), tree("cast", 0, 0, G_TOP + 1)], [static, tree("grid")])
-for y in range(0, CAST_OUT + 1, 200):  # casting dibawa grid ke sisi operator
-    vs(f"casting y={-y}", [tree("cast", 0, -y, G_TOP + 1 - CAST_DROP)], [static])
-vs("jepit", [tree("cope", LIFT_X, 0, 1)], lifter_at(0, GRIP_Z, 1))
-for k in range(0, 21):  # cope di lifter: naik, geser ke return conveyor, turun; lifter kosong kembali
-    f = k / 20
-    for gy, gz, lab in ((0, GRIP_Z + (LIFT_Z - GRIP_Z) * f, "naik"), (YC * f, LIFT_Z, "geser"), (YC, LIFT_Z * (1 - f), "turun")):
-        cope = [tree("cope", LIFT_X, gy, gz - GRIP_Z + 1)]
-        vs(f"{lab} {k}/20", cope + lifter_at(gy, gz, 1), [static, tree("drag", LIFT_X, 0, 1), gear_tree(LIFT_X, 1)])
-        vs(f"{lab} kosong {k}/20", lifter_at(gy, gz, 0), [static, tree("cope", LIFT_X, YC, -GRIP_Z + 1)])
+    vs(f"blok {k}", [tree("sand", PX, PY, 1 - push), tree("cast", PX, PY, 1 - push)], [*static, down, grid, *flask_at(PX, PY, 0, False)])
+    vs(f"casting {k}", [tree("cast", PX - CAST_OUT * f, PY, G_TOP + 1 - CAST_DROP)], [*static, down])
+    k4, d1 = flask_at(KX, KY), drag_at(TX + PITCH, TY)
+    vs(f"lifter ke punch {k}", lifter_at(PX, TY + (PY - TY) * f, LIFT_PARK, 0), [*static, rod0, *k4, *d1, *flask_at(PX, PY, 0, False)])
+    vs(f"lifter turun {k}", lifter_at(PX, PY, LIFT_PARK * (1 - f), 0), [*static, rod0, down, *flask_at(PX, PY, 0, False)])
+    vs(f"kait menutup {k}", lifter_at(PX, PY, 0, f), flask_at(PX, PY, 0, False))
+    vs(f"flask naik {k}", [*flask_at(PX, PY, LIFT_FLASK * f, False), *lifter_at(PX, PY, LIFT_FLASK * f, 1)], [*static, rod0, down])
+    vs(f"flask ke line atas {k}", [*flask_at(PX, PY + (TY - PY) * f, LIFT_FLASK, False), *lifter_at(PX, PY + (TY - PY) * f, LIFT_FLASK, 1)], [*static, rod0, down, *k4, *d1])
+    x = PX + (TX - PX) * f
+    vs(f"flask ke T11 {k}", [*flask_at(x, TY, LIFT_FLASK, False), *lifter_at(x, TY, LIFT_FLASK, 1)], [*static, *k4, *d1])
+    vs(f"flask turun {k}", [*flask_at(TX, TY, LIFT_FLASK * f, False), *lifter_at(TX, TY, LIFT_FLASK * f, 1)], [*static, *k4, *d1])
+    vs(f"kait ke cope {k}", lifter_at(TX, TY, FLASK_H * f, 0), flask_at(TX, TY, 0, False))
+    vs(f"kait menutup di cope {k}", lifter_at(TX, TY, FLASK_H, f), flask_at(TX, TY, 0, False))
+    z = FLASK_H + (LIFT_COPE - FLASK_H) * f
+    vs(f"cope naik {k}", [tree("cope", TX, TY, z - FLASK_H + 1), *lifter_at(TX, TY, z, 1)], [*static, *k4, *drag_at(TX, TY)])
+    x = TX + PITCH * f
+    vs(f"cope maju {k}", [tree("cope", x, TY, LIFT_COPE - FLASK_H + 1), *lifter_at(x, TY, LIFT_COPE, 1)], [*static, *k4, *drag_at(TX, TY), *drag_at(x + PITCH, TY)])
+    vs(f"cope turun {k}", [tree("cope", x := TX + PITCH, TY, LIFT_COPE * (1 - f) - FLASK_H + 1), *lifter_at(x, TY, LIFT_COPE * (1 - f), 1)], [*static, *k4, *drag_at(TX, TY)])
+    vs(f"kait lepas {k}", lifter_at(TX + PITCH, TY, LIFT_PARK * f, 0), [*static, tree("cope", TX + PITCH, TY, 1 - FLASK_H), *drag_at(TX, TY)])
+    vs(f"line atas maju {k}", [*drag_at(TX + PITCH * f, TY), tree("cope", TX + PITCH * (1 + f), TY, 1 - FLASK_H)], [*static, *lifter_at(TX + PITCH * (1 - f), TY, LIFT_PARK, 0)])
 assert not hits, "tabrakan:\n" + "\n".join(hits)
 
 objs, tris = make_objects()
@@ -167,8 +197,6 @@ export_glb(f"{OUT}/barashi.glb")
 print(f"census ok: {sum(map(len, PARTS.values()))} solid, {len(PARTS)} node, {tris} segitiga")
 
 if "--sheet" in argv:
-    sheet(objs, (), [("drag", PITCH, 0, 0), ("cope", PITCH, 0, 0), ("sand", PITCH, 0, 0), ("drag", 0, 0, 0), ("cope", 0, 0, 0),
-                     ("sand", 0, 0, -400), ("cast", 0, -1200, G_TOP + 1 - CAST_DROP), ("drag", LIFT_X, 0, 0), ("cope", LIFT_X, 0, LIFT_Z - GRIP_Z),
-                     ("cope", LIFT_X - PITCH / 2, YC, -GRIP_Z), ("rod", 0, 0, -300), ("grid", 0, 0, 0), ("bridge", 0, 0, 0),
-                     ("lifter", 0, 0, LIFT_Z - GRIP_Z), ("pad_n", 0, 0, LIFT_Z - GRIP_Z), ("pad_p", 0, 0, LIFT_Z - GRIP_Z)],
-          scale=6.4, center_z=0)
+    sheet(objs, ("rod", "grid"), [(n, x, y, z) for x, y, z, L in ((KX, KY, 0, ("drag", "cope", "sand")), (PX, PY, 0, ("drag", "cope")), (TX, TY, LIFT_COPE - FLASK_H, ("cope",)),
+                                                                   (TX, TY, 0, ("drag",)), (TX, TY, LIFT_COPE, ("lifter", "pad_n", "pad_p")), (TX, TY, 0, ("hoist",)), (0, TY, 0, ("bridge",)),
+                                                                   (PX - 900, PY, G_TOP - CAST_DROP, ("cast",)), (0, 0, CHAIN_DN, ("chain",))) for n in L], scale=7.4, center_z=.9)

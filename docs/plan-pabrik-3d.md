@@ -332,7 +332,7 @@ Permintaan: cantumkan blueprint di menu Pabrik 3D. Pengguna memilih gambar denah
 
 - Gerak (tahap 6): F/Closing dan pembalik cope bekerja di awal takt; gantry Barashi yang sama memisahkan cope di T11 dan mengangkat flask dari K05; pasir jatuh ke grating lalu hilang.
 
-- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; pelat punch Barashi parkir lebih tinggi dari popup supaya flask bisa lewat. Tidak digambar: conveyor balik cope dan selang V/Check.
+- Mesin (tahap 5): puller di Line A dan B serta pusher di Cooling memakai bentuk yang sama; popup Barashi memakai letak dan urutan yang sama (2027-01-01). Tidak digambar: selang V/Check.
 
 - Urutan gerak dalam satu takt (siapa maju dulu), flask diangkat 0,25 m dari Barashi ke line atas, dan flask kembali dari Barashi ke T11 masih tertumpuk lalu terpisah di T10.
 - Celah satu posisi di kolom Barashi antara K02 (84) dan K03 (39) di Excel: dipertahankan, isinya belum diketahui (mungkin tempat mesin Barashi). Barashi sementara diletakkan di posisi 43 (K05).
